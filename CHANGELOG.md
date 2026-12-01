@@ -5,7 +5,7 @@ All notable changes to `anofox_tabfm` are documented here. The format follows
 
 ## [Unreleased]
 
-## [v2026.11.27] - 2026-11-27
+## [v2026.12.01] - 2026-12-01
 
 ### Fixed
 - kumo-tabular failed on the CPU and the ggml GPU plugin for tables above ~5000 cells ("ConstantOfShape: op is not implemented"):
@@ -18,7 +18,7 @@ All notable changes to `anofox_tabfm` are documented here. The format follows
   `INSTALL anofox_tabfm FROM community`. The README says why an older DuckDB can get an old community build.
 
 ### Changed
-- **Faster on the CPU, with less memory than the ONNX Runtime build** (anofox-ggml-adapter v2026.11.27): the attention of
+- **Faster on the CPU, with less memory than the ONNX Runtime build** (anofox-ggml-adapter v2026.11.27 and later): the attention of
   exaone-tabular (rank 5) and tabfm-v1-1 (PyTorch's NaN guard, a host-known mask) fuses too, exported RMSNorm and kumo's GELU spelling
   lower to one op each, and a 2-D weight against a batched activation is one matmul. Per call, 1000 rows of 10 features on a 12-core
   CPU, against v2026.11.01 (ONNX Runtime): kumo-tabular-small 0.9-1.1 s (1.1-1.2), causilo 0.8-0.9 s (1.3-1.4), exaone-tabular
