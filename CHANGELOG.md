@@ -5,6 +5,21 @@ All notable changes to `anofox_tabfm` are documented here. The format follows
 
 ## [Unreleased]
 
+## [v2026.12.02] - 2026-12-02
+
+No change to the extension's code.
+
+### Fixed
+- **The DuckDB 2.0 build is in the anofox repository** (`SET custom_extension_repository = 'https://get.anofox.com'`, as the
+  README and the getting-started guide already said): until now only the v1.5.6 build was deployed there, so `INSTALL
+  anofox_tabfm` failed on DuckDB 2.0. The 2.0 line is built for v2.0.1 (was v2.0.0), the version community-extensions builds
+  and the current DuckDB CLI, and the GitHub release assets are named `anofox_tabfm-v2.0.1-<platform>`.
+- **DuckDB v1.5.6 binaries carry the release tag as their extension version** (they were stamped with the short commit SHA:
+  DuckDB 1.5.6 passes the tag pattern to `git describe --match` with literal quotes, so no tag matched). Same fix as
+  anofox-decide.
+- A `main` build no longer writes the versioned paths of the anofox repository: only the tag run does, so a later `main`
+  run cannot overwrite a release with a pre-tag build.
+
 ## [v2026.12.01] - 2026-12-01
 
 ### Fixed
