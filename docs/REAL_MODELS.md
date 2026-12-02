@@ -1088,6 +1088,7 @@ larger CPU points were not run on the 16 GB machine.
 - **CUDA and ROCm:** served by the ggml GPU plugin through `graph_ext_nori15_regression`, over the same
   `model.safetensors` as the CPU: the first model verified end to end on that plugin (RTX 4090, Radeon 890M
   gfx1150, RX 9070 XT gfx1201; [support matrix](api/04-gpu.md#backend-support-matrix), [GGML_PLAN.md](GGML_PLAN.md)).
+- **The v9.6.4 weights** (2026-12-02): RX 9070 XT `rocm:0` 5e-6 and RTX 4090 `cuda:0` 1e-5 off the CPU; the MLX figures below are the old weights'.
 - **MLX:** verified on an Apple M3 (macOS 27.2, mlx 0.32.4): served by `mlx:0`, max |diff| against the CPU
   1.2e-5 (8.8e-7 of the range), corr 0.9999999999996, repeat identical; CPU 649 ms against MLX 312 ms cold and
   215 ms warm (100 rows x 8 features).
@@ -1127,7 +1128,7 @@ wins 1, ties 1 and loses 4 in regression and wins 5 and loses 2 in classificatio
 4.7 s and 1.6 GB, 1000 x 20 8.7 s and 1.8 GB, 2000 x 20 17.5 s and 2.3 GB, 1000 x 100 28.0 s and 3.1 GB; classification 5000 x 20 45.6 s and
 3.9 GB. Larger tables were not run; the recommended limits are 5,000 rows and 100 features.
 
-**Platforms.** CPU (Linux x86-64) and ROCm (RX 9070 XT, `rocm:0`: 2e-6 clf / 1.2e-5 reg off the CPU). Not run on CUDA or MLX yet; every op is
+**Platforms.** CPU (Linux x86-64), ROCm (RX 9070 XT, `rocm:0`: 2e-6 clf / 1.2e-5 reg off the CPU) and CUDA (RTX 4090, `cuda:0`: 1e-6 / 5e-6). Not run on MLX yet; every op is
 one the MLX interpreter has. More than 10 classes is refused (upstream uses error-correcting output codes), and the engine mean-imputes
 missing cells, so the model's missing-value embedding is not used.
 
@@ -1171,8 +1172,8 @@ loses 5 in classification (4 to 3 at temperature 1.0). Treat the two as equals a
 2.1 s and 0.8 GB, 1000 x 20 3.3 s and 0.9 GB, 2000 x 20 5.7 s and 1.2 GB, 1000 x 100 7.4 s and 1.9 GB (regression); 5000 x 20
 16.2 s and 2.1 GB (classification). Larger tables were not run; the recommended limits are 5,000 rows and 100 features.
 
-**Platforms.** CPU (Linux x86-64) and ROCm (RX 9070 XT, gfx1201, `rocm:0`: 1e-6 clf / 6e-6 reg off the CPU). Not run on CUDA or
-MLX yet; every op is one the MLX interpreter has (`test_tabfm_mlx_ops.cpp`).
+**Platforms.** CPU (Linux x86-64), ROCm (RX 9070 XT, gfx1201, `rocm:0`: 1e-6 clf / 6e-6 reg off the CPU) and CUDA (RTX 4090,
+`cuda:0`: 2e-6 / 6e-6). Not run on MLX yet; every op is one the MLX interpreter has (`test_tabfm_mlx_ops.cpp`).
 
 **Limits.** More than 10 classes is refused (upstream goes further with mixed-radix labels and a class tree). The engine
 mean-imputes missing cells, so the model's own missing-value embedding is not used.
