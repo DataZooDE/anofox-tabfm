@@ -1134,7 +1134,8 @@ to 72.3, and upstream's own forward gives the same 20 values. With the query row
 1000 x 100 58.6 s and 2.9 GB; classification 5000 x 20 107 s and 3.8 GB. Larger tables were not run; the recommended limits are 5,000 rows
 and 100 features.
 
-**Platforms.** CPU (Linux x86-64) and ROCm (RX 9070 XT, 16 GB, `rocm:0`: 1.1e-5 clf / 1.2e-5 reg off the CPU). CUDA_LINE Not run on MLX yet;
+**Platforms.** CPU (Linux x86-64) and ROCm (RX 9070 XT, 16 GB, `rocm:0`: 1.1e-5 clf / 1.2e-5 reg off the CPU)
+and CUDA (RTX 4090, `cuda:0`: 5e-6 clf / 1e-5 reg off the CPU; 46 ms warm against 1.6 s on that machine's CPU). Not run on MLX yet;
 every op is one the MLX interpreter has. More than 10 classes is refused, and the engine mean-imputes missing cells, so the model's
 missing-cell vector is not used.
 
