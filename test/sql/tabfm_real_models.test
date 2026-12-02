@@ -1056,11 +1056,16 @@ FROM tabfm_regress('reg_t', 'target', model := 'limix-2') WHERE is_training;
 ----
 true
 
-query I
-SELECT corr(yhat, f1) > 0.99
-FROM tabfm_regress('reg_t', 'target', model := 'limix-2') WHERE NOT is_training;
+# reg_t's query rows lie beyond the context (f1 80..99 after 0..79) and LimiX-2 does not extrapolate: it flattens near 62 where the
+# truth climbs to 72.3. Upstream's own forward does exactly that, so its values are pinned, not the truth.
+query II
+SELECT count(*), count(*) FILTER (WHERE abs(p.yhat - u.v) > 0.02)
+FROM tabfm_regress('reg_t', 'target', model := 'limix-2') p
+JOIN (SELECT unnest(range(80, 100)) AS f1, unnest([59.12, 59.76, 60.37, 60.99, 61.49, 61.85, 62.2, 62.42, 62.48, 62.68, 63.11,
+      63.34, 62.94, 62.57, 61.75, 60.83, 60.54, 60.76, 61.02, 60.18]) AS v) u USING (f1)
+WHERE NOT is_training;
 ----
-true
+20	0
 
 query I
 SELECT corr(yhat, f1 * 0.7 + 3) > 0.999 AND max(abs(yhat - (f1 * 0.7 + 3))) < 0.5

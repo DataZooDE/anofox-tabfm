@@ -1126,6 +1126,9 @@ Table by table, against `kumo-tabular-large` it ties 1 and loses 5 in regression
 `causilo-1-5` it wins 2, ties 1 and loses 3 in regression and wins 2 and loses 5 in classification. `kumo-tabular-large` is also half the
 size and may be used commercially, so `limix-2` is worth it where you want to compare, not as a default.
 
+**It does not extrapolate.** On a linear target with the query rows beyond the context's range it flattens near 62 where the truth climbs
+to 72.3, and upstream's own forward gives the same 20 values. With the query rows inside the range the worst error is 0.05.
+
 **Size and speed** (CPU, 32 threads visible, 200 query rows, fresh process, wall time includes start and load): regression 500 x 20
 19.4 s and 1.8 GB (that run also converted the checkpoint for the GPUs), 1000 x 20 25.3 s and 1.9 GB, 2000 x 20 45.7 s and 2.6 GB,
 1000 x 100 58.6 s and 2.9 GB; classification 5000 x 20 107 s and 3.8 GB. Larger tables were not run; the recommended limits are 5,000 rows
