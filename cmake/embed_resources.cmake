@@ -132,6 +132,13 @@ set(_tabfm_inputs
     "graph_nori15_regression.onnx"
     "graph_ext_nori15_regression.onnx"
     "tensor_map_nori15_regression.json"
+    # LimiX-2 (StableAI, non-commercial weights) -- a different architecture from limix2m; both tasks read one checkpoint.
+    "graph_limix2_classification.onnx"
+    "graph_limix2_regression.onnx"
+    "graph_ext_limix2_classification.onnx"
+    "graph_ext_limix2_regression.onnx"
+    "tensor_map_limix2_classification.json"
+    "tensor_map_limix2_regression.json"
     # Causilo 1.5 (Nums AI, non-commercial weights) -- a different architecture from 1.0, same (x, y)-only contract.
     "graph_causilo15_classification.onnx"
     "graph_causilo15_regression.onnx"

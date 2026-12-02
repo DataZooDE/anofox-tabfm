@@ -47,6 +47,7 @@ ordinal). It feeds inputs by name and only feeds names the graph declares.
 | **Nori-30M** (`nori-30m`) | Apache-2.0, code and weights (commercial, ungated) | ✅ shipped | **yes — regress only** | 29.2 M; a LimiX fork; **no conversion — the engine reads `nori.pt` natively**; 999-quantile head reduced in-graph to its mean; parity with upstream's single forward 1.0e-4 (california); the GPU graphs read a `model.safetensors` `tabfm_download` converts once |
 | **Nori 1.5** (`nori-1-5`) | Apache-2.0, code and weights (commercial, ungated) | ✅ shipped | **yes — regress only** | ~20.8 M; Synthefy "Model v3", a two-phase encoder (9 cell layers at 128, 12 row layers at 256); **no conversion — the engine reads `nori.pt` natively**; 999-quantile head reduced in-graph to its mean; one forward, not upstream's 4-member ensemble; graph vs upstream eager max \|delta\| 0.083 on a target std of 77.0 (diabetes) |
 | **Causilo 1.5** (`causilo-1-5`) | Nums AI Model License (**non-commercial**; no production use, no hosted service) | ✅ shipped | **yes — classify + regress** | 275.0 M clf / 277.1 M reg; **no conversion — Nums AI ship safetensors**, ungated; parity with upstream's Light mode 7e-7 clf / 5e-6 reg |
+| **LimiX-2** (`limix-2`) | StableAI LimiX Non-Commercial License v1.0 (**non-commercial**; no internal business use, no hosted service) | ✅ shipped | **yes — classify + regress** | 406.2 M; one `.ckpt` for both tasks, read natively on the CPU, converted once for the GPUs; a fixed column-embedding draw; parity with upstream's forward 5.4e-6 clf / 1.4e-5 reg |
 | **Inpriora** (`inpriora`) | Apache-2.0, code and weights (commercial, ungated) | ✅ shipped | **yes — classify + regress** | 118.0 M clf / 121.1 M reg; **no conversion — Ant Group ship safetensors**; per-column ranks computed in the graph; parity with upstream's single member 1e-6 clf / 2.5e-6 reg |
 | **EXAONE Tabular** (`exaone-tabular`) | EXAONE AI Model License 1.2 - NC (**non-commercial**, gated) | ✅ shipped | **yes — classify + regress** | 20.8 M clf / 21.1 M reg; **no conversion — LG ship safetensors**; iris 45/45 and wine 54/54 labels identical to upstream's single forward; plain attention instead of upstream's pinned FlashAttention |
 | **Kumo-Tabular** (`kumo-tabular-small` / `-medium` / `-large`) | OpenMDW-1.1 (**commercial**, ungated; keep the agreement + NVIDIA notice when distributing) | ✅ shipped | **yes — classify + regress** | 27.5 M / 61.5 M / 213.7 M (classifier); no conversion on the CPU (the `.pt` is read natively); upstream parity ≤ 1.5e-5 (probabilities); its graph takes `train_size` natively |
@@ -787,11 +788,8 @@ slower than eager PyTorch here (Transpose is 36% of the time); set `anofox_tabfm
 
 LimiX-2M is the small variant of StableAI's LimiX family: 2.38 M parameters, 12 layers, embedding 96,
 axis-wise attention over samples and features, and a numeric tokenizer that encodes each value as a
-decimal sign, exponent and mantissa. It is **not** LimiX-2, the 400 M-parameter model that tops the
-TabArena board: this extension does not ship that one. An export spike showed LimiX-2 exports and matches
-upstream, but at about 3 GB of weights and about 12 GB at 1000 rows x 50 features it is a different
-proposition, and the spike's recommendation was not to ship it (that is a recommendation, not a measurement
-of the model's quality). We have not measured LimiX-2M on TabArena, so no leaderboard figure is claimed for
+decimal sign, exponent and mantissa. It is **not** LimiX-2, the 400 M-parameter
+model with its own section below. We have not measured LimiX-2M on TabArena, so no leaderboard figure is claimed for
 it.
 
 ### Licence
@@ -1092,6 +1090,50 @@ larger CPU points were not run on the 16 GB machine.
 - **MLX:** verified on an Apple M3 (macOS 27.2, mlx 0.32.4): served by `mlx:0`, max |diff| against the CPU
   1.2e-5 (8.8e-7 of the range), corr 0.9999999999996, repeat identical; CPU 649 ms against MLX 312 ms cold and
   215 ms warm (100 rows x 8 features).
+
+## LimiX-2 (StableAI) — shipped (classify + regress)
+
+> **Built with StableAI LimiX.**
+
+`stable-ai/LimiX-2-1016` @ `276f3d3266d2c7b360ddecb04ada1552c6f15b4e`, code `limix-ldm-ai/LimiX` @ `2fb28fb7`. Another architecture than
+LimiX-2M: 24 layers; features in pairs at width 256, the label as four tokens that form one 1,024-wide vector, with attention and
+feed-forward layers of their own. 406,232,101 elements in one `.ckpt` for both tasks; a 10-class head and a 5,000-bucket regression head.
+
+**Licence.** The weights are under the StableAI LimiX Non-Commercial License v1.0. It allows research, education, evaluation and personal
+experimentation. It bars any commercial purpose for the model AND its outputs; the definition names internal business operations,
+production deployment and SaaS, API or hosted inference, and research by a commercial entity that supports its products. It also bars
+using either to develop or improve a competing foundation model. So it is `commercial: false`, `redistributable: false` and gated by
+`anofox_tabfm_accept_hf_license`. The graphs in this repository hold no weights and are exported from the published code, whose own licence
+is the Stable AI Technology Co., Ltd. License v1.0 (Apache-2.0 plus Section 10, as for LimiX-2M). The weight licence counts "architecture
+implementation" among the materials it covers; whether that reaches a graph exported from the code has **not been confirmed with StableAI**.
+
+**How it runs.** An `(x, y)`-only graph on raw features and targets; the z-scores and the mean of the bucket distribution are in the graph.
+The engine runs ONE forward. Upstream's default configurations average 32 differently preprocessed members, which
+the engine does not run. Upstream adds a column embedding it draws at random on every call; the graph holds one fixed
+draw (upstream's own with seed 0). Three draws gave a mean R² of 0.7891, 0.7888 and 0.7888 on the tables below, two gave a mean log loss
+of 0.2676 and 0.2674. The table ends at 512 features. Context rows are answered by presenting them again as queries, and such a query can
+copy its own label, so the fitted values say nothing about fit.
+
+**What is verified, on the real weights.** The graph against upstream's own forward, end to end: wine max |delta| 5.4e-6 (probabilities),
+diabetes 1.4e-5 of the target's standard deviation. Through SQL on the 13 tables of the Inpriora section (2 splits each, ROCm):
+
+| mean over the tables | `kumo-tabular-large` | `causilo-1-5` | `limix-2` |
+|---|---|---|---|
+| R², 6 regression tables (higher is better) | 0.7939 | 0.7910 | 0.7891 |
+| log loss, 7 classification tables (lower is better) | 0.2659 | 0.2630 | 0.2672 |
+
+Table by table, against `kumo-tabular-large` it ties 1 and loses 5 in regression and wins 4 and loses 3 in classification; against
+`causilo-1-5` it wins 2, ties 1 and loses 3 in regression and wins 2 and loses 5 in classification. `kumo-tabular-large` is also half the
+size and may be used commercially, so `limix-2` is worth it where you want to compare, not as a default.
+
+**Size and speed** (CPU, 32 threads visible, 200 query rows, fresh process, wall time includes start and load): regression 500 x 20
+19.4 s and 1.8 GB (that run also converted the checkpoint for the GPUs), 1000 x 20 25.3 s and 1.9 GB, 2000 x 20 45.7 s and 2.6 GB,
+1000 x 100 58.6 s and 2.9 GB; classification 5000 x 20 107 s and 3.8 GB. Larger tables were not run; the recommended limits are 5,000 rows
+and 100 features.
+
+**Platforms.** CPU (Linux x86-64) and ROCm (RX 9070 XT, 16 GB, `rocm:0`: 1.1e-5 clf / 1.2e-5 reg off the CPU). CUDA_LINE Not run on MLX yet;
+every op is one the MLX interpreter has. More than 10 classes is refused, and the engine mean-imputes missing cells, so the model's
+missing-cell vector is not used.
 
 ## Causilo 1.5 (Nums AI) — shipped (classify + regress)
 

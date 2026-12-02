@@ -107,7 +107,7 @@ WHERE backend IN ('cuda', 'rocm', 'mlx')
   AND model IN ('tabfm-v1', 'tabfm-v1-1', 'mitra', 'tabdpt', 'tabpfn-v2', 'tabpfn-v2-5', 'tabpfn-v2-6', 'tabpfn-v3',
                 'mitra-v2', 'tabdpt-v1-3', 'tabpfn-v3-5', 'tabpfn-v3-5-fast', 'exaone-tabular', 'nori-30m', 'nori-1-5',
                 'tabicl-v2', 'limix-2m', 'orion-bix', 'orion-msp', 'causilo',
-                'kumo-tabular-small', 'kumo-tabular-medium', 'kumo-tabular-large', 'inpriora', 'causilo-1-5')
+                'kumo-tabular-small', 'kumo-tabular-medium', 'kumo-tabular-large', 'inpriora', 'causilo-1-5', 'limix-2')
   AND NOT supported AND reason LIKE '%-servable graph%';
 ----
 0

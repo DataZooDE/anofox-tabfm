@@ -757,6 +757,18 @@ TEST_CASE("model_spec: Nori 1.5 has its own stem, so it is never handed Nori-30M
 	        "49797138da9ce6d7bb76895cb00514bc6967732051811c217548f32c75a02363");
 }
 
+TEST_CASE("model_spec: LimiX-2 has its own stem and header, never LimiX-2M's", "[tabfm][model_spec]") {
+	using duckdb::anofox::BundledGpuGraphId;
+	using duckdb::anofox::ExpectedWeightsHeaderShaFor;
+	for (const string task : {"classification", "regression"}) {
+		REQUIRE(BundledGpuGraphId("limix-2", task) == "graph_ext_limix2_" + task);
+		REQUIRE(BundledGpuGraphId("limix-2m", task) == "graph_ext_limix2m_" + task);
+		REQUIRE(ExpectedWeightsHeaderShaFor("limix-2", task) ==
+		        "b777d7ce9a520d18a3029449073ac47f20fdf4cb0a824fa3be80812bb02e6a00");
+		REQUIRE(ExpectedWeightsHeaderShaFor("limix-2", task) != ExpectedWeightsHeaderShaFor("limix-2m", task));
+	}
+}
+
 TEST_CASE("model_spec: Causilo 1.5 has its own stem and headers, never 1.0's", "[tabfm][model_spec]") {
 	using duckdb::anofox::BundledGpuGraphId;
 	using duckdb::anofox::ExpectedWeightsHeaderShaFor;

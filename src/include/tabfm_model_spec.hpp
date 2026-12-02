@@ -434,6 +434,8 @@ inline string BundledGpuGraphId(const string &model, const string &task_name) {
 		// "limix2m", not "limix": LimiX-2 (400M) is a different model, and a bare stem would hand its graphs
 		// to the wrong one
 		stem = "limix2m";
+	} else if (model == "limix-2") {
+		stem = "limix2";
 	} else if (model == "exaone-tabular") {
 		stem = "exaone_tabular";
 	} else if (model == "causilo-1-5") {
@@ -624,6 +626,10 @@ inline string ExpectedWeightsHeaderShaFor(const string &model, const string &tas
 		if (task_name == "regression") {
 			return "e17d5f4a2b1d00740f6a82f0821fa5b6ecee9c06ae273d5b81417242070b464d";
 		}
+	}
+	// LimiX-2: one checkpoint for both tasks, converted once like LimiX-2M's (1,496 tensors, same writer).
+	if (model == "limix-2" && (task_name == "classification" || task_name == "regression")) {
+		return "b777d7ce9a520d18a3029449073ac47f20fdf4cb0a824fa3be80812bb02e6a00";
 	}
 	// Causilo 1.5 (Nums AI): the released safetensors at the pinned revision, one per task.
 	if (model == "causilo-1-5") {

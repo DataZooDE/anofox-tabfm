@@ -474,6 +474,32 @@ TEST_CASE("registry: Nori 1.5 ships built in next to Nori-30M, Apache-2.0 and un
 	REQUIRE_THAT(reg.IdsWithTask(TabFMTask::REGRESSION), Contains("nori-1-5"));
 }
 
+TEST_CASE("registry: LimiX-2 ships built in next to LimiX-2M, non-commercial and gated, one checkpoint for both tasks",
+          "[tabfm][registry]") {
+	auto reg = ModelRegistry::Build();
+	REQUIRE(reg.Get("limix-2m").license.commercial == true); // the small model keeps its own licence
+	auto &m = reg.Get("limix-2");
+	REQUIRE(m.license.id == "limix-non-commercial-v1.0");
+	REQUIRE(m.license.commercial == false);
+	REQUIRE(m.license.redistributable == false);
+	REQUIRE(m.license.gate_setting == "accept_hf_license");
+	REQUIRE_THAT(m.license.attribution, Contains("Built with StableAI LimiX"));
+	REQUIRE_THAT(m.license.attribution, Contains("hosted/API/SaaS"));
+	REQUIRE_THAT(m.license.attribution, Contains("internal business operations"));
+	REQUIRE(m.HasCapability("classify"));
+	REQUIRE(m.HasCapability("regress"));
+	REQUIRE(m.preprocessing_profile == "limix_v2_raw"); // *_raw: the graph standardises features and target
+	for (auto task : {TabFMTask::CLASSIFICATION, TabFMTask::REGRESSION}) {
+		auto &t = m.tasks.at(task);
+		REQUIRE(t.repo == "stable-ai/LimiX-2-1016");
+		REQUIRE(t.revision == "276f3d3266d2c7b360ddecb04ada1552c6f15b4e");
+		REQUIRE(t.files.size() == 1);
+		REQUIRE(t.files[0].path == "model.ckpt");
+		REQUIRE(t.files[0].bytes == 1625774719);
+		REQUIRE_THAT(t.files[0].url, Contains(t.revision));
+	}
+}
+
 TEST_CASE("registry: Causilo 1.5 ships built in next to 1.0, non-commercial and gated", "[tabfm][registry]") {
 	auto reg = ModelRegistry::Build();
 	REQUIRE(reg.Has("causilo"));
