@@ -13,6 +13,14 @@ All notable changes to `anofox_tabfm` are documented here. The format follows
   and through the GPU plugins. One forward is about as accurate as `kumo-tabular-medium` on our 13 test tables (docs/REAL_MODELS.md).
   Exporter: `tools/export_inpriora`.
 
+### Changed
+- **`nori-1-5` runs Synthefy's new weights** (v9.6.4, `Synthefy/Nori-1-5` @ `67cfc160`, published 2026-11-24 over the old file) and a new
+  graph for them. Predictions change; mean R² over 8 tables 0.8426 -> 0.8454 (docs/REAL_MODELS.md). Download again with
+  `CALL tabfm_download('regression', model := 'nori-1-5')`: the cache is per revision, so the old files stay until you delete them.
+
+### Fixed
+- `nori-1-5`: a query value more than 100 standard deviations from the context got the wrong decimal exponent in the number tokenizer.
+
 ## [v2026.12.02] - 2026-12-02
 
 No change to the extension's code.

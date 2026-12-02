@@ -23,9 +23,9 @@ from sklearn.model_selection import train_test_split  # noqa: E402
 from export_nori import configs, export  # noqa: E402
 from export_nori.nori_patches import load_real, unpatched  # noqa: E402
 
-REVISION = "79afc5a65b2775d0c62977211a63620ce87846c7"
-CKPT_SHA256 = "b1313b45225066f74a78e99d5cd56dbd0015bdbeadf948252cf82d2a962766a2"
-CKPT_BYTES = 83_176_401
+REVISION = "67cfc16070d439990522e2a394fbb4f19273baaa"
+CKPT_SHA256 = "8cd053a411fc7e7b2ad348e1d37e09d865b422be05d41ef3c41167d7839d6ab6"
+CKPT_BYTES = 83_189_556
 # Header of the deterministic safetensors convert_nori_weights writes from this checkpoint: what
 # ExpectedWeightsHeaderShaFor("nori-1-5", "regression") pins for the bundled ext graph.
 SAFETENSORS_HEADER_SHA256 = "6da735b26d65fd2281525b127938f45c48d9eeef7bc20156ba6a87caaeed6029"

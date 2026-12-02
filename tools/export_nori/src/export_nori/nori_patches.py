@@ -8,7 +8,8 @@ Upstream's ``FeaturesTransformer.forward(x, y, eval_pos, task_type="reg")`` alre
 table plus a label prefix and a split point, so the graph maps onto the engine's ``(x, y)``-only
 contract (the split is ``len(y)``) with no engine change, like LimiX-2M, whose fork it is.
 
-Patches (each the identical function on the inference path; the numbering is stable, patch 5 is Nori 1.5's):
+Patches (each the identical function on the inference path; the numbering is stable, patches 5, 7
+and 8 are Nori 1.5's):
 
   1. ``FeaturesTransformer.forward`` -> a regression-only forward without three trace hazards (and, for a
      ``two_phase_config`` model, upstream's ``_forward_two_phase`` path, minus the y-token embedding it discards):
@@ -21,6 +22,12 @@ Patches (each the identical function on the inference path; the numbering is sta
   3. ``ValidFeatureEncoder.forward`` calls ``int(eval_pos)``, which specialises S for the same reason,
      and records ``self.valid_feature_num`` (a module attribute written during forward). Both removed;
      the arithmetic is untouched.
+  7. ``CellLayer2P.attend_target_rows_to_context`` picks the context rows' query scale in Python branches on the
+     context length (``if scale_keys == key_count``, ``min(max(...))``). For a fixed scale every branch is the same
+     computation: context rows scale by the fixed key count, query rows by S.
+  8. ``PromptQuantilePLEEncoder._get_ramp_tied_coordinates`` finds blocks of zero-width bins with ``cummax`` /
+     ``cummin``, which ONNX has no op for. The edges are sorted, so a block is exactly the zero-width bins on one
+     boundary value, and its length and offsets are counts over a bins x bins comparison.
   4. ``NormalizationEncoder.forward`` records ``self.mean`` / ``self.std`` the same way; removed.
 
 Found by the export, not by reading: the label embedding's ``.squeeze(2)`` is a torch no-op on the
@@ -196,7 +203,60 @@ def apply() -> None:
 
     emod.PromptQuantilePLEEncoder.forward = _ple_forward
 
+    # --- Patch 7 (Nori 1.5): the first layer's fixed context-label scale, without branches on S -------------
+    # Upstream sends the whole table through one attention when the fixed key count happens to equal S; that is
+    # the same function as the split below (both scales are then log(S)), so the split is always taken.
+    import synthefy_nori.model.two_phase as pmod
+    from synthefy_nori.model.attention_policy import ContextLabelScale
+
+    layer_cls = _target_attention_class(pmod)
+    layer_cls._upstream_attend_target_rows_to_context = layer_cls.attend_target_rows_to_context
+
+    def _attend_target_rows(self, rows, normalized, context_keys, *, row_start=0):
+        module = self.sequence_attentions[0]
+        policy = self.context_attention_policy
+        if policy.context_label_scale == ContextLabelScale.LOG_LENGTH:
+            update = pmod._attend_to_keys(module, normalized, context_keys)
+        else:
+            if policy.context_label_scale != ContextLabelScale.FIXED or row_start != 0:
+                raise ValueError("the export path supports the fixed context-label scale on the whole table only")
+            s = context_keys.shape[2]
+            update = torch.cat((
+                pmod._attend_to_keys(module, normalized[:, :, :s], context_keys,
+                                     qassmax_scale_keys=policy.reference_keys),
+                pmod._attend_to_keys(module, normalized[:, :, s:], context_keys)), dim=2)
+        return rows + self.deepnorm_alpha * update.squeeze(1)
+
+    layer_cls.attend_target_rows_to_context = _attend_target_rows
+
+    # --- Patch 8 (Nori 1.5): ramp coordinates of tied bins by counting, not cummax / cummin -----------------
+    emod.PromptQuantilePLEEncoder._upstream_ramp = staticmethod(
+        emod.PromptQuantilePLEEncoder._get_ramp_tied_coordinates)
+
+    def _ramp(values, left, nonzero_width):
+        tied = ~nonzero_width
+        n_bins = left.shape[-1]
+        same = tied.unsqueeze(-1) & tied.unsqueeze(-2) & (left.unsqueeze(-1) == left.unsqueeze(-2))   # [..., B, B]
+        index = torch.arange(n_bins, device=left.device)
+        before = index.unsqueeze(-1) > index            # [i, j]: bin j comes before bin i (no 4 KB constant in the graph)
+        block_length = same.to(values.dtype).sum(dim=-1).clamp(min=1.0)
+        offset = (same & before).to(values.dtype).sum(dim=-1)
+        at_value = (1.0 - (offset + 0.5) / block_length).unsqueeze(-2)
+        boundary = left.unsqueeze(-2)
+        return torch.where(values > boundary, torch.ones_like(boundary),
+                           torch.where(values == boundary, at_value, torch.zeros_like(boundary)))
+
+    emod.PromptQuantilePLEEncoder._get_ramp_tied_coordinates = staticmethod(_ramp)
+
     _APPLIED = True
+
+
+def _target_attention_class(pmod):
+    """The two-phase cell layer: the one class that defines ``attend_target_rows_to_context``."""
+    found = [c for c in vars(pmod).values() if isinstance(c, type) and "attend_target_rows_to_context" in vars(c)]
+    if len(found) != 1:
+        raise RuntimeError(f"expected one class with attend_target_rows_to_context, found {found}")
+    return found[0]
 
 
 def quantile_mean(q: torch.Tensor) -> torch.Tensor:
@@ -279,6 +339,35 @@ def replace_relu(model) -> None:
             module.forward = types.MethodType(_forward, module)
 
 
+def replace_decimal_exponent(model) -> None:
+    """Patch 9 (Nori 1.5): the number tokenizer's decimal exponent by comparisons, not ``floor(log10(x))``.
+
+    ONNX has no Log10, so ``torch.log10`` exports as ``Log(x) / Log(10)``, which lands just below the integer at some
+    exact powers of ten, and the floor then yields the wrong exponent (and mantissa 10.0 for 1.0). Standardised
+    features are clipped to +-100, so this is not a corner case: every query value that differs from a column constant
+    in the context is exactly 100. Counting the powers of ten that x reaches is exact.
+
+    Per INSTANCE and only for a two-phase model: the shipped Nori-30M graph was exported without it."""
+    import types
+
+    from synthefy_nori.model.encoders import RBFembedding
+
+    def _decompose(self, x_work):
+        max_exp = 10**self.exponent_digits - 1
+        abs_x = torch.abs(x_work)
+        is_zero = abs_x == 0
+        safe = torch.where(is_zero, torch.ones_like(abs_x), abs_x)
+        powers = torch.tensor([float(f"1e{k}") for k in range(-max_exp + 1, max_exp + 1)],
+                              dtype=x_work.dtype, device=x_work.device)
+        exp_i = (safe.unsqueeze(-1) >= powers).to(torch.int64).sum(dim=-1) - max_exp
+        x_scaled = abs_x / (10.0 ** exp_i.to(x_work.dtype))
+        return torch.where(is_zero, torch.zeros_like(x_scaled), x_scaled), exp_i
+
+    for module in model.modules():
+        if isinstance(module, RBFembedding):
+            module._rbf_scientific_decompose = types.MethodType(_decompose, module)
+
+
 def build_model(config: dict, seed: int = 0):
     """Random-weight Nori at the given config. No checkpoint bytes anywhere."""
     apply()
@@ -287,6 +376,8 @@ def build_model(config: dict, seed: int = 0):
     torch.manual_seed(seed)
     model = _build(dict(config))
     replace_relu(model)
+    if model.two_phase_config is not None:
+        replace_decimal_exponent(model)
     return model.eval()
 
 
@@ -299,6 +390,8 @@ def load_real(ckpt_path: str):
     apply()
     model = load_model(ckpt_path, mask_prediction=False, native_rms_norm=False)
     replace_relu(model)
+    if model.two_phase_config is not None:
+        replace_decimal_exponent(model)
     return model.eval()
 
 
@@ -318,9 +411,17 @@ class unpatched:
         self._saved = [cls.forward for cls in self._targets]
         for cls in self._targets:
             cls.forward = cls._upstream_forward
+        import synthefy_nori.model.two_phase as pmod
+
+        self._layer, self._ple = _target_attention_class(pmod), emod.PromptQuantilePLEEncoder
+        self._attend, self._ramp = self._layer.attend_target_rows_to_context, self._ple._get_ramp_tied_coordinates
+        self._layer.attend_target_rows_to_context = self._layer._upstream_attend_target_rows_to_context
+        self._ple._get_ramp_tied_coordinates = staticmethod(self._ple._upstream_ramp)
         return self
 
     def __exit__(self, *exc):
         for cls, fn in zip(self._targets, self._saved):
             cls.forward = fn
+        self._layer.attend_target_rows_to_context = self._attend
+        self._ple._get_ramp_tied_coordinates = staticmethod(self._ramp)
         return False
