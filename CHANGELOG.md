@@ -5,6 +5,8 @@ All notable changes to `anofox_tabfm` are documented here. The format follows
 
 ## [Unreleased]
 
+## [v2026.12.03] - 2026-12-03
+
 ### Added
 - **`causilo-1-5`** (Nums AI, 275 M / 277 M parameters): classification and regression, next to `causilo` (1.0), which is unchanged. The best
   mean log loss of the models we compared on 7 classification tables (docs/REAL_MODELS.md). Non-commercial weights (Nums AI Model License),
