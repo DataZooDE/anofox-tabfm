@@ -5,10 +5,10 @@ resolution-markers = [
     "python_full_version >= '3.12' and sys_platform == 'win32'",
     "python_full_version >= '3.12' and sys_platform == 'emscripten'",
     "python_full_version >= '3.12' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version >= '3.12' and sys_platform == 'darwin'",
     "python_full_version < '3.12' and sys_platform == 'win32'",
     "python_full_version < '3.12' and sys_platform == 'emscripten'",
     "python_full_version < '3.12' and sys_platform != 'darwin' and sys_platform != 'emscripten' and sys_platform != 'win32'",
-    "python_full_version >= '3.12' and sys_platform == 'darwin'",
     "python_full_version < '3.12' and sys_platform == 'darwin'",
 ]
 
@@ -199,7 +199,7 @@ requires-dist = [
     { name = "onnxscript", specifier = ">=0.2" },
     { name = "safetensors" },
     { name = "scikit-learn" },
-    { name = "synthefy-nori", specifier = "==0.22.0" },
+    { name = "synthefy-nori", specifier = "==0.24.0" },
     { name = "torch", specifier = "==2.12.1", index = "https://download.pytorch.org/whl/cpu" },
 ]
 
@@ -1264,7 +1264,7 @@ wheels = [
 
 [[package]]
 name = "synthefy-nori"
-version = "0.22.0"
+version = "0.24.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "einops" },
@@ -1288,9 +1288,9 @@ dependencies = [
     { name = "tqdm" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9c/66/a289012b057909bf28589b51878d915284369a7424385cd7091fe568e628/synthefy_nori-0.22.0.tar.gz", hash = "sha256:fb318a34be354de41ce108ecb70b02891827b4767f88fbc9c10975108c489e53", size = 705700, upload-time = "2026-10-20T20:34:27.021Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d9/f8/26feee89d443d619996f22a589a705bb49fea479f32efac8d7a9678b32c2/synthefy_nori-0.24.0.tar.gz", hash = "sha256:ec88074e56505197a3bf329eb7b7291dfd96b748defadac5ffbf2ba43e713b64", size = 742944, upload-time = "2026-11-24T20:37:37.077Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/51/65/3d992751305e1d424bbdbf549d2e515b892e28c369f0f704b077ad2660e7/synthefy_nori-0.22.0-py3-none-any.whl", hash = "sha256:fed7c41e6714e1b6e429b102e6b21a43d9e70b26e50d8ace4d3b732b1138b5a5", size = 513704, upload-time = "2026-10-20T20:34:25.368Z" },
+    { url = "https://files.pythonhosted.org/packages/32/a0/0b1eadd53d8c0f0f0ab6331087923659326ae50ebbf57c7c53577331c6f0/synthefy_nori-0.24.0-py3-none-any.whl", hash = "sha256:4cb1f0da3a397db79dc28932f860b6df90e4aff3c0c29027987c11b6d55d40c0", size = 548843, upload-time = "2026-11-24T20:37:35.095Z" },
 ]
 
 [[package]]

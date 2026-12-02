@@ -436,6 +436,9 @@ inline string BundledGpuGraphId(const string &model, const string &task_name) {
 		stem = "limix2m";
 	} else if (model == "exaone-tabular") {
 		stem = "exaone_tabular";
+	} else if (model == "causilo-1-5") {
+		// another architecture than 1.0: never causilo's graphs
+		stem = "causilo15";
 	} else if (model == "nori-30m") {
 		stem = "nori30m";
 	} else if (model == "nori-1-5") {
@@ -620,6 +623,24 @@ inline string ExpectedWeightsHeaderShaFor(const string &model, const string &tas
 		}
 		if (task_name == "regression") {
 			return "e17d5f4a2b1d00740f6a82f0821fa5b6ecee9c06ae273d5b81417242070b464d";
+		}
+	}
+	// Causilo 1.5 (Nums AI): the released safetensors at the pinned revision, one per task.
+	if (model == "causilo-1-5") {
+		if (task_name == "classification") {
+			return "c866ebda0c4f7ddcdb599fd70e126fbd016f10eb32b939711b4618b71d789b21";
+		}
+		if (task_name == "regression") {
+			return "81fa3bdd9196270c401ec54a86db0f9ab257582270b27ce15c64964bee043e72";
+		}
+	}
+	// Inpriora: Ant Group's released safetensors at the pinned revision, one per task.
+	if (model == "inpriora") {
+		if (task_name == "classification") {
+			return "e3978f3eb594d07beeae953ed96f317949663b286443390b293865dd69ef030f";
+		}
+		if (task_name == "regression") {
+			return "0dbcf04f2ac1f7802b6ce519a337d361eb8759ba84264f6bff865855cd9beef9";
 		}
 	}
 	if (model == "tabpfn-v3") {

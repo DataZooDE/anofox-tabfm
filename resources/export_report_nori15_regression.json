@@ -4,7 +4,7 @@
     "--config",
     "real15",
     "--out",
-    "/tmp/claude-1000/-home-jr-Projects-datazoo-anofox-tabfm/d9edb741-7502-4bf4-a3fc-9fc56d5ca45f/scratchpad/real15out"
+    "/tmp/claude-1000/-home-jr-Projects-datazoo-anofox-tabfm/cdd76663-6963-4e5a-b699-e622bdb1e3a7/scratchpad/nori15_out"
   ],
   "task": "regression",
   "config": "real15",
@@ -35,7 +35,8 @@
         "input_transform": "scientific",
         "use_raw_input_residual": false
       },
-      "prompt_quantile_ple_bins": 64
+      "prompt_quantile_ple_bins": 64,
+      "prompt_quantile_ple_tie_code": "ramp"
     },
     "encoder_config_y": {
       "num_inputs": 1,
@@ -1075,7 +1076,12 @@
       "target_tokens": 2,
       "row_layers": 12,
       "row_heads": 8,
-      "row_hidden_dim": 768
+      "row_hidden_dim": 768,
+      "attention_policy": {
+        "qk_normalization": "affine",
+        "context_label_scale": "fixed",
+        "reference_keys": 512
+      }
     },
     "norm_type": "rmsnorm",
     "deepnorm_alpha": 0.3333333333333333,
@@ -1095,11 +1101,11 @@
   "seed": 0,
   "opset": 18,
   "upstream": {
-    "package": "synthefy-nori==0.22.0",
+    "package": "synthefy-nori==0.24.0",
     "repo": "https://github.com/Synthefy/synthefy-nori",
     "code_license": "Apache-2.0",
     "weights_license": "Apache-2.0",
-    "checkpoint": "Synthefy/Nori-1-5@79afc5a65b2775d0c62977211a63620ce87846c7 :: nori.pt"
+    "checkpoint": "Synthefy/Nori-1-5@67cfc16070d439990522e2a394fbb4f19273baaa :: nori.pt"
   },
   "input_signature": {
     "x": "[1,T,H] f32",
@@ -1130,12 +1136,13 @@
     8,
     12
   ],
-  "graph_bytes": 1281391,
+  "graph_bytes": 1301204,
   "n_initializers_mapped": 381,
   "unmatched_small_inline": [
     "m.encoder_x.0.numeric_mlp.centers",
     "m.x_preprocess.3.quantile_levels",
-    "m.lifted_tensor_0"
+    "m.lifted_tensor_1",
+    "m.encoder_x.0.numeric_mlp.lifted_tensor_0"
   ],
   "parity": {
     "ok": true,
@@ -1146,17 +1153,17 @@
         "T": 16,
         "H": 3,
         "train": 10,
-        "max_abs_delta_context_rows": 0.0,
-        "max_abs_delta_query_rows": 0.0,
-        "ort_ms": 37.105560302734375
+        "max_abs_delta_context_rows": 4.76837158203125e-07,
+        "max_abs_delta_query_rows": 4.76837158203125e-07,
+        "ort_ms": 42.0527458190918
       },
       {
         "T": 60,
         "H": 20,
         "train": 40,
         "max_abs_delta_context_rows": 4.76837158203125e-07,
-        "max_abs_delta_query_rows": 4.76837158203125e-07,
-        "ort_ms": 634.37819480896
+        "max_abs_delta_query_rows": 0.0,
+        "ort_ms": 690.6414031982422
       }
     ]
   },

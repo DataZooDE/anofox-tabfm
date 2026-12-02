@@ -1,0 +1,89 @@
+{
+  "schema_version": 2,
+  "id": "inpriora-fixture",
+  "display_name": "Inpriora CI fixture (random init, schema v2)",
+  "family": "icl-transformer",
+  "license": {
+    "id": "apache-2.0",
+    "commercial": true,
+    "redistributable": true,
+    "gate_setting": null
+  },
+  "preprocessing_profile": "inpriora_v1_minimal",
+  "weights": {
+    "classification": {
+      "repo": "local:test/fixtures/inpriora",
+      "revision": "fixture-v1",
+      "files": [
+        {
+          "path": "model_classification.safetensors",
+          "bytes": 324780,
+          "sha256": "d637ef9eb16e3c164d351cd5955a91012425115c9eda39693030707afda2397d"
+        }
+      ]
+    },
+    "regression": {
+      "repo": "local:test/fixtures/inpriora",
+      "revision": "fixture-v1",
+      "files": [
+        {
+          "path": "model_regression.safetensors",
+          "bytes": 338132,
+          "sha256": "582586946bd1e90839172cb43d2e0bcaf571cd2b537aa5ed1d1e1c102e622b02"
+        }
+      ]
+    }
+  },
+  "graph": {
+    "classification": "graph_inpriora_classification.onnx",
+    "regression": "graph_inpriora_regression.onnx",
+    "tensor_map": {
+      "classification": "tensor_map_inpriora_classification.json",
+      "regression": "tensor_map_inpriora_regression.json"
+    }
+  },
+  "capabilities": [
+    "classify",
+    "regress"
+  ],
+  "tensor_contract": {
+    "inputs": {
+      "features": {
+        "name": "x",
+        "dtype": "f32",
+        "shape": [
+          "1",
+          "T",
+          "H"
+        ]
+      },
+      "labels": {
+        "name": "y",
+        "dtype": "f32",
+        "shape": [
+          "1",
+          "S"
+        ]
+      }
+    },
+    "outputs": {
+      "logits": {
+        "name": "logits",
+        "dtype": "f32",
+        "shape": [
+          "1",
+          "T",
+          "C"
+        ]
+      }
+    }
+  },
+  "size_regime": {
+    "max_rows": 4096,
+    "max_features": 64,
+    "max_classes": 3
+  },
+  "compute": {
+    "cpu": "f32"
+  }
+}

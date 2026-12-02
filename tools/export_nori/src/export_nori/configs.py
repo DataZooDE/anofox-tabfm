@@ -64,8 +64,10 @@ _REAL_CONFIG = {
 }
 
 
-# Nori 1.5 (Model v3), verbatim from ``Synthefy/Nori-1-5 :: nori.pt["model_config"]`` (revision 79afc5a6,
-# 381 tensors, 20,757,832 params). Only two entries differ from the file: ``mask_prediction`` (forced False for
+# Nori 1.5 (Model v3), verbatim from ``Synthefy/Nori-1-5 :: nori.pt["model_config"]`` (revision 67cfc160,
+# the v9.6.4 weights; 381 tensors, 20,757,832 params). The first upload (79afc5a6) had the SAME tensor names and shapes but
+# neither ``attention_policy`` nor ``prompt_quantile_ple_tie_code``: its graph loads these weights without an error and
+# predicts wrongly, so graph and revision are always updated together. Only two entries differ from the file: ``mask_prediction`` (forced False for
 # inference, as upstream's ``load_model`` does) and ``regression_quantiles`` (the file lists the 999 levels
 # 0.001 ... 0.999; they are generated here and the real-weight test proves them equal to the file's).
 _K15 = 999
@@ -83,7 +85,7 @@ _REAL_CONFIG_15 = {
             "use_learn_embeddings": False, "use_original_features": False,
             "compute_dtype": "float64", "input_transform": "scientific", "use_raw_input_residual": False,
         },
-        "prompt_quantile_ple_bins": 64,
+        "prompt_quantile_ple_bins": 64, "prompt_quantile_ple_tie_code": "ramp",
     },
     "encoder_config_y": {"num_inputs": 1, "embedding_size": 128, "nan_handling_y_encoder": True},
     "decoder_config": {
@@ -99,7 +101,10 @@ _REAL_CONFIG_15 = {
     "use_qassmax": True, "use_target_aware_embedding": True, "use_column_specific_y_aware": True,
     "omit_feature_decoder": True, "feature_positional_embedding_num_slots": 1000,
     "use_column_deepset": False, "column_deepset_hidden_dim": None,
-    "two_phase_config": {"target_tokens": 2, "row_layers": 12, "row_heads": 8, "row_hidden_dim": 768},
+    "two_phase_config": {
+        "target_tokens": 2, "row_layers": 12, "row_heads": 8, "row_hidden_dim": 768,
+        "attention_policy": {"qk_normalization": "affine", "context_label_scale": "fixed", "reference_keys": 512},
+    },
     "norm_type": "rmsnorm", "deepnorm_alpha": 0.3333333333333333,
     "use_prompt_quantile_ple": True, "prompt_quantile_ple_bins": 64,
     "use_conditional_landmarks": False, "conditional_landmark_embedding_dim": 32,
@@ -128,7 +133,7 @@ def _fixture_config_15() -> dict:
     cfg["nhead"] = 2
     cfg["embed_dim"] = 24
     cfg["hid_dim"] = 48
-    cfg["two_phase_config"] = {"target_tokens": 2, "row_layers": 2, "row_heads": 2, "row_hidden_dim": 96}
+    cfg["two_phase_config"] = dict(cfg["two_phase_config"], row_layers=2, row_heads=2, row_hidden_dim=96)
     return cfg
 
 
@@ -168,6 +173,9 @@ def assert_shipped_path(cfg: dict) -> None:
         raise ValueError("only full sequence attention with the QASS temperature folded into q is traced.")
     if cfg.get("task_type", "reg") != "reg":
         raise ValueError("Nori is regression-only (upstream build_model refuses any other task_type).")
+    policy = (cfg.get("two_phase_config") or {}).get("attention_policy")
+    if policy and policy.get("context_label_scale") != "fixed":
+        raise ValueError("only attention_policy context_label_scale='fixed' is traced (nori_patches, patch 7).")
     dec = cfg["decoder_config"]
     k = int(dec.get("num_reg_quantiles", 1))
     grid = dec.get("regression_quantiles")

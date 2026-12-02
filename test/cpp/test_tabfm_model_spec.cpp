@@ -757,6 +757,29 @@ TEST_CASE("model_spec: Nori 1.5 has its own stem, so it is never handed Nori-30M
 	        "49797138da9ce6d7bb76895cb00514bc6967732051811c217548f32c75a02363");
 }
 
+TEST_CASE("model_spec: Causilo 1.5 has its own stem and headers, never 1.0's", "[tabfm][model_spec]") {
+	using duckdb::anofox::BundledGpuGraphId;
+	using duckdb::anofox::ExpectedWeightsHeaderShaFor;
+	REQUIRE(BundledGpuGraphId("causilo-1-5", "classification") == "graph_ext_causilo15_classification");
+	REQUIRE(BundledGpuGraphId("causilo-1-5", "regression") == "graph_ext_causilo15_regression");
+	REQUIRE(ExpectedWeightsHeaderShaFor("causilo-1-5", "classification") ==
+	        "c866ebda0c4f7ddcdb599fd70e126fbd016f10eb32b939711b4618b71d789b21");
+	REQUIRE(ExpectedWeightsHeaderShaFor("causilo-1-5", "regression") ==
+	        "81fa3bdd9196270c401ec54a86db0f9ab257582270b27ce15c64964bee043e72");
+	REQUIRE(ExpectedWeightsHeaderShaFor("causilo-1-5", "regression") != ExpectedWeightsHeaderShaFor("causilo", "regression"));
+}
+
+TEST_CASE("model_spec: Inpriora uses its id as the stem and pins the released safetensors' headers", "[tabfm][model_spec]") {
+	using duckdb::anofox::BundledGpuGraphId;
+	using duckdb::anofox::ExpectedWeightsHeaderShaFor;
+	REQUIRE(BundledGpuGraphId("inpriora", "classification") == "graph_ext_inpriora_classification");
+	REQUIRE(BundledGpuGraphId("inpriora", "regression") == "graph_ext_inpriora_regression");
+	REQUIRE(ExpectedWeightsHeaderShaFor("inpriora", "classification") ==
+	        "e3978f3eb594d07beeae953ed96f317949663b286443390b293865dd69ef030f");
+	REQUIRE(ExpectedWeightsHeaderShaFor("inpriora", "regression") ==
+	        "0dbcf04f2ac1f7802b6ce519a337d361eb8759ba84264f6bff865855cd9beef9");
+}
+
 TEST_CASE("model_spec: Kumo-Tabular sizes map to their own stems and pin their converted-weights headers",
           "[tabfm][model_spec]") {
 	using duckdb::anofox::BundledGpuGraphId;

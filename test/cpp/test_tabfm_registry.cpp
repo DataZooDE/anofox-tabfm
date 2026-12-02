@@ -458,13 +458,13 @@ TEST_CASE("registry: Nori 1.5 ships built in next to Nori-30M, Apache-2.0 and un
 	REQUIRE(m.size_regime.max_features == 100);
 
 	// the released nori.pt (Model v3 layout: model_config, model_state_dict, inference_config), pinned to the
-	// commit the graph was exported from. 83,176,401 bytes; the engine reads it natively.
+	// commit the graph was exported from. 83,189,556 bytes; the engine reads it natively.
 	auto &t = m.tasks.at(TabFMTask::REGRESSION);
 	REQUIRE(t.repo == "Synthefy/Nori-1-5");
-	REQUIRE(t.revision == "79afc5a65b2775d0c62977211a63620ce87846c7");
+	REQUIRE(t.revision == "67cfc16070d439990522e2a394fbb4f19273baaa");
 	REQUIRE(t.files.size() == 1);
-	REQUIRE_THAT(t.files[0].url, Contains("/resolve/79afc5a65b2775d0c62977211a63620ce87846c7/nori.pt"));
-	REQUIRE(t.files[0].bytes == 83176401);
+	REQUIRE_THAT(t.files[0].url, Contains("/resolve/67cfc16070d439990522e2a394fbb4f19273baaa/nori.pt"));
+	REQUIRE(t.files[0].bytes == 83189556);
 	REQUIRE_THAT(t.files[0].path, Catch::Matchers::EndsWith(".ckpt"));
 
 	// the unsupported-task error names the models that CAN classify, and nori-1-5 is not among them
@@ -472,6 +472,56 @@ TEST_CASE("registry: Nori 1.5 ships built in next to Nori-30M, Apache-2.0 and un
 	REQUIRE_THAT(classify, Contains("mitra"));
 	REQUIRE(classify.find("nori-1-5") == string::npos);
 	REQUIRE_THAT(reg.IdsWithTask(TabFMTask::REGRESSION), Contains("nori-1-5"));
+}
+
+TEST_CASE("registry: Causilo 1.5 ships built in next to 1.0, non-commercial and gated", "[tabfm][registry]") {
+	auto reg = ModelRegistry::Build();
+	REQUIRE(reg.Has("causilo"));
+	REQUIRE(reg.Has("causilo-1-5"));
+	auto &m = reg.Get("causilo-1-5");
+	REQUIRE(m.license.id == "nums-ai-model-license");
+	REQUIRE(m.license.commercial == false);
+	REQUIRE(m.license.redistributable == false);
+	REQUIRE(m.license.gate_setting == "accept_hf_license");
+	REQUIRE_THAT(m.license.attribution, Contains("Nums AI"));
+	REQUIRE_THAT(m.license.attribution, Contains("hosted/API/SaaS"));
+	REQUIRE(m.HasCapability("classify"));
+	REQUIRE(m.HasCapability("regress"));
+	REQUIRE(m.preprocessing_profile == "causilo_v1_5_raw"); // *_raw: the graph standardises features and target
+	for (auto task : {TabFMTask::CLASSIFICATION, TabFMTask::REGRESSION}) {
+		auto &t = m.tasks.at(task);
+		REQUIRE(t.repo == "nums-ai/causilo-1.5");
+		REQUIRE(t.revision == "c2109e225b6cad0e827acf2e454c82fc550f5e7e");
+		REQUIRE(t.files.size() == 1);
+		REQUIRE_THAT(t.files[0].url, Contains(t.revision));
+	}
+	REQUIRE(m.tasks.at(TabFMTask::CLASSIFICATION).files[0].bytes == 1100272392);
+	REQUIRE(m.tasks.at(TabFMTask::REGRESSION).files[0].bytes == 1108332156);
+}
+
+TEST_CASE("registry: Inpriora ships built in, Apache-2.0 and ungated, both tasks, one checkpoint each", "[tabfm][registry]") {
+	auto reg = ModelRegistry::Build();
+	REQUIRE(reg.Has("inpriora"));
+	auto &m = reg.Get("inpriora");
+	REQUIRE(m.license.id == "apache-2.0");
+	REQUIRE(m.license.commercial == true);
+	REQUIRE(m.license.gate_setting.empty());
+	REQUIRE_THAT(m.license.attribution, Contains("Ant Group"));
+	REQUIRE(m.HasCapability("classify"));
+	REQUIRE(m.HasCapability("regress"));
+	// not *_raw: the engine standardises features and target, the graph does not
+	REQUIRE(m.preprocessing_profile == "inpriora_v1_minimal");
+	REQUIRE(m.size_regime.max_classes == 10);
+	for (auto task : {TabFMTask::CLASSIFICATION, TabFMTask::REGRESSION}) {
+		auto &t = m.tasks.at(task);
+		REQUIRE(t.repo == "ai-for-data/inpriora");
+		REQUIRE(t.revision == "8c41fb1a17dc775cf5c2d76bbe91097d55a040c9");
+		REQUIRE(t.files.size() == 1);
+		REQUIRE_THAT(t.files[0].path, Catch::Matchers::EndsWith("model.safetensors"));
+		REQUIRE_THAT(t.files[0].url, Contains(t.revision));
+	}
+	REQUIRE(m.tasks.at(TabFMTask::CLASSIFICATION).files[0].bytes == 472210624);
+	REQUIRE(m.tasks.at(TabFMTask::REGRESSION).files[0].bytes == 484527492);
 }
 
 TEST_CASE("registry: EXAONE Tabular ships built in, non-commercial (EXAONE NC 1.2) and gated, one checkpoint per task",

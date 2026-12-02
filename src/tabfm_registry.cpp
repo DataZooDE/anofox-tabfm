@@ -718,9 +718,10 @@ static const char *const BUILTIN_NORI30M = R"json({
 // estimate is the mean of the quantile head) but a different architecture, so its own stem, graphs and header.
 // Source of every number below: tools/export_nori (configs.real15, test_real_weights_v15.py) and
 // docs/REAL_MODELS.md. The checkpoint is read natively (model_state_dict; it ships no EMA copy).
-// size_regime (CPU, 200 query rows): peak RSS grows with rows^2 x features, about twice Nori-30M's at the same
-// size (2000 x 20: 7.5 GB, 3000 x 20: 14.8 GB, 1000 x 100: 12.8 GB, 5000 x 1: 4.1 GB), so each cap is the point
-// where ONE dimension alone stays near 13 GB; both together do not fit. Not enforced (docs/api/02).
+// The weights at this revision have the same tensor names, shapes and safetensors header as the first upload
+// (79afc5a6) but need a different graph: never change the revision without re-exporting (docs/REAL_MODELS.md).
+// size_regime: set from ONNX Runtime's memory; the ggml engine needs far less (2000 x 20: 1.3 GB, 1000 x 100:
+// 1.6 GB). Recommended, not enforced (docs/api/02).
 static const char *const BUILTIN_NORI15 = R"json({
   "schema_version": 2, "id": "nori-1-5", "display_name": "Nori 1.5 (Synthefy)",
   "family": "icl-transformer",
@@ -728,9 +729,9 @@ static const char *const BUILTIN_NORI15 = R"json({
               "attribution": "Nori 1.5 by Synthefy, Apache-2.0 (code and weights). Checkpoint: HF Synthefy/Nori-1-5 (nori.pt). Regression only."},
   "preprocessing_profile": "nori_v15_raw",
   "weights": {
-    "regression": {"repo": "Synthefy/Nori-1-5", "revision": "79afc5a65b2775d0c62977211a63620ce87846c7",
-      "files": [{"path": "model.ckpt", "bytes": 83176401,
-                 "url": "https://huggingface.co/Synthefy/Nori-1-5/resolve/79afc5a65b2775d0c62977211a63620ce87846c7/nori.pt"}]}
+    "regression": {"repo": "Synthefy/Nori-1-5", "revision": "67cfc16070d439990522e2a394fbb4f19273baaa",
+      "files": [{"path": "model.ckpt", "bytes": 83189556,
+                 "url": "https://huggingface.co/Synthefy/Nori-1-5/resolve/67cfc16070d439990522e2a394fbb4f19273baaa/nori.pt"}]}
   },
   "graph": {"regression": "graph_nori15_regression",
     "tensor_map": {"regression": "tensor_map_nori15_regression.json"}},
@@ -828,6 +829,62 @@ static const char *const BUILTIN_EXAONE_TABULAR = R"json({
 // 5.4 s / 1.8 GB, 5000x20 19 s / 5.0 GB, 10000x50 73 s / 30 GB; large 2000x20 26 s / 4.5 GB, 5000x20
 // 123 s / 14.7 GB (measured on ONNX Runtime). The graph attends over all T rows, so memory grows faster than linearly in
 // rows; 10000 rows would already need ~30 GB on the SMALL model, hence 5000 for all three.
+
+// Causilo 1.5 (Nums AI): 275 M / 277 M parameters, a different architecture from `causilo` (1.0), hence its own stem and
+// exporter (tools/export_causilo15). Upstream's mode="light", one plain member. Same graph contract as 1.0: (x, y)-only, raw
+// features and targets, standardised in the graph. Code Apache-2.0; the WEIGHTS are under the Nums AI Model License: research
+// and evaluation only, no commercial or production use of the model or its outputs, no hosted service paid or free.
+static const char *const BUILTIN_CAUSILO15 = R"json({
+  "schema_version": 2, "id": "causilo-1-5", "display_name": "Causilo 1.5 (Nums AI)",
+  "family": "icl-transformer",
+  "license": {"id": "nums-ai-model-license", "commercial": false, "redistributable": false,
+              "gate_setting": "accept_hf_license",
+              "attribution": "Causilo 1.5 by Nums AI Inc. Code Apache-2.0; weights Nums AI Model License: non-commercial research, testing and evaluation only. Commercial or production use of the model or its outputs, and hosted/API/SaaS services whether paid or free, require a separate license: contact@nums.world. License: https://huggingface.co/nums-ai/causilo-1.5/blob/main/LICENSE. Checkpoints: HF nums-ai/causilo-1.5."},
+  "preprocessing_profile": "causilo_v1_5_raw",
+  "weights": {
+    "classification": {"repo": "nums-ai/causilo-1.5", "revision": "c2109e225b6cad0e827acf2e454c82fc550f5e7e",
+      "files": [{"path": "classification/model.safetensors", "bytes": 1100272392,
+                 "url": "https://huggingface.co/nums-ai/causilo-1.5/resolve/c2109e225b6cad0e827acf2e454c82fc550f5e7e/classifier/model.safetensors"}]},
+    "regression": {"repo": "nums-ai/causilo-1.5", "revision": "c2109e225b6cad0e827acf2e454c82fc550f5e7e",
+      "files": [{"path": "regression/model.safetensors", "bytes": 1108332156,
+                 "url": "https://huggingface.co/nums-ai/causilo-1.5/resolve/c2109e225b6cad0e827acf2e454c82fc550f5e7e/regressor/model.safetensors"}]}
+  },
+  "graph": {"classification": "graph_causilo15_classification", "regression": "graph_causilo15_regression",
+    "tensor_map": {"classification": "tensor_map_causilo15_classification.json",
+                   "regression": "tensor_map_causilo15_regression.json"}},
+  "capabilities": ["classify", "regress"],
+  "tensor_contract": {"inputs": {"features": {"name": "x", "dtype": "f32"}, "labels": {"name": "y", "dtype": "f32"}},
+                      "outputs": {"logits": {"name": "logits", "dtype": "f32"}}},
+  "size_regime": {"max_rows": 5000, "max_features": 100, "max_classes": 10}
+})json";
+
+// Inpriora (Ant Group): 118 M / 121 M parameters (classifier / regressor), Apache-2.0 code and weights, ungated. Induced
+// column attention, CLS row attention, then 24 in-context layers with separate query projections for context and query
+// rows. (x, y)-only: the split is len(y). Upstream's plain ensemble member is the engine's standardising profile, so the
+// graph takes standardised features and target; the per-column ranks it adds are computed in the graph. The published
+// safetensors are read as they are. Exporter and measurements: tools/export_inpriora, docs/REAL_MODELS.md.
+static const char *const BUILTIN_INPRIORA = R"json({
+  "schema_version": 2, "id": "inpriora", "display_name": "Inpriora (Ant Group)",
+  "family": "icl-transformer",
+  "license": {"id": "apache-2.0", "commercial": true, "redistributable": true, "gate_setting": null,
+              "attribution": "Inpriora by Ant Group, Apache-2.0 (code and weights). Checkpoints: HF ai-for-data/inpriora."},
+  "preprocessing_profile": "inpriora_v1_minimal",
+  "weights": {
+    "classification": {"repo": "ai-for-data/inpriora", "revision": "8c41fb1a17dc775cf5c2d76bbe91097d55a040c9",
+      "files": [{"path": "classification/model.safetensors", "bytes": 472210624,
+                 "url": "https://huggingface.co/ai-for-data/inpriora/resolve/8c41fb1a17dc775cf5c2d76bbe91097d55a040c9/classifier/model.safetensors"}]},
+    "regression": {"repo": "ai-for-data/inpriora", "revision": "8c41fb1a17dc775cf5c2d76bbe91097d55a040c9",
+      "files": [{"path": "regression/model.safetensors", "bytes": 484527492,
+                 "url": "https://huggingface.co/ai-for-data/inpriora/resolve/8c41fb1a17dc775cf5c2d76bbe91097d55a040c9/regressor/model.safetensors"}]}
+  },
+  "graph": {"classification": "graph_inpriora_classification", "regression": "graph_inpriora_regression",
+    "tensor_map": {"classification": "tensor_map_inpriora_classification.json",
+                   "regression": "tensor_map_inpriora_regression.json"}},
+  "capabilities": ["classify", "regress"],
+  "tensor_contract": {"inputs": {"features": {"name": "x", "dtype": "f32"}, "labels": {"name": "y", "dtype": "f32"}},
+                      "outputs": {"logits": {"name": "logits", "dtype": "f32"}}},
+  "size_regime": {"max_rows": 5000, "max_features": 100, "max_classes": 10}
+})json";
 
 static const char *const BUILTIN_KUMO_SMALL = R"json({
   "schema_version": 2, "id": "kumo-tabular-small", "display_name": "Kumo-Tabular small (NVIDIA)",
@@ -950,6 +1007,8 @@ vector<ModelSpec> BuiltinModelSpecs() {
 	specs.push_back(ParseModelSpec(BUILTIN_NORI30M, "(built-in nori-30m)"));
 	specs.push_back(ParseModelSpec(BUILTIN_NORI15, "(built-in nori-1-5)"));
 	specs.push_back(ParseModelSpec(BUILTIN_EXAONE_TABULAR, "(built-in exaone-tabular)"));
+	specs.push_back(ParseModelSpec(BUILTIN_CAUSILO15, "(built-in causilo-1-5)"));
+	specs.push_back(ParseModelSpec(BUILTIN_INPRIORA, "(built-in inpriora)"));
 	specs.push_back(ParseModelSpec(BUILTIN_KUMO_SMALL, "(built-in kumo-tabular-small)"));
 	specs.push_back(ParseModelSpec(BUILTIN_KUMO_MEDIUM, "(built-in kumo-tabular-medium)"));
 	specs.push_back(ParseModelSpec(BUILTIN_KUMO_LARGE, "(built-in kumo-tabular-large)"));

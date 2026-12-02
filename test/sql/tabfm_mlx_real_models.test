@@ -512,6 +512,106 @@ SELECT max(abs(c.yhat - g.yhat)) < 1e-2 AND corr(c.yhat, g.yhat) > 0.99999 FROM 
 true
 
 # ---------------------------------------------------------------------------
+# causilo-1-5 (Nums AI): paired column / row layers and in-graph ranks (three sorts per column). Not yet run on an Apple GPU.
+
+statement ok
+CALL tabfm_unload();
+
+statement ok
+SET anofox_tabfm_device = 'cpu';
+
+statement ok
+CREATE TABLE causilo15_cc AS SELECT rid, yhat FROM tabfm_classify('gc', 'label', features := ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'], model := 'causilo-1-5') JOIN gc USING (f1, f2, f3, f4, f5, f6, f7, f8);
+
+statement ok
+SET anofox_tabfm_device = 'mlx';
+
+statement ok
+CREATE TABLE causilo15_gc AS SELECT rid, yhat FROM tabfm_classify('gc', 'label', features := ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'], model := 'causilo-1-5') JOIN gc USING (f1, f2, f3, f4, f5, f6, f7, f8);
+
+query T
+SELECT bool_or(device = 'mlx:0') FROM tabfm_models() WHERE loaded AND model = 'causilo-1-5' AND task = 'classification'
+----
+true
+
+query I
+SELECT count(*) FILTER (WHERE c.yhat <> g.yhat) = 0 FROM causilo15_cc c JOIN causilo15_gc g USING (rid)
+----
+true
+
+statement ok
+SET anofox_tabfm_device = 'cpu';
+
+statement ok
+CREATE TABLE causilo15_cr AS SELECT rid, yhat FROM tabfm_regress('gr', 'target', features := ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'], model := 'causilo-1-5') JOIN gr USING (f1, f2, f3, f4, f5, f6, f7, f8);
+
+statement ok
+SET anofox_tabfm_device = 'mlx';
+
+statement ok
+CREATE TABLE causilo15_gr AS SELECT rid, yhat FROM tabfm_regress('gr', 'target', features := ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'], model := 'causilo-1-5') JOIN gr USING (f1, f2, f3, f4, f5, f6, f7, f8);
+
+query T
+SELECT bool_or(device = 'mlx:0') FROM tabfm_models() WHERE loaded AND model = 'causilo-1-5' AND task = 'regression'
+----
+true
+
+query I
+SELECT max(abs(c.yhat - g.yhat)) < 1e-2 AND corr(c.yhat, g.yhat) > 0.99999 FROM causilo15_cr c JOIN causilo15_gr g USING (rid)
+----
+true
+
+# ---------------------------------------------------------------------------
+# inpriora (Ant Group): induced attention and in-graph ranks (three sorts per column). Not yet run on an Apple GPU.
+
+statement ok
+CALL tabfm_unload();
+
+statement ok
+SET anofox_tabfm_device = 'cpu';
+
+statement ok
+CREATE TABLE inpriora_cc AS SELECT rid, yhat FROM tabfm_classify('gc', 'label', features := ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'], model := 'inpriora') JOIN gc USING (f1, f2, f3, f4, f5, f6, f7, f8);
+
+statement ok
+SET anofox_tabfm_device = 'mlx';
+
+statement ok
+CREATE TABLE inpriora_gc AS SELECT rid, yhat FROM tabfm_classify('gc', 'label', features := ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'], model := 'inpriora') JOIN gc USING (f1, f2, f3, f4, f5, f6, f7, f8);
+
+query T
+SELECT bool_or(device = 'mlx:0') FROM tabfm_models() WHERE loaded AND model = 'inpriora' AND task = 'classification'
+----
+true
+
+query I
+SELECT count(*) FILTER (WHERE c.yhat <> g.yhat) = 0 FROM inpriora_cc c JOIN inpriora_gc g USING (rid)
+----
+true
+
+statement ok
+SET anofox_tabfm_device = 'cpu';
+
+statement ok
+CREATE TABLE inpriora_cr AS SELECT rid, yhat FROM tabfm_regress('gr', 'target', features := ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'], model := 'inpriora') JOIN gr USING (f1, f2, f3, f4, f5, f6, f7, f8);
+
+statement ok
+SET anofox_tabfm_device = 'mlx';
+
+statement ok
+CREATE TABLE inpriora_gr AS SELECT rid, yhat FROM tabfm_regress('gr', 'target', features := ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'], model := 'inpriora') JOIN gr USING (f1, f2, f3, f4, f5, f6, f7, f8);
+
+query T
+SELECT bool_or(device = 'mlx:0') FROM tabfm_models() WHERE loaded AND model = 'inpriora' AND task = 'regression'
+----
+true
+
+query I
+SELECT max(abs(c.yhat - g.yhat)) < 1e-2 AND corr(c.yhat, g.yhat) > 0.99999 FROM inpriora_cr c JOIN inpriora_gr g USING (rid)
+----
+true
+
+# ---------------------------------------------------------------------------
 # nori-1-5
 # Nori 1.5 (Synthefy Model v3, regression only): a two-phase encoder, served from graph_ext_nori15_regression.
 # Its ops are all in MlxImplementedOps() (test_tabfm_mlx_ops.cpp), which is necessary but not sufficient: this

@@ -28,7 +28,8 @@ row and feature caps are the global `anofox_tabfm_max_rows` / `anofox_tabfm_max_
 | `orion-bix` | Lexsi Labs | classify | `mit` | `true` | no | ~315 MB | classify only |
 | `orion-msp` | Lexsi Labs | classify | `mit` | `true` | no | ~336 MB | classify only |
 | `nori-30m` | Synthefy | regress | `apache-2.0` | `true` | no | ~117 MB | regress only, so `tabfm_generate` refuses it and `tabfm_impute` fills numeric columns only; recommended at most 5,000 rows and 100 features |
-| `nori-1-5` | Synthefy | regress | `apache-2.0` | `true` | no | ~83 MB | Nori 1.5 ("Model v3"), ~20.8 M parameters; regress only, so `tabfm_generate` refuses it and `tabfm_impute` fills numeric columns only; a two-phase encoder; recommended at most 2,000 rows and 100 features, one at a time: CPU memory grows with rows² x features (2,000 x 20 peaks at 7.5 GB, 1,000 x 100 at 12.8 GB) |
+| `nori-1-5` | Synthefy | regress | `apache-2.0` | `true` | no | ~83 MB | Nori 1.5 ("Model v3"), ~20.8 M parameters; regress only, so `tabfm_generate` refuses it and `tabfm_impute` fills numeric columns only; a two-phase encoder; recommended at most 2,000 rows and 100 features (CPU: 2,000 x 20 takes 12 s and 1.3 GB, 1,000 x 100 takes 23 s and 1.6 GB) |
+| `inpriora` | Ant Group | classify, regress | `apache-2.0` | `true` | no | ~472 MB / ~485 MB | 118 M / 121 M parameters; recommended at most 5,000 rows and 100 features (CPU: 2,000 x 20 takes 6 s and 1.2 GB); upstream uses a softmax temperature of 1.0 where tabfm defaults to 0.9: `opts := MAP{'softmax_temperature': '1.0'}` gives its probabilities |
 | `kumo-tabular-small` | NVIDIA | classify, regress | `openmdw-1.1` | `true` | no | ~110 MB / ~114 MB | OpenMDW-1.1: keep the agreement and NVIDIA's notice when you distribute ([THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)); recommended at most 5,000 rows |
 | `kumo-tabular-medium` | NVIDIA | classify, regress | `openmdw-1.1` | `true` | no | ~246 MB / ~250 MB | as `kumo-tabular-small` |
 | `kumo-tabular-large` | NVIDIA | classify, regress | `openmdw-1.1` | `true` | no | ~855 MB / ~863 MB | as `kumo-tabular-small` |
@@ -41,6 +42,7 @@ row and feature caps are the global `anofox_tabfm_max_rows` / `anofox_tabfm_max_
 | `tabpfn-v3-5` | Prior Labs | classify, regress | `tabpfn-3-5-license-v1.0` | `false` | yes | ~876 MB, one file for both tasks | no hosted service |
 | `tabpfn-v3-5-fast` | Prior Labs | classify, regress | `tabpfn-3-5-license-v1.0` | `false` | yes | ~334 MB, one file for both tasks | 3.5 with 8 instead of 24 layers; no hosted service |
 | `causilo` | Nums AI | classify, regress | `causilo-license-v1.0` | `false` | yes | ~144 MB / ~148 MB | hosted, API or SaaS use needs a separate licence |
+| `causilo-1-5` | Nums AI | classify, regress | `nums-ai-model-license` | `false` | yes | ~1.1 GB per task | 275 M / 277 M parameters, upstream's "Light" mode (one member); no commercial or production use of the model or its outputs, no hosted service; recommended at most 5,000 rows and 100 features (CPU: 2,000 x 20 takes 18 s and 2.3 GB) |
 | `exaone-tabular` | LG AI Research | classify, regress | `exaone-nc-1.2` | `false` | yes | ~83 MB / ~85 MB | EXAONE AI Model License 1.2 - NC; recommended at most 3,000 rows and 100 features |
 | `tabfm-v1` | Google | classify, regress | `tabfm-non-commercial-v1.0` | `false` | yes | 6.56 GB (classification) | non-commercial, no redistribution |
 | `tabfm-v1-1` | Google | classify, regress | `tabfm-non-commercial-v1.0` | `false` | yes | ~821 MB / ~825 MB | same licence as v1, 4x fewer parameters |

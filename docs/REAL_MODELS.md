@@ -46,6 +46,8 @@ ordinal). It feeds inputs by name and only feeds names the graph declares.
 | **TabPFN-3.5-Fast** (`tabpfn-v3-5-fast`) | tabpfn-3-5-license-v1.0 (**non-commercial**, no hosted service) | ✅ shipped | **yes — classify + regress** | 83.5 M / 334 MB; 3.5 at 8 ICL layers instead of 24; parity 1.5e-04 clf (logit floor) / 6.2e-06 reg |
 | **Nori-30M** (`nori-30m`) | Apache-2.0, code and weights (commercial, ungated) | ✅ shipped | **yes — regress only** | 29.2 M; a LimiX fork; **no conversion — the engine reads `nori.pt` natively**; 999-quantile head reduced in-graph to its mean; parity with upstream's single forward 1.0e-4 (california); the GPU graphs read a `model.safetensors` `tabfm_download` converts once |
 | **Nori 1.5** (`nori-1-5`) | Apache-2.0, code and weights (commercial, ungated) | ✅ shipped | **yes — regress only** | ~20.8 M; Synthefy "Model v3", a two-phase encoder (9 cell layers at 128, 12 row layers at 256); **no conversion — the engine reads `nori.pt` natively**; 999-quantile head reduced in-graph to its mean; one forward, not upstream's 4-member ensemble; graph vs upstream eager max \|delta\| 0.083 on a target std of 77.0 (diabetes) |
+| **Causilo 1.5** (`causilo-1-5`) | Nums AI Model License (**non-commercial**; no production use, no hosted service) | ✅ shipped | **yes — classify + regress** | 275.0 M clf / 277.1 M reg; **no conversion — Nums AI ship safetensors**, ungated; parity with upstream's Light mode 7e-7 clf / 5e-6 reg |
+| **Inpriora** (`inpriora`) | Apache-2.0, code and weights (commercial, ungated) | ✅ shipped | **yes — classify + regress** | 118.0 M clf / 121.1 M reg; **no conversion — Ant Group ship safetensors**; per-column ranks computed in the graph; parity with upstream's single member 1e-6 clf / 2.5e-6 reg |
 | **EXAONE Tabular** (`exaone-tabular`) | EXAONE AI Model License 1.2 - NC (**non-commercial**, gated) | ✅ shipped | **yes — classify + regress** | 20.8 M clf / 21.1 M reg; **no conversion — LG ship safetensors**; iris 45/45 and wine 54/54 labels identical to upstream's single forward; plain attention instead of upstream's pinned FlashAttention |
 | **Kumo-Tabular** (`kumo-tabular-small` / `-medium` / `-large`) | OpenMDW-1.1 (**commercial**, ungated; keep the agreement + NVIDIA notice when distributing) | ✅ shipped | **yes — classify + regress** | 27.5 M / 61.5 M / 213.7 M (classifier); no conversion on the CPU (the `.pt` is read natively); upstream parity ≤ 1.5e-5 (probabilities); its graph takes `train_size` natively |
 
@@ -1004,7 +1006,8 @@ TABFM_REAL_WEIGHTS=1 uv run pytest                  # real-weight parity
 ## Nori 1.5 (Synthefy, Model v3) — shipped (regression only)
 
 Nori 1.5 is the ~20.8 M-parameter (20,757,833 tensor elements) "Model v3" from Synthefy, a regression-only
-in-context model, released as `Synthefy/Nori-1-5` @ `79afc5a65b2775d0c62977211a63620ce87846c7`. Upstream's
+in-context model, released as `Synthefy/Nori-1-5` @ `67cfc16070d439990522e2a394fbb4f19273baaa` (the v9.6.4 weights
+of 2026-11-24; see "The weights were replaced" below). Upstream's
 NOTICE says the codebase originated as a fork of LimiX. It is registered as its own model, `nori-1-5`, next
 to `nori-30m`, because the architecture differs.
 
@@ -1022,17 +1025,34 @@ it; `tabfm_impute` fills numeric columns only.
 **How it runs.** The same wrapper contract as `nori-30m`: an `(x, y)`-only graph, the split is `len(y)`, the
 target is standardised in-graph, and the point estimate is the mean of the 999 quantiles. `nori.pt` is a
 `torch.save` archive `{model_config, model_state_dict, inference_config}` (no EMA copy, unlike `nori-30m`);
-83,176,401 bytes, which the engine reads natively. `tools/export_nori` builds the graph and patches the
+83,189,556 bytes, which the engine reads natively. `tools/export_nori` builds the graph and patches the
 upstream code at run time: patches 1-4 are shared with `nori-30m`, patch 5 drops `int(eval_pos)` from
 `PromptQuantilePLEEncoder` (it specialised the symbolic context length), and patch 6 replaces `nn.ReLU` with
-`clamp(x, min=0)` so the graph stays inside MLX's op set (as `tools/export_limix` does).
+`clamp(x, min=0)` so the graph stays inside MLX's op set (as `tools/export_limix` does). Patches 7 and 8 carry the
+two settings the v9.6.4 weights added, and patch 9 makes the number tokenizer's decimal exponent exact (below).
+
+**The weights were replaced.** Synthefy overwrote `nori.pt` in place on 2026-11-24. The new file has the SAME 381 tensor
+names and shapes (its converted safetensors even has the same header), but the model computes differently: the first
+layer's context rows use a fixed log(512) attention scale instead of log(S), and tied columns (binary, zero-inflated,
+few distinct values) get a "ramp" code for their zero-width quantile bins. The old graph would load the new weights
+without an error and predict wrongly, so the revision and the graphs always change together, and no check on the header
+can catch a mix-up. Single forward, 3 random 70/30 splits each, mean query R² old -> new: diabetes 0.4336 -> 0.4286,
+friedman1 0.9610 -> 0.9614, friedman2 0.9999 -> 1.0000, friedman3 0.9157 -> 0.9182, wine (alcohol) 0.6213 -> 0.6313,
+breast cancer (worst radius) 0.9995 -> 0.9995, digits (label as a number, many ties) 0.9765 -> 0.9825, california (1,500
+rows) 0.8334 -> 0.8418; mean 0.8426 -> 0.8454.
+
+**The decimal exponent.** The number tokenizer splits a value into mantissa and exponent with `floor(log10(x))`. ONNX has
+no Log10; `Log(x) / Log(10)` falls just below the integer at some exact powers of ten, 100 among them, and +-100 is where
+standardised features are clipped. Patch 9 counts the powers of ten instead, which is exact. In the engine this needs a
+query value more than 100 standard deviations out (columns constant in the context are dropped before the graph). The
+shipped `nori-30m` graph was exported without the patch and still has it.
 
 **One forward.** The upstream default inference is a 4-member preprocessing ensemble (in `nori.pt`'s
 `inference_config`). The engine runs ONE forward on the raw table, as for `nori-30m`.
 
 **What is verified, on the real weights.**
 - Exported graph against upstream's own eager forward plus quantile mean, on sklearn diabetes (309 context /
-  133 query rows): max |delta| 0.083 on a target std of 77.0, query R² 0.3927 (graph) vs 0.3926 (upstream).
+  133 query rows): max |delta| 0.028 on a target std of 77.0, query R² 0.3784 (graph) vs 0.3784 (upstream).
   `tools/export_nori/tests/test_real_weights_v15.py` pins it.
 - The built-in on the CPU through SQL: `tabfm_download` at the pinned revision; the engine writes
   `model.safetensors` with header sha256 `6da735b26d65fd2281525b127938f45c48d9eeef7bc20156ba6a87caaeed6029`,
@@ -1044,26 +1064,20 @@ upstream code at run time: patches 1-4 are shared with `nori-30m`, patch 5 drops
   58.7 against a truth of 72.3, where Nori-30M gets 0.9955 and 74.2. Inside the context's range it is as good or
   better, so prefer `nori-30m` when the queries lie well outside the training range.
 
-**Size and speed** (CPU, default threads, 24 cores, 200 query rows; each point is a fresh process, wall time
-includes the process start and the model load). Peak memory grows with rows² x features, and at the same size it
-is about twice Nori-30M's (2000 x 20: 7.5 GB against 3.3 GB), while the run is a little faster (22.7 s against
-28 s). The registry therefore recommends at most 2,000 rows and 100 features, which are limits for ONE dimension
-at a time: 2000 x 20 peaks at 7.5 GB and 1000 x 100 at 12.8 GB, but 2000 x 100 (not run) extrapolates to roughly 40 GB from the rows² x features scaling. The
-limits are recommended, not enforced.
+**Size and speed** (CPU, ggml engine, 32 threads visible, 200 query rows, a fresh process per point; wall time includes
+the process start and the model load; other jobs were running, load average about 8). The recommended limits are still
+2,000 rows and 100 features; they were set when ONNX Runtime needed 7.5 GB at 2000 x 20 and 12.8 GB at 1000 x 100, and
+are recommended, not enforced.
 
 | rows x features | wall | peak RSS |
 |---|---|---|
-| 500 x 20 | 5.4 s | 1.2 GB |
-| 1000 x 20 | 10.2 s | 2.9 GB |
-| 2000 x 20 | 22.7 s | 7.5 GB |
-| 3000 x 20 | 36.9 s | 14.8 GB |
-| 500 x 100 | 13.2 s | 5.2 GB |
-| 1000 x 100 | 28.7 s | 12.8 GB |
-| 1000 x 1 | 1.7 s | 0.6 GB |
-| 5000 x 1 | 13.3 s | 4.1 GB |
+| 500 x 20 | 2.8 s | 0.5 GB |
+| 1000 x 20 | 5.4 s | 0.8 GB |
+| 2000 x 20 | 12.0 s | 1.3 GB |
+| 500 x 100 | 11.8 s | 1.1 GB |
+| 1000 x 100 | 22.6 s | 1.6 GB |
 
-The machine was also running other jobs (load average 1.6 at the start, about 15 by the end), so the wall times
-are upper bounds. Larger points were not run: the series stops once a point passes 12 GB. On MLX (Apple M3, 16
+On MLX (Apple M3, 16
 GB, the same tables) every point ran in seconds: 500 x 20 in 1.1 s, 1000 x 20 in 1.5 s, 2000 x 20 in 3.9 s,
 500 x 100 in 2.6 s, 1000 x 100 in 6.0 s, 1000 x 1 in 0.8 s and 5000 x 1 in 3.1 s. No MLX memory figure is
 claimed: the process's resident set (0.25 to 0.34 GB throughout) does not include the GPU's buffers, and the
@@ -1074,9 +1088,95 @@ larger CPU points were not run on the 16 GB machine.
 - **CUDA and ROCm:** served by the ggml GPU plugin through `graph_ext_nori15_regression`, over the same
   `model.safetensors` as the CPU: the first model verified end to end on that plugin (RTX 4090, Radeon 890M
   gfx1150, RX 9070 XT gfx1201; [support matrix](api/04-gpu.md#backend-support-matrix), [GGML_PLAN.md](GGML_PLAN.md)).
+- **The v9.6.4 weights** (2026-12-02): RX 9070 XT `rocm:0` 5e-6 and RTX 4090 `cuda:0` 1e-5 off the CPU; the MLX figures below are the old weights'.
 - **MLX:** verified on an Apple M3 (macOS 27.2, mlx 0.32.4): served by `mlx:0`, max |diff| against the CPU
   1.2e-5 (8.8e-7 of the range), corr 0.9999999999996, repeat identical; CPU 649 ms against MLX 312 ms cold and
   215 ms warm (100 rows x 8 features).
+
+## Causilo 1.5 (Nums AI) — shipped (classify + regress)
+
+`nums-ai/causilo-1.5` @ `c2109e225b6cad0e827acf2e454c82fc550f5e7e`, package `causilo==1.5.1`. A different architecture from Causilo 1.0
+(`causilo`, which stays as it is): 8 paired column (256 latents) and row (4 latents) layers at width 256, then 24 in-context layers at
+width 1,024; every cell carries Fourier features of its value and of its rank within its context column. Classifier 275,037,982
+parameters (10 classes), regressor 277,052,923 (999 quantiles).
+
+**Licence.** Code Apache-2.0. Weights: the Nums AI Model License. Use is limited to "research, testing, evaluation, or experimentation not
+directed toward commercial gain, ... business decision-making, client deliverables, or production deployment", and section 2(e) bars "a
+hosted, managed, API, or SaaS service, whether paid or free". So it is `commercial: false` and gated by
+`anofox_tabfm_accept_hf_license`, like `causilo`. The graphs are exported from the Apache-2.0 code and hold no weights.
+
+**How it runs.** The 1.0 contract: an `(x, y)`-only graph on raw features and targets. The engine runs ONE plain member, which is upstream's
+`mode="light"`; its default is an ensemble of 4 (classification) or 8 (regression) members. The z-score, the 4-sigma bounds, the arcsinh
+tails, the midranks (the sorts described under Inpriora) and the target scaler are in the graph. The regression output is the mean of
+the 999 quantiles. Not reproduced: upstream sorts exact duplicate columns within each query row and adds frequency features for
+categories with more than 50 levels.
+
+**What is verified, on the real weights.** The exported graph against the package's Light mode, end to end from the raw table: wine max
+|delta| 6.6e-7 (probabilities), diabetes 4.7e-6 of the target's standard deviation. Through SQL on the 13 tables of the Inpriora section
+(2 splits each, ROCm), regression equals the package's Light mode to four digits; classification differs by the engine's
+softmax temperature (0.9; upstream 1.0, mean log loss 0.2608).
+
+| mean over the tables | `kumo-tabular-large` | `causilo` | `causilo-1-5` |
+|---|---|---|---|
+| R², 6 regression tables (higher is better) | 0.7939 | 0.7818 | 0.7910 |
+| log loss, 7 classification tables (lower is better) | 0.2659 | 0.2794 | 0.2630 |
+
+Table by table it beats `causilo` on 5 of 6 regression tables (1 tie) and 6 of 7 classification tables, and against `kumo-tabular-large` it
+wins 1, ties 1 and loses 4 in regression and wins 5 and loses 2 in classification.
+
+**Size and speed** (CPU, 32 threads visible, 200 query rows, fresh process, wall time includes start and load): regression 500 x 20
+4.7 s and 1.6 GB, 1000 x 20 8.7 s and 1.8 GB, 2000 x 20 17.5 s and 2.3 GB, 1000 x 100 28.0 s and 3.1 GB; classification 5000 x 20 45.6 s and
+3.9 GB. Larger tables were not run; the recommended limits are 5,000 rows and 100 features.
+
+**Platforms.** CPU (Linux x86-64), ROCm (RX 9070 XT, `rocm:0`: 2e-6 clf / 1.2e-5 reg off the CPU) and CUDA (RTX 4090, `cuda:0`: 1e-6 / 5e-6). Not run on MLX yet; every op is
+one the MLX interpreter has. More than 10 classes is refused (upstream uses error-correcting output codes), and the engine mean-imputes
+missing cells, so the model's missing-value embedding is not used.
+
+## Inpriora (Ant Group) — shipped (classify + regress)
+
+`ai-for-data/inpriora` @ `8c41fb1a17dc775cf5c2d76bbe91097d55a040c9`, code at commit `4b0d403c`, both Apache-2.0 and ungated. Two
+checkpoints: a classifier (118,031,410 parameters, 10 classes) and a regressor (121,105,456, a 5,000-bucket distribution).
+
+**Architecture.** Features are read in windows of 3 with stride 2 and embedded with Fourier features whose frequencies are
+fitted to each context column, plus a channel for the cell's rank within its context column. Two induced column-attention
+blocks, three row blocks with 4 CLS tokens, a second pass of both, then 24 in-context layers in which context and query rows
+have their own query and output projections.
+
+**How it runs.** An `(x, y)`-only graph; the split is `len(y)`. Upstream's plain ensemble member drops constant columns,
+z-scores, clips and soft-clips at 4 sigma, which is the engine's standardising profile (`inpriora_v1_minimal`), so the graph takes
+standardised features and target. Upstream computes the ranks outside the network on raw values; each of those steps is
+monotone, so the graph computes the same midranks from the standardised values, with three sorts and running sums per column
+(O(n log n), and independent of how a backend's sort orders ties). The regression output is the mean of the bucket
+distribution. Context rows are presented a second time as queries, so every row gets a value.
+
+**One forward.** Upstream's default is an ensemble of 8 members (feature and class shuffles, a power transform, target
+transforms). The engine runs one plain member.
+
+**What is verified, on the real weights.**
+- The exported graph against upstream's own estimator with one plain member, end to end: wine max |delta| 9.5e-7
+  (probabilities), diabetes 2.5e-6 of the target's standard deviation (`tools/export_inpriora/tests/test_real_weights.py`).
+- Through SQL on 13 tables, 2 random 70/30 splits each (ROCm): regression is upstream's single member to four digits.
+  Classification differs from it only by the engine's softmax temperature (0.9; upstream 1.0):
+  `opts := MAP{'softmax_temperature': '1.0'}` gives the same mean log loss.
+
+| mean over the tables | `kumo-tabular-medium` | `mitra-v2` | `inpriora` |
+|---|---|---|---|
+| R², 6 regression tables (higher is better) | 0.7913 | 0.7797 | 0.7954 |
+| log loss, 7 classification tables (lower is better) | 0.2707 | 0.2848 | 0.2677 |
+
+The tables are small (178 to 1,500 rows; diabetes, wine, california, breast cancer, digits and synthetic ones). `inpriora` is
+ahead of `kumo-tabular-medium` on the means only: table by table it wins 2, ties 1 and loses 3 in regression and wins 2 and
+loses 5 in classification (4 to 3 at temperature 1.0). Treat the two as equals and try both.
+
+**Size and speed** (CPU, 32 threads visible, 200 query rows, fresh process, wall time includes start and load): 500 x 20 takes
+2.1 s and 0.8 GB, 1000 x 20 3.3 s and 0.9 GB, 2000 x 20 5.7 s and 1.2 GB, 1000 x 100 7.4 s and 1.9 GB (regression); 5000 x 20
+16.2 s and 2.1 GB (classification). Larger tables were not run; the recommended limits are 5,000 rows and 100 features.
+
+**Platforms.** CPU (Linux x86-64), ROCm (RX 9070 XT, gfx1201, `rocm:0`: 1e-6 clf / 6e-6 reg off the CPU) and CUDA (RTX 4090,
+`cuda:0`: 2e-6 / 6e-6). Not run on MLX yet; every op is one the MLX interpreter has (`test_tabfm_mlx_ops.cpp`).
+
+**Limits.** More than 10 classes is refused (upstream goes further with mixed-radix labels and a class tree). The engine
+mean-imputes missing cells, so the model's own missing-value embedding is not used.
 
 ## EXAONE Tabular (LG AI Research) — shipped (classify + regress)
 

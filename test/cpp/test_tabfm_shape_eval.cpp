@@ -229,8 +229,8 @@ TEST_CASE("shape_eval: census of Nori 1.5 tensors above four dimensions", "[tabf
 	}
 	WARN("float tensors " << floats << ", rank>4: " << raw_above_4 << " (max rank " << max_raw << "), more than 4 non-1 dims: "
 	                      << effective_above_4 << " (max " << max_effective << ")");
-	REQUIRE(floats == 6433);
-	REQUIRE(raw_above_4 == 407);
+	REQUIRE(floats == 6524);
+	REQUIRE(raw_above_4 == 425);
 	REQUIRE(effective_above_4 == 78);
 	REQUIRE(max_raw == 6);
 	REQUIRE(max_effective == 5); // never more than five real dimensions: the P3 rank-5 problem in one number

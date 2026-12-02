@@ -5,6 +5,24 @@ All notable changes to `anofox_tabfm` are documented here. The format follows
 
 ## [Unreleased]
 
+## [v2026.12.03] - 2026-12-03
+
+### Added
+- **`causilo-1-5`** (Nums AI, 275 M / 277 M parameters): classification and regression, next to `causilo` (1.0), which is unchanged. The best
+  mean log loss of the models we compared on 7 classification tables (docs/REAL_MODELS.md). Non-commercial weights (Nums AI Model License),
+  gated like `causilo`; about 1.1 GB per task. Exporter: `tools/export_causilo15`.
+- **`inpriora`** (Ant Group, Apache-2.0 for code and weights, ungated): classification and regression, 118 M / 121 M parameters, on the CPU
+  and through the GPU plugins. One forward is about as accurate as `kumo-tabular-medium` on our 13 test tables (docs/REAL_MODELS.md).
+  Exporter: `tools/export_inpriora`.
+
+### Changed
+- **`nori-1-5` runs Synthefy's new weights** (v9.6.4, `Synthefy/Nori-1-5` @ `67cfc160`, published 2026-11-24 over the old file) and a new
+  graph for them. Predictions change; mean R² over 8 tables 0.8426 -> 0.8454 (docs/REAL_MODELS.md). Download again with
+  `CALL tabfm_download('regression', model := 'nori-1-5')`: the cache is per revision, so the old files stay until you delete them.
+
+### Fixed
+- `nori-1-5`: a query value more than 100 standard deviations from the context got the wrong decimal exponent in the number tokenizer.
+
 ## [v2026.12.02] - 2026-12-02
 
 No change to the extension's code.

@@ -38,8 +38,10 @@ def test_the_real_config_is_the_released_model_v3():
     cfg = configs.real15().model_config
     assert cfg["nlayers"] == 9 and cfg["embed_dim"] == 128 and cfg["nhead"] == 4
     assert cfg["features_per_group"] == 1
-    assert cfg["two_phase_config"] == {"target_tokens": 2, "row_layers": 12, "row_heads": 8,
-                                       "row_hidden_dim": 768}
+    assert cfg["two_phase_config"] == {
+        "target_tokens": 2, "row_layers": 12, "row_heads": 8, "row_hidden_dim": 768,
+        "attention_policy": {"qk_normalization": "affine", "context_label_scale": "fixed", "reference_keys": 512}}
+    assert cfg["encoder_config_x"]["prompt_quantile_ple_tie_code"] == "ramp"
     assert cfg["use_prompt_quantile_ple"] and cfg["prompt_quantile_ple_bins"] == 64
     assert cfg["qass_mode"] == "log_only"
     dec = cfg["decoder_config"]
@@ -52,6 +54,10 @@ def test_the_real_config_is_the_released_model_v3():
 def test_the_fixture_config_has_the_same_structure_at_tiny_dims():
     real, fix = configs.real15().model_config, configs.fixture15().model_config
     assert fix["two_phase_config"] and fix["use_prompt_quantile_ple"]
+    # the two settings the v9.6.4 weights added; the tensors are the same names and shapes as before, so only
+    # the graph carries them
+    assert fix["two_phase_config"]["attention_policy"]["context_label_scale"] == "fixed"
+    assert fix["encoder_config_x"]["prompt_quantile_ple_tie_code"] == "ramp"
     assert fix["features_per_group"] == real["features_per_group"] == 1
     assert fix["embed_dim"] < real["embed_dim"] and fix["nlayers"] < real["nlayers"]
     k = fix["decoder_config"]["num_reg_quantiles"]
@@ -123,6 +129,67 @@ def test_the_patched_forward_handles_missing_values_like_upstream(model):
             theirs = model(x, y, eval_pos=15, task_type="reg")
     assert torch.isfinite(ours).all()
     assert torch.allclose(ours, theirs, atol=1e-6, rtol=1e-6)
+
+
+def _tied_table(t, s, seed):
+    """Columns whose context quantiles tie: binary, 3 levels, zero-inflated, constant, and one continuous."""
+    g = torch.Generator().manual_seed(seed)
+    x = torch.randn(1, t, 5, generator=g)
+    x[..., 0] = (x[..., 0] > 0).float()
+    x[..., 1] = x[..., 1].round().clamp(-1, 1)
+    x[..., 2] = torch.where(x[..., 2] > 0.3, x[..., 2], torch.zeros_like(x[..., 2]))
+    x[..., 3] = 2.0
+    x[0, s:, 3] = torch.linspace(1.0, 3.0, t - s)       # queries below, at and above a constant column
+    x[0, 1, 2] = float("nan")
+    return x, torch.randn(1, s, generator=g)
+
+
+@pytest.mark.parametrize("t,s", [(40, 25), (12, 2), (90, 70)])
+def test_tied_columns_use_upstreams_ramp_code(model, t, s):
+    """Patch 8: the zero-width bins of tied columns, without the cummax / cummin ONNX has no op for."""
+    x, y = _tied_table(t, s, t)
+    with torch.no_grad():
+        ours = model(x, y, eval_pos=s, task_type="reg")
+        with unpatched():
+            theirs = model(x, y, eval_pos=s, task_type="reg")
+    assert torch.allclose(ours, theirs, atol=1e-6, rtol=1e-6)
+
+
+def test_the_ramp_coordinates_are_upstreams_bit_for_bit():
+    import synthefy_nori.model.encoders as emod
+
+    edges = torch.tensor([[0., 0, 0, 1, 1, 2, 2, 2, 2], [3., 3, 3, 3, 3, 3, 3, 3, 3],
+                          [0., 1, 2, 3, 4, 5, 6, 7, 8], [-1., -1, 0, 0, 0, 1, 2, 2, 3]])[None, None]
+    x = torch.tensor([-1., 0, 0.5, 1, 2, 3, 9, float("nan")]).view(1, 8, 1, 1).expand(1, 8, 1, 4)
+    got = emod.PromptQuantilePLEEncoder.encode(x, {"edges": edges}, tie_code="ramp")
+    with unpatched():
+        want = emod.PromptQuantilePLEEncoder.encode(x, {"edges": edges}, tie_code="ramp")
+    assert torch.equal(got, want)
+
+
+def test_the_decimal_exponent_is_upstreams_at_and_around_every_power_of_ten(model):
+    """Patch 9: equal to upstream's floor(log10(x)), including exactly 10**k (where Log(x) / Log(10) is not)."""
+    from synthefy_nori.model.encoders import RBFembedding
+
+    rbf = next(m for m in model.modules() if isinstance(m, RBFembedding))
+    p = torch.tensor([float(f"1e{k}") for k in range(-12, 13)], dtype=torch.float32)
+    x = torch.cat([p, -p, torch.nextafter(p, p * 2), torch.nextafter(p, p * 0), torch.zeros(1),
+                   torch.logspace(-8, 8, 997), torch.tensor([100.0, -100.0, 1.0])]).double()
+    mantissa, exponent = rbf._rbf_scientific_decompose(x)
+    want_mantissa, want_exponent = RBFembedding._rbf_scientific_decompose(rbf, x)
+    assert torch.equal(exponent, want_exponent) and torch.equal(mantissa, want_mantissa)
+
+
+@pytest.mark.parametrize("t,s", [(20, 8), (530, 511), (530, 512), (640, 600)])
+def test_context_rows_of_the_first_layer_use_the_fixed_label_scale(model, t, s):
+    """Patch 7: context rows scale by log(512) and query rows by log(S), below, at and above S = 512."""
+    torch.manual_seed(t)
+    x, y = torch.randn(1, t, 3), torch.randn(1, s)
+    with torch.no_grad():
+        ours = model(x, y, eval_pos=s, task_type="reg")
+        with unpatched():
+            theirs = model(x, y, eval_pos=s, task_type="reg")
+    assert torch.allclose(ours, theirs, atol=1e-5, rtol=1e-5)
 
 
 def test_the_closed_form_mean_is_upstreams_quantile_mean_on_the_released_grid():
@@ -212,6 +279,16 @@ def test_the_graph_is_dynamic_weight_free_and_runs_on_every_backend_op_set(tmp_p
     tensor_map = export.postprocess(graph, dict(model.state_dict()))
     parity = export.check_parity(graph, w, ((40, 7, 30), (9, 1, 5), (33, 10, 21), (25, 2, 3)))
     assert parity["ok"], parity
+    # the two data-dependent rules of the v9.6.4 weights, in the graph itself: tied columns, and S on both sides of
+    # the fixed 512-key scale (a graph traced at S = 12 must not have folded either)
+    import onnxruntime as ort
+    sess = ort.InferenceSession(str(graph), providers=["CPUExecutionProvider"])
+    for t, s in ((40, 25), (640, 600), (530, 512)):
+        x, y = _tied_table(t, s, t)
+        with torch.no_grad():
+            want = w(x, y).numpy()
+        got = sess.run(["logits"], {"x": x.numpy(), "y": y.numpy()})[0]
+        assert np.abs(got - want).max() < 1e-4, (t, s, np.abs(got - want).max())
     ops = {n.op_type for n in onnx.load(str(graph), load_external_data=False).graph.node}
     assert not ops & {"Unique", "Relu", "NonZero", "Einsum"}, ops
     assert ops <= _mlx_ops(), sorted(ops - _mlx_ops())
