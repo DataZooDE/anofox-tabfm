@@ -891,8 +891,8 @@ SELECT * FROM tabfm_classify('ctx_cls', 'y', test := 'qry', model := 'nori-30m')
 # (x, y)-only, the model standardises its own features, the wrapper standardises the target in-graph and reduces
 # the 999-quantile head to its mean, so the engine must do neither (profile nori_v15_raw). One forward, not
 # upstream's 4-member ensemble. Parity with upstream's own forward is exercised out-of-band
-# (tools/export_nori/tests/test_real_weights_v15.py: diabetes max |delta| 0.083 on a target std of 77, R2 0.3927
-# vs 0.3926).
+# (tools/export_nori/tests/test_real_weights_v15.py: diabetes max |delta| 0.028 on a target std of 77, R2 0.3784
+# vs 0.3784).
 #
 # Measured on these tables (CPU, 2026-11-21): shared split query R2 0.99995; reg_t context corr 0.99999; reg_in
 # query corr 0.99997, worst error 0.36. reg_t is the EXTRAPOLATION table (queries outside the context's range):

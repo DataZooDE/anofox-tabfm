@@ -30,6 +30,9 @@ Regression only (upstream's `build_model` refuses any other `task_type`).
 | 4 | `NormalizationEncoder.forward`: `self.mean = ...` | removed | a module write during forward |
 | 5 | the label embedding's `.squeeze(2)` | squeeze only a 4-D output | a torch no-op on the 3-D output exports as an unconditional `Squeeze` that ORT rejects |
 
+Nori 1.5 adds patches 5 to 9 (the context-length read of the quantile tokenizer, `nn.ReLU`, the fixed first-layer
+attention scale, the ramp code of tied bins, the exact decimal exponent); `nori_patches.py` describes each.
+
 Every patch keeps the original as `_upstream_forward`; `nori_patches.unpatched()` restores them, and the tests
 compare the patched model with upstream's own forward bit for bit.
 

@@ -25,8 +25,8 @@ TASK = "regression"
 CHECKPOINTS = {
     "fixture": "Synthefy/Nori-30M@63c9f7facf9fb32c37ce3fc2fba331d524696318 :: nori.pt",
     "real": "Synthefy/Nori-30M@63c9f7facf9fb32c37ce3fc2fba331d524696318 :: nori.pt",
-    "fixture15": "Synthefy/Nori-1-5@79afc5a65b2775d0c62977211a63620ce87846c7 :: nori.pt",
-    "real15": "Synthefy/Nori-1-5@79afc5a65b2775d0c62977211a63620ce87846c7 :: nori.pt",
+    "fixture15": "Synthefy/Nori-1-5@67cfc16070d439990522e2a394fbb4f19273baaa :: nori.pt",
+    "real15": "Synthefy/Nori-1-5@67cfc16070d439990522e2a394fbb4f19273baaa :: nori.pt",
 }
 
 

@@ -17,7 +17,7 @@ description = "anofox-tabfm Nori exporter: FeaturesTransformer (regression) -> w
 requires-python = ">=3.11,<3.13"
 dependencies = [
     "torch==2.12.1",
-    "synthefy-nori==0.22.0",
+    "synthefy-nori==0.24.0",
     "onnx>=1.17",
     "onnxruntime>=1.20",
     "onnxscript>=0.2",

@@ -718,9 +718,10 @@ static const char *const BUILTIN_NORI30M = R"json({
 // estimate is the mean of the quantile head) but a different architecture, so its own stem, graphs and header.
 // Source of every number below: tools/export_nori (configs.real15, test_real_weights_v15.py) and
 // docs/REAL_MODELS.md. The checkpoint is read natively (model_state_dict; it ships no EMA copy).
-// size_regime (CPU, 200 query rows): peak RSS grows with rows^2 x features, about twice Nori-30M's at the same
-// size (2000 x 20: 7.5 GB, 3000 x 20: 14.8 GB, 1000 x 100: 12.8 GB, 5000 x 1: 4.1 GB), so each cap is the point
-// where ONE dimension alone stays near 13 GB; both together do not fit. Not enforced (docs/api/02).
+// The weights at this revision have the same tensor names, shapes and safetensors header as the first upload
+// (79afc5a6) but need a different graph: never change the revision without re-exporting (docs/REAL_MODELS.md).
+// size_regime: set from ONNX Runtime's memory; the ggml engine needs far less (2000 x 20: 1.3 GB, 1000 x 100:
+// 1.6 GB). Recommended, not enforced (docs/api/02).
 static const char *const BUILTIN_NORI15 = R"json({
   "schema_version": 2, "id": "nori-1-5", "display_name": "Nori 1.5 (Synthefy)",
   "family": "icl-transformer",
@@ -728,9 +729,9 @@ static const char *const BUILTIN_NORI15 = R"json({
               "attribution": "Nori 1.5 by Synthefy, Apache-2.0 (code and weights). Checkpoint: HF Synthefy/Nori-1-5 (nori.pt). Regression only."},
   "preprocessing_profile": "nori_v15_raw",
   "weights": {
-    "regression": {"repo": "Synthefy/Nori-1-5", "revision": "79afc5a65b2775d0c62977211a63620ce87846c7",
-      "files": [{"path": "model.ckpt", "bytes": 83176401,
-                 "url": "https://huggingface.co/Synthefy/Nori-1-5/resolve/79afc5a65b2775d0c62977211a63620ce87846c7/nori.pt"}]}
+    "regression": {"repo": "Synthefy/Nori-1-5", "revision": "67cfc16070d439990522e2a394fbb4f19273baaa",
+      "files": [{"path": "model.ckpt", "bytes": 83189556,
+                 "url": "https://huggingface.co/Synthefy/Nori-1-5/resolve/67cfc16070d439990522e2a394fbb4f19273baaa/nori.pt"}]}
   },
   "graph": {"regression": "graph_nori15_regression",
     "tensor_map": {"regression": "tensor_map_nori15_regression.json"}},

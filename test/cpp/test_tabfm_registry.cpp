@@ -458,13 +458,13 @@ TEST_CASE("registry: Nori 1.5 ships built in next to Nori-30M, Apache-2.0 and un
 	REQUIRE(m.size_regime.max_features == 100);
 
 	// the released nori.pt (Model v3 layout: model_config, model_state_dict, inference_config), pinned to the
-	// commit the graph was exported from. 83,176,401 bytes; the engine reads it natively.
+	// commit the graph was exported from. 83,189,556 bytes; the engine reads it natively.
 	auto &t = m.tasks.at(TabFMTask::REGRESSION);
 	REQUIRE(t.repo == "Synthefy/Nori-1-5");
-	REQUIRE(t.revision == "79afc5a65b2775d0c62977211a63620ce87846c7");
+	REQUIRE(t.revision == "67cfc16070d439990522e2a394fbb4f19273baaa");
 	REQUIRE(t.files.size() == 1);
-	REQUIRE_THAT(t.files[0].url, Contains("/resolve/79afc5a65b2775d0c62977211a63620ce87846c7/nori.pt"));
-	REQUIRE(t.files[0].bytes == 83176401);
+	REQUIRE_THAT(t.files[0].url, Contains("/resolve/67cfc16070d439990522e2a394fbb4f19273baaa/nori.pt"));
+	REQUIRE(t.files[0].bytes == 83189556);
 	REQUIRE_THAT(t.files[0].path, Catch::Matchers::EndsWith(".ckpt"));
 
 	// the unsupported-task error names the models that CAN classify, and nori-1-5 is not among them
