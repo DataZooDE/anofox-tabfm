@@ -829,6 +829,34 @@ static const char *const BUILTIN_EXAONE_TABULAR = R"json({
 // 123 s / 14.7 GB (measured on ONNX Runtime). The graph attends over all T rows, so memory grows faster than linearly in
 // rows; 10000 rows would already need ~30 GB on the SMALL model, hence 5000 for all three.
 
+// Causilo 1.5 (Nums AI): 275 M / 277 M parameters, a different architecture from `causilo` (1.0), hence its own stem and
+// exporter (tools/export_causilo15). Upstream's mode="light", one plain member. Same graph contract as 1.0: (x, y)-only, raw
+// features and targets, standardised in the graph. Code Apache-2.0; the WEIGHTS are under the Nums AI Model License: research
+// and evaluation only, no commercial or production use of the model or its outputs, no hosted service paid or free.
+static const char *const BUILTIN_CAUSILO15 = R"json({
+  "schema_version": 2, "id": "causilo-1-5", "display_name": "Causilo 1.5 (Nums AI)",
+  "family": "icl-transformer",
+  "license": {"id": "nums-ai-model-license", "commercial": false, "redistributable": false,
+              "gate_setting": "accept_hf_license",
+              "attribution": "Causilo 1.5 by Nums AI Inc. Code Apache-2.0; weights Nums AI Model License: non-commercial research, testing and evaluation only. Commercial or production use of the model or its outputs, and hosted/API/SaaS services whether paid or free, require a separate license: contact@nums.world. License: https://huggingface.co/nums-ai/causilo-1.5/blob/main/LICENSE. Checkpoints: HF nums-ai/causilo-1.5."},
+  "preprocessing_profile": "causilo_v1_5_raw",
+  "weights": {
+    "classification": {"repo": "nums-ai/causilo-1.5", "revision": "c2109e225b6cad0e827acf2e454c82fc550f5e7e",
+      "files": [{"path": "classification/model.safetensors", "bytes": 1100272392,
+                 "url": "https://huggingface.co/nums-ai/causilo-1.5/resolve/c2109e225b6cad0e827acf2e454c82fc550f5e7e/classifier/model.safetensors"}]},
+    "regression": {"repo": "nums-ai/causilo-1.5", "revision": "c2109e225b6cad0e827acf2e454c82fc550f5e7e",
+      "files": [{"path": "regression/model.safetensors", "bytes": 1108332156,
+                 "url": "https://huggingface.co/nums-ai/causilo-1.5/resolve/c2109e225b6cad0e827acf2e454c82fc550f5e7e/regressor/model.safetensors"}]}
+  },
+  "graph": {"classification": "graph_causilo15_classification", "regression": "graph_causilo15_regression",
+    "tensor_map": {"classification": "tensor_map_causilo15_classification.json",
+                   "regression": "tensor_map_causilo15_regression.json"}},
+  "capabilities": ["classify", "regress"],
+  "tensor_contract": {"inputs": {"features": {"name": "x", "dtype": "f32"}, "labels": {"name": "y", "dtype": "f32"}},
+                      "outputs": {"logits": {"name": "logits", "dtype": "f32"}}},
+  "size_regime": {"max_rows": 5000, "max_features": 100, "max_classes": 10}
+})json";
+
 // Inpriora (Ant Group): 118 M / 121 M parameters (classifier / regressor), Apache-2.0 code and weights, ungated. Induced
 // column attention, CLS row attention, then 24 in-context layers with separate query projections for context and query
 // rows. (x, y)-only: the split is len(y). Upstream's plain ensemble member is the engine's standardising profile, so the
@@ -978,6 +1006,7 @@ vector<ModelSpec> BuiltinModelSpecs() {
 	specs.push_back(ParseModelSpec(BUILTIN_NORI30M, "(built-in nori-30m)"));
 	specs.push_back(ParseModelSpec(BUILTIN_NORI15, "(built-in nori-1-5)"));
 	specs.push_back(ParseModelSpec(BUILTIN_EXAONE_TABULAR, "(built-in exaone-tabular)"));
+	specs.push_back(ParseModelSpec(BUILTIN_CAUSILO15, "(built-in causilo-1-5)"));
 	specs.push_back(ParseModelSpec(BUILTIN_INPRIORA, "(built-in inpriora)"));
 	specs.push_back(ParseModelSpec(BUILTIN_KUMO_SMALL, "(built-in kumo-tabular-small)"));
 	specs.push_back(ParseModelSpec(BUILTIN_KUMO_MEDIUM, "(built-in kumo-tabular-medium)"));

@@ -34,9 +34,9 @@ FROM tabfm_classify('history', 'churned', test := 'prospects', keep := ['custome
 - **Two forms**: an explicit train / test pair, or one table whose missing targets are the rows to score
 - **Probabilities**, not just labels: `yhat_score` and a `proba` map per row
 
-### 25 models, plus your own
+### 26 models, plus your own
 - **Built in, selectable by name**: Mitra and Mitra-v2, TabDPT v1.2 and v1.3, TabPFN v2 / 2.5 / 2.5-real / 2.6 /
-  3 / 3.5 / 3.5-Fast, TabICL v2, Causilo, LimiX-2M, Nori-30M, Nori 1.5, Inpriora, EXAONE Tabular, Kumo-Tabular (small, medium,
+  3 / 3.5 / 3.5-Fast, TabICL v2, Causilo 1.0 / 1.5, LimiX-2M, Nori-30M, Nori 1.5, Inpriora, EXAONE Tabular, Kumo-Tabular (small, medium,
   large), Orion-BiX, Orion-MSP and Google TabFM v1 / 1.1
 - **Your own model**, registered entirely in SQL with `tabfm_register_model`
 - **One SQL surface**: swap `model :=` to compare models on your own data
@@ -161,6 +161,7 @@ weights: `CALL tabfm_download('regression', model := 'mitra');`. The full walk-t
 | `tabpfn-v3-5` | Prior Labs | classify, regress | `tabpfn-3-5-license-v1.0` (no hosted service) | **no** | yes |
 | `tabpfn-v3-5-fast` | Prior Labs | classify, regress | `tabpfn-3-5-license-v1.0` (no hosted service) | **no** | yes |
 | `causilo` | Nums AI | classify, regress | `causilo-license-v1.0` (hosted, API or SaaS use needs a separate licence) | **no** | yes |
+| `causilo-1-5` | Nums AI | classify, regress | `nums-ai-model-license` (hosted, API or SaaS use needs a separate licence) | **no** | yes |
 | `exaone-tabular` | LG AI Research | classify, regress | `exaone-nc-1.2` | **no** | yes |
 | `tabfm-v1` | Google | classify, regress | `tabfm-non-commercial-v1.0` | **no** | yes |
 | `tabfm-v1-1` | Google | classify, regress | `tabfm-non-commercial-v1.0` | **no** | yes |
@@ -191,7 +192,7 @@ prospects from history with a commercially usable model, then cross-validate it"
 | Skill | Covers |
 |---|---|
 | `anofox-tabfm-predict` | `tabfm_classify` / `tabfm_regress`: both forms, features, `opts`, output columns, segments |
-| `anofox-tabfm-models` | the 25 models, licences, the licence gate, the weight lifecycle, your own model, the context cache |
+| `anofox-tabfm-models` | the 26 models, licences, the licence gate, the weight lifecycle, your own model, the context cache |
 | `anofox-tabfm-evaluate` | metrics, scoring rules, cross-validation, the `_by` plotting macros |
 | `anofox-tabfm-generate` | synthetic rows and imputation |
 | `anofox-tabfm-gpu` | the ggml CUDA / ROCm plugin and the MLX plugin, devices, precision, GPU memory |
@@ -284,7 +285,7 @@ Prerequisites, the ggml engine and building the GPU plugins: [docs/BUILDING.md](
   `attribution`). The repository and test fixtures contain **zero model weight bytes** (fixtures are
   random-init).
 - **Non-commercial models:** `tabfm-v1`, `tabfm-v1-1`, `tabpfn-v2-5`, `tabpfn-v2-5-real`, `tabpfn-v2-6`,
-  `tabpfn-v3`, `tabpfn-v3-5`, `tabpfn-v3-5-fast`, `exaone-tabular` and `causilo`. `causilo`'s licence also
+  `tabpfn-v3`, `tabpfn-v3-5`, `tabpfn-v3-5-fast`, `exaone-tabular`, `causilo` and `causilo-1-5`. The Causilo licences also
   requires a separate licence for hosted, API or SaaS use.
 - **Bundled graphs:** the Kumo-Tabular graphs encode NVIDIA's architecture, which OpenMDW-1.1 counts as part of
   the Model Materials, so the binary carries that agreement and NVIDIA's notice; see

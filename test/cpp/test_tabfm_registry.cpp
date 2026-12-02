@@ -474,6 +474,31 @@ TEST_CASE("registry: Nori 1.5 ships built in next to Nori-30M, Apache-2.0 and un
 	REQUIRE_THAT(reg.IdsWithTask(TabFMTask::REGRESSION), Contains("nori-1-5"));
 }
 
+TEST_CASE("registry: Causilo 1.5 ships built in next to 1.0, non-commercial and gated", "[tabfm][registry]") {
+	auto reg = ModelRegistry::Build();
+	REQUIRE(reg.Has("causilo"));
+	REQUIRE(reg.Has("causilo-1-5"));
+	auto &m = reg.Get("causilo-1-5");
+	REQUIRE(m.license.id == "nums-ai-model-license");
+	REQUIRE(m.license.commercial == false);
+	REQUIRE(m.license.redistributable == false);
+	REQUIRE(m.license.gate_setting == "accept_hf_license");
+	REQUIRE_THAT(m.license.attribution, Contains("Nums AI"));
+	REQUIRE_THAT(m.license.attribution, Contains("hosted/API/SaaS"));
+	REQUIRE(m.HasCapability("classify"));
+	REQUIRE(m.HasCapability("regress"));
+	REQUIRE(m.preprocessing_profile == "causilo_v1_5_raw"); // *_raw: the graph standardises features and target
+	for (auto task : {TabFMTask::CLASSIFICATION, TabFMTask::REGRESSION}) {
+		auto &t = m.tasks.at(task);
+		REQUIRE(t.repo == "nums-ai/causilo-1.5");
+		REQUIRE(t.revision == "c2109e225b6cad0e827acf2e454c82fc550f5e7e");
+		REQUIRE(t.files.size() == 1);
+		REQUIRE_THAT(t.files[0].url, Contains(t.revision));
+	}
+	REQUIRE(m.tasks.at(TabFMTask::CLASSIFICATION).files[0].bytes == 1100272392);
+	REQUIRE(m.tasks.at(TabFMTask::REGRESSION).files[0].bytes == 1108332156);
+}
+
 TEST_CASE("registry: Inpriora ships built in, Apache-2.0 and ungated, both tasks, one checkpoint each", "[tabfm][registry]") {
 	auto reg = ModelRegistry::Build();
 	REQUIRE(reg.Has("inpriora"));

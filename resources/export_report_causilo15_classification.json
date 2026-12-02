@@ -1,0 +1,88 @@
+{
+  "command": [
+    "export_causilo15",
+    "--task",
+    "classification",
+    "--out",
+    "/tmp/claude-1000/-home-jr-Projects-datazoo-anofox-tabfm/cdd76663-6963-4e5a-b699-e622bdb1e3a7/scratchpad/cau_out"
+  ],
+  "task": "classification",
+  "config": "real",
+  "model_config": {
+    "max_classes": 10,
+    "width": 256,
+    "column_depth": 8,
+    "prediction_depth": 24
+  },
+  "n_params": 275037982,
+  "seed": 0,
+  "opset": 18,
+  "upstream": {
+    "repo": "https://github.com/nums-ai/causilo",
+    "package": "causilo==1.5.1",
+    "code_license": "Apache-2.0",
+    "weights_license": "Nums AI Model License (non-commercial)",
+    "checkpoint": "nums-ai/causilo-1.5@c2109e225b6cad0e827acf2e454c82fc550f5e7e"
+  },
+  "input_signature": {
+    "x": "[1,T,H] f32: engine-encoded, un-normalised features",
+    "y": "[1,S] f32: context labels (class ids, or the raw target); S = train size"
+  },
+  "output": "[1,T,10] class logits",
+  "graph_bytes": 1595763,
+  "n_initializers_mapped": 1024,
+  "unmatched_small_inline": [],
+  "parity": {
+    "ok": true,
+    "worst": 5.960464477539062e-07,
+    "tol": 0.0001,
+    "shapes": [
+      {
+        "T": 40,
+        "H": 10,
+        "train": 25,
+        "max_abs_delta_context_rows": 5.960464477539062e-07,
+        "max_abs_delta_query_rows": 5.960464477539062e-07,
+        "ort_ms": 1019.12522315979
+      },
+      {
+        "T": 33,
+        "H": 5,
+        "train": 20,
+        "max_abs_delta_context_rows": 4.76837158203125e-07,
+        "max_abs_delta_query_rows": 5.029141902923584e-07,
+        "ort_ms": 680.2337169647217
+      },
+      {
+        "T": 17,
+        "H": 1,
+        "train": 9,
+        "max_abs_delta_context_rows": 4.023313522338867e-07,
+        "max_abs_delta_query_rows": 4.6938657760620117e-07,
+        "ort_ms": 358.9811325073242
+      },
+      {
+        "T": 12,
+        "H": 2,
+        "train": 11,
+        "max_abs_delta_context_rows": 5.662441253662109e-07,
+        "max_abs_delta_query_rows": 3.129243850708008e-07,
+        "ort_ms": 256.55627250671387
+      },
+      {
+        "T": 30,
+        "H": 3,
+        "train": 2,
+        "max_abs_delta_context_rows": 2.7567148208618164e-07,
+        "max_abs_delta_query_rows": 5.960464477539062e-07,
+        "ort_ms": 194.3659782409668
+      }
+    ]
+  },
+  "versions": {
+    "torch": "2.13.0+cpu",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "onnxscript": "0.7.2"
+  }
+}

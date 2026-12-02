@@ -1,0 +1,89 @@
+{
+  "schema_version": 2,
+  "id": "causilo15-fixture",
+  "display_name": "Causilo 1.5 CI fixture (random init, schema v2)",
+  "family": "icl-transformer",
+  "license": {
+    "id": "apache-2.0",
+    "commercial": true,
+    "redistributable": true,
+    "gate_setting": null
+  },
+  "preprocessing_profile": "causilo_v1_5_raw",
+  "weights": {
+    "classification": {
+      "repo": "local:test/fixtures/causilo15",
+      "revision": "fixture-v1",
+      "files": [
+        {
+          "path": "model_classification.safetensors",
+          "bytes": 199120,
+          "sha256": "5c6155f37c4e1bda025c367d74583163e78f084aef7752c4ff7b33b31c687f9b"
+        }
+      ]
+    },
+    "regression": {
+      "repo": "local:test/fixtures/causilo15",
+      "revision": "fixture-v1",
+      "files": [
+        {
+          "path": "model_regression.safetensors",
+          "bytes": 454860,
+          "sha256": "bb31ce24aeb1c23cae602e211029cb8ca3860a46d392db9b8b745d9893821494"
+        }
+      ]
+    }
+  },
+  "graph": {
+    "classification": "graph_causilo15_classification.onnx",
+    "regression": "graph_causilo15_regression.onnx",
+    "tensor_map": {
+      "classification": "tensor_map_causilo15_classification.json",
+      "regression": "tensor_map_causilo15_regression.json"
+    }
+  },
+  "capabilities": [
+    "classify",
+    "regress"
+  ],
+  "tensor_contract": {
+    "inputs": {
+      "features": {
+        "name": "x",
+        "dtype": "f32",
+        "shape": [
+          "1",
+          "T",
+          "H"
+        ]
+      },
+      "labels": {
+        "name": "y",
+        "dtype": "f32",
+        "shape": [
+          "1",
+          "S"
+        ]
+      }
+    },
+    "outputs": {
+      "logits": {
+        "name": "logits",
+        "dtype": "f32",
+        "shape": [
+          "1",
+          "T",
+          "C"
+        ]
+      }
+    }
+  },
+  "size_regime": {
+    "max_rows": 4096,
+    "max_features": 64,
+    "max_classes": 10
+  },
+  "compute": {
+    "cpu": "f32"
+  }
+}

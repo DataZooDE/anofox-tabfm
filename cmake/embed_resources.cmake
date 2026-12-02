@@ -132,6 +132,13 @@ set(_tabfm_inputs
     "graph_nori15_regression.onnx"
     "graph_ext_nori15_regression.onnx"
     "tensor_map_nori15_regression.json"
+    # Causilo 1.5 (Nums AI, non-commercial weights) -- a different architecture from 1.0, same (x, y)-only contract.
+    "graph_causilo15_classification.onnx"
+    "graph_causilo15_regression.onnx"
+    "graph_ext_causilo15_classification.onnx"
+    "graph_ext_causilo15_regression.onnx"
+    "tensor_map_causilo15_classification.json"
+    "tensor_map_causilo15_regression.json"
     # Inpriora (Ant Group, Apache-2.0) -- (x, y)-only, one plain graph, ext graph and tensor map per task. The released
     # files are safetensors, read as they are (header sha in ExpectedWeightsHeaderShaFor).
     "graph_inpriora_classification.onnx"

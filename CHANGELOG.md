@@ -6,6 +6,9 @@ All notable changes to `anofox_tabfm` are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **`causilo-1-5`** (Nums AI, 275 M / 277 M parameters): classification and regression, next to `causilo` (1.0), which is unchanged. The best
+  mean log loss of the models we compared on 7 classification tables (docs/REAL_MODELS.md). Non-commercial weights (Nums AI Model License),
+  gated like `causilo`; about 1.1 GB per task. Exporter: `tools/export_causilo15`.
 - **`inpriora`** (Ant Group, Apache-2.0 for code and weights, ungated): classification and regression, 118 M / 121 M parameters, on the CPU
   and through the GPU plugins. One forward is about as accurate as `kumo-tabular-medium` on our 13 test tables (docs/REAL_MODELS.md).
   Exporter: `tools/export_inpriora`.
