@@ -2,8 +2,8 @@
 name: anofox-tabfm-models
 description: >
   Choosing, downloading and managing models for the anofox_tabfm DuckDB extension:
-  the 26 built-in tabular foundation models (Mitra, TabPFN 2 / 2.5 / 2.6 / 3 / 3.5,
-  TabICL v2, TabDPT, LimiX-2M, Kumo-Tabular, Inpriora, EXAONE, Nori, Orion, Causilo,
+  the 27 built-in tabular foundation models (Mitra, TabPFN 2 / 2.5 / 2.6 / 3 / 3.5,
+  TabICL v2, TabDPT, LimiX-2 and 2M, Kumo-Tabular, Inpriora, EXAONE, Nori, Orion, Causilo,
   Google TabFM), their licences and commercial use, the licence gate, Hugging Face
   tokens, and registering your own ONNX model. Use when picking a model,
   running `tabfm_download` / `tabfm_load` / `tabfm_unload` / `tabfm_remove`,
@@ -47,7 +47,7 @@ ORDER BY model;
 Columns: `model, family, capabilities, license, commercial, max_rows, max_features, max_classes, downloaded,
 attribution`. `capabilities` is `'classify, regress'`, `'classify'` or `'regress'`.
 
-## Model catalogue (26 built-in)
+## Model catalogue (27 built-in)
 
 Sizes are per task (classification / regression) unless one file serves both. "rows" is the recommended
 context size from `tabfm_list_models()`.
@@ -77,6 +77,7 @@ context size from `tabfm_list_models()`.
 | `tabpfn-v3-5-fast` | Prior Labs | classify, regress | `tabpfn-3-5-license-v1.0` | **no** | yes | ~334 MB, both tasks | 10k / 500 | 8 of 3.5's 24 layers |
 | `causilo` | Nums AI | classify, regress | `causilo-license-v1.0` | **no** | yes | ~144 / ~148 MB | 10k / 500 | hosted, API or SaaS use needs a separate licence |
 | `causilo-1-5` | Nums AI | classify, regress | `nums-ai-model-license` | **no** | yes | ~1.1 GB per task | 5k / 100 | more accurate and slower than `causilo`; hosted, API or SaaS use needs a separate licence |
+| `limix-2` | StableAI | classify, regress | `limix-non-commercial-v1.0` | **no** | yes | ~1.6 GB, both tasks | 5k / 100 | slow on the CPU; no commercial use of the model or its outputs, internal business use included; display "Built with StableAI LimiX" |
 | `exaone-tabular` | LG AI Research | classify, regress | `exaone-nc-1.2` | **no** | yes | ~83 / ~85 MB | 3k / 100 | |
 | `tabfm-v1` | Google | classify, regress | `tabfm-non-commercial-v1.0` | **no** | yes | 6.56 GB (classification) | — | the original; slow and large |
 | `tabfm-v1-1` | Google | classify, regress | `tabfm-non-commercial-v1.0` | **no** | yes | ~821 / ~825 MB | 100k / 500 | v1's licence, 4x fewer parameters |
@@ -91,7 +92,7 @@ context size from `tabfm_list_models()`.
 | very wide tables | `tabpfn-v2-6` (2,000 features recommended), `tabicl-v2` / Orion (512) |
 | tiny download, commercial with attribution | `limix-2m` (about 10 MB) |
 | classification only | also `orion-bix`, `orion-msp` |
-| research and evaluation | the TabPFN 2.5 / 2.6 / 3 / 3.5 family, `causilo`, `causilo-1-5`, `exaone-tabular`, `tabfm-v1-1` |
+| research and evaluation | the TabPFN 2.5 / 2.6 / 3 / 3.5 family, `causilo`, `causilo-1-5`, `limix-2`, `exaone-tabular`, `tabfm-v1-1` |
 | a GPU | `SELECT * FROM tabfm_backends();` (the `anofox-tabfm-gpu` skill) |
 
 There is no universal winner: swap `model :=` and compare on your own data with the

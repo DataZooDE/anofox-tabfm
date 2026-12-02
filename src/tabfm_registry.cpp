@@ -858,6 +858,36 @@ static const char *const BUILTIN_CAUSILO15 = R"json({
   "size_regime": {"max_rows": 5000, "max_features": 100, "max_classes": 10}
 })json";
 
+// LimiX-2 (StableAI, the 1016 checkpoint): 406 M parameters, another architecture than `limix-2m`, hence its own stem and
+// exporter (tools/export_limix2). 24 layers with separate attention for feature and label tokens. (x, y)-only, raw features and
+// targets, standardised in the graph. ONE checkpoint serves both tasks, so both name the same file. Upstream draws its column
+// embedding at random on every call; the graph holds one fixed draw, which is enough for 512 features. The WEIGHTS are under the
+// StableAI LimiX Non-Commercial License; the graph comes from the code, which is under the licence LimiX-2M has.
+// Measurements and what is not reproduced: docs/REAL_MODELS.md.
+static const char *const BUILTIN_LIMIX2 = R"json({
+  "schema_version": 2, "id": "limix-2", "display_name": "LimiX-2 (StableAI)",
+  "family": "icl-transformer",
+  "license": {"id": "limix-non-commercial-v1.0", "commercial": false, "redistributable": false,
+              "gate_setting": "accept_hf_license",
+              "attribution": "Built with StableAI LimiX. LimiX-2 by Stable AI Technology Co., Ltd.; weights under the StableAI LimiX Non-Commercial License v1.0: academic research, education, evaluation and personal experimentation only. The model and its outputs may not be used for any commercial purpose, which includes internal business operations, production deployment and hosted/API/SaaS services, nor to develop, train or improve a competing foundation model. Commercial use requires a separate agreement with StableAI. License: https://huggingface.co/stable-ai/LimiX-2-1016/blob/main/LICENSE. Checkpoint: HF stable-ai/LimiX-2-1016."},
+  "preprocessing_profile": "limix_v2_raw",
+  "weights": {
+    "classification": {"repo": "stable-ai/LimiX-2-1016", "revision": "276f3d3266d2c7b360ddecb04ada1552c6f15b4e",
+      "files": [{"path": "model.ckpt", "bytes": 1625774719,
+                 "url": "https://huggingface.co/stable-ai/LimiX-2-1016/resolve/276f3d3266d2c7b360ddecb04ada1552c6f15b4e/LimiX-2-1016.ckpt"}]},
+    "regression": {"repo": "stable-ai/LimiX-2-1016", "revision": "276f3d3266d2c7b360ddecb04ada1552c6f15b4e",
+      "files": [{"path": "model.ckpt", "bytes": 1625774719,
+                 "url": "https://huggingface.co/stable-ai/LimiX-2-1016/resolve/276f3d3266d2c7b360ddecb04ada1552c6f15b4e/LimiX-2-1016.ckpt"}]}
+  },
+  "graph": {"classification": "graph_limix2_classification", "regression": "graph_limix2_regression",
+    "tensor_map": {"classification": "tensor_map_limix2_classification.json",
+                   "regression": "tensor_map_limix2_regression.json"}},
+  "capabilities": ["classify", "regress"],
+  "tensor_contract": {"inputs": {"features": {"name": "x", "dtype": "f32"}, "labels": {"name": "y", "dtype": "f32"}},
+                      "outputs": {"logits": {"name": "logits", "dtype": "f32"}}},
+  "size_regime": {"max_rows": 5000, "max_features": 100, "max_classes": 10}
+})json";
+
 // Inpriora (Ant Group): 118 M / 121 M parameters (classifier / regressor), Apache-2.0 code and weights, ungated. Induced
 // column attention, CLS row attention, then 24 in-context layers with separate query projections for context and query
 // rows. (x, y)-only: the split is len(y). Upstream's plain ensemble member is the engine's standardising profile, so the
@@ -1008,6 +1038,7 @@ vector<ModelSpec> BuiltinModelSpecs() {
 	specs.push_back(ParseModelSpec(BUILTIN_NORI15, "(built-in nori-1-5)"));
 	specs.push_back(ParseModelSpec(BUILTIN_EXAONE_TABULAR, "(built-in exaone-tabular)"));
 	specs.push_back(ParseModelSpec(BUILTIN_CAUSILO15, "(built-in causilo-1-5)"));
+	specs.push_back(ParseModelSpec(BUILTIN_LIMIX2, "(built-in limix-2)"));
 	specs.push_back(ParseModelSpec(BUILTIN_INPRIORA, "(built-in inpriora)"));
 	specs.push_back(ParseModelSpec(BUILTIN_KUMO_SMALL, "(built-in kumo-tabular-small)"));
 	specs.push_back(ParseModelSpec(BUILTIN_KUMO_MEDIUM, "(built-in kumo-tabular-medium)"));

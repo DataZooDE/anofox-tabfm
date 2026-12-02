@@ -67,6 +67,9 @@
 #                CALL tabfm_download('classification', model := 'causilo-1-5');
 #                CALL tabfm_download('regression', model := 'causilo-1-5');
 #
+#                # LimiX-2 (StableAI, non-commercial; ungated repo): one 1.6 GB .ckpt for both tasks, read natively:
+#                CALL tabfm_download('classification', model := 'limix-2');
+#
 #                # Inpriora (Ant Group, Apache-2.0, ungated): safetensors, one file per task, no converter:
 #                CALL tabfm_download('classification', model := 'inpriora');
 #                CALL tabfm_download('regression', model := 'inpriora');
@@ -1003,6 +1006,70 @@ true
 query I
 SELECT corr(yhat, f1 * 0.7 + 3) > 0.999 AND max(abs(yhat - (f1 * 0.7 + 3))) < 0.5
 FROM tabfm_regress('reg_in', 'target', model := 'causilo-1-5') WHERE NOT is_training;
+----
+true
+
+# ---------------------------------------------------------------------------
+# LimiX-2 (StableAI): one checkpoint, both tasks, query rows AND context rows; raw features and targets, standardised in the graph.
+# Parity with upstream's forward: tools/export_limix2/tests/test_real_weights.py.
+
+statement ok
+CREATE TABLE c_limix2 AS
+SELECT row_id, yhat FROM tabfm_classify('ctx_cls', 'y', test := 'qry', model := 'limix-2');
+
+query I
+SELECT count(*) FROM c_limix2 WHERE yhat IS NULL
+----
+0
+
+query I
+SELECT (SELECT count(*) FILTER (WHERE c.yhat = t.y) FROM c_limix2 c JOIN truth t USING (row_id)) * 1.0
+       / (SELECT count(*) FROM truth) >= 0.90
+----
+true
+
+statement ok
+CREATE TABLE r_limix2 AS
+SELECT row_id, yhat FROM tabfm_regress('ctx_reg', 'tgt', test := 'qry', model := 'limix-2');
+
+query I
+SELECT 1 - sum(power(r.yhat - t.tgt, 2)) / sum(power(t.tgt - (SELECT avg(tgt) FROM truth), 2)) >= 0.95
+FROM r_limix2 r JOIN truth t USING (row_id)
+----
+true
+
+query I
+SELECT sum(CASE WHEN yhat = label THEN 1 ELSE 0 END)::DOUBLE / count(*) > 0.9
+FROM tabfm_classify('sep_t', 'label', model := 'limix-2') WHERE is_training;
+----
+true
+
+query I
+SELECT sum(CASE WHEN yhat = 'c' || round(f1 / 10)::INTEGER THEN 1 ELSE 0 END)::DOUBLE / count(*) > 0.9
+FROM tabfm_classify('sep_t', 'label', model := 'limix-2') WHERE NOT is_training;
+----
+true
+
+query I
+SELECT corr(yhat, target) > 0.99
+FROM tabfm_regress('reg_t', 'target', model := 'limix-2') WHERE is_training;
+----
+true
+
+# reg_t's query rows lie beyond the context (f1 80..99 after 0..79) and LimiX-2 does not extrapolate: it flattens near 62 where the
+# truth climbs to 72.3. Upstream's own forward does exactly that, so its values are pinned, not the truth.
+query II
+SELECT count(*), count(*) FILTER (WHERE abs(p.yhat - u.v) > 0.02)
+FROM tabfm_regress('reg_t', 'target', model := 'limix-2') p
+JOIN (SELECT unnest(range(80, 100)) AS f1, unnest([59.12, 59.76, 60.37, 60.99, 61.49, 61.85, 62.2, 62.42, 62.48, 62.68, 63.11,
+      63.34, 62.94, 62.57, 61.75, 60.83, 60.54, 60.76, 61.02, 60.18]) AS v) u USING (f1)
+WHERE NOT is_training;
+----
+20	0
+
+query I
+SELECT corr(yhat, f1 * 0.7 + 3) > 0.999 AND max(abs(yhat - (f1 * 0.7 + 3))) < 0.5
+FROM tabfm_regress('reg_in', 'target', model := 'limix-2') WHERE NOT is_training;
 ----
 true
 

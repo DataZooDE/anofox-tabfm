@@ -1,0 +1,89 @@
+{
+  "schema_version": 2,
+  "id": "limix2-fixture",
+  "display_name": "LimiX-2 CI fixture (random init, schema v2)",
+  "family": "icl-transformer",
+  "license": {
+    "id": "limix-license-v1.0",
+    "commercial": true,
+    "redistributable": true,
+    "gate_setting": null
+  },
+  "preprocessing_profile": "limix_v2_raw",
+  "weights": {
+    "classification": {
+      "repo": "local:test/fixtures/limix2",
+      "revision": "fixture-v1",
+      "files": [
+        {
+          "path": "model_classification.safetensors",
+          "bytes": 685796,
+          "sha256": "1825907476bcb05635b771e17d72540a8a22b78b8a414c3ffb2e407dd7de7b5d"
+        }
+      ]
+    },
+    "regression": {
+      "repo": "local:test/fixtures/limix2",
+      "revision": "fixture-v1",
+      "files": [
+        {
+          "path": "model_regression.safetensors",
+          "bytes": 685796,
+          "sha256": "03a407524e6d2d368ce62cf0e49a998fcea40f1616df5cf2f296096da8b66edb"
+        }
+      ]
+    }
+  },
+  "graph": {
+    "classification": "graph_limix2_classification.onnx",
+    "regression": "graph_limix2_regression.onnx",
+    "tensor_map": {
+      "classification": "tensor_map_limix2_classification.json",
+      "regression": "tensor_map_limix2_regression.json"
+    }
+  },
+  "capabilities": [
+    "classify",
+    "regress"
+  ],
+  "tensor_contract": {
+    "inputs": {
+      "features": {
+        "name": "x",
+        "dtype": "f32",
+        "shape": [
+          "1",
+          "T",
+          "H"
+        ]
+      },
+      "labels": {
+        "name": "y",
+        "dtype": "f32",
+        "shape": [
+          "1",
+          "S"
+        ]
+      }
+    },
+    "outputs": {
+      "logits": {
+        "name": "logits",
+        "dtype": "f32",
+        "shape": [
+          "1",
+          "T",
+          "C"
+        ]
+      }
+    }
+  },
+  "size_regime": {
+    "max_rows": 4096,
+    "max_features": 64,
+    "max_classes": 10
+  },
+  "compute": {
+    "cpu": "f32"
+  }
+}

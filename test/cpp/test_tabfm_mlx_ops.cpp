@@ -68,6 +68,8 @@ TEST_CASE("mlx ops: which bundled ext graphs MLX can run", "[tabfm][mlx_ops]") {
 	REQUIRE(missing_for("graph_ext_orion_msp_classification") == V {});
 	// Nori 1.5's two-phase encoder: exported without Unique/Relu (LimiX's first MLX port failed on both)
 	REQUIRE(missing_for("graph_ext_nori15_regression") == V {});
+	REQUIRE(missing_for("graph_ext_limix2_classification") == V {});
+	REQUIRE(missing_for("graph_ext_limix2_regression") == V {});
 	REQUIRE(missing_for("graph_ext_causilo15_classification") == V {});
 	REQUIRE(missing_for("graph_ext_causilo15_regression") == V {});
 	REQUIRE(missing_for("graph_ext_inpriora_classification") == V {});
