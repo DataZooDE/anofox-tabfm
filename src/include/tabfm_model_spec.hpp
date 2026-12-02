@@ -622,6 +622,15 @@ inline string ExpectedWeightsHeaderShaFor(const string &model, const string &tas
 			return "e17d5f4a2b1d00740f6a82f0821fa5b6ecee9c06ae273d5b81417242070b464d";
 		}
 	}
+	// Inpriora: Ant Group's released safetensors at the pinned revision, one per task.
+	if (model == "inpriora") {
+		if (task_name == "classification") {
+			return "e3978f3eb594d07beeae953ed96f317949663b286443390b293865dd69ef030f";
+		}
+		if (task_name == "regression") {
+			return "0dbcf04f2ac1f7802b6ce519a337d361eb8759ba84264f6bff865855cd9beef9";
+		}
+	}
 	if (model == "tabpfn-v3") {
 		if (task_name == "classification") {
 			return "c0f3a23322d1ec039356b618565e5e1c62378613e3081167881220968933f04b";

@@ -5,6 +5,11 @@ All notable changes to `anofox_tabfm` are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **`inpriora`** (Ant Group, Apache-2.0 for code and weights, ungated): classification and regression, 118 M / 121 M parameters, on the CPU
+  and through the GPU plugins. One forward is about as accurate as `kumo-tabular-medium` on our 13 test tables (docs/REAL_MODELS.md).
+  Exporter: `tools/export_inpriora`.
+
 ## [v2026.12.02] - 2026-12-02
 
 No change to the extension's code.

@@ -757,6 +757,17 @@ TEST_CASE("model_spec: Nori 1.5 has its own stem, so it is never handed Nori-30M
 	        "49797138da9ce6d7bb76895cb00514bc6967732051811c217548f32c75a02363");
 }
 
+TEST_CASE("model_spec: Inpriora uses its id as the stem and pins the released safetensors' headers", "[tabfm][model_spec]") {
+	using duckdb::anofox::BundledGpuGraphId;
+	using duckdb::anofox::ExpectedWeightsHeaderShaFor;
+	REQUIRE(BundledGpuGraphId("inpriora", "classification") == "graph_ext_inpriora_classification");
+	REQUIRE(BundledGpuGraphId("inpriora", "regression") == "graph_ext_inpriora_regression");
+	REQUIRE(ExpectedWeightsHeaderShaFor("inpriora", "classification") ==
+	        "e3978f3eb594d07beeae953ed96f317949663b286443390b293865dd69ef030f");
+	REQUIRE(ExpectedWeightsHeaderShaFor("inpriora", "regression") ==
+	        "0dbcf04f2ac1f7802b6ce519a337d361eb8759ba84264f6bff865855cd9beef9");
+}
+
 TEST_CASE("model_spec: Kumo-Tabular sizes map to their own stems and pin their converted-weights headers",
           "[tabfm][model_spec]") {
 	using duckdb::anofox::BundledGpuGraphId;

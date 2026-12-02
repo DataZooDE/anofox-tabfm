@@ -132,6 +132,14 @@ set(_tabfm_inputs
     "graph_nori15_regression.onnx"
     "graph_ext_nori15_regression.onnx"
     "tensor_map_nori15_regression.json"
+    # Inpriora (Ant Group, Apache-2.0) -- (x, y)-only, one plain graph, ext graph and tensor map per task. The released
+    # files are safetensors, read as they are (header sha in ExpectedWeightsHeaderShaFor).
+    "graph_inpriora_classification.onnx"
+    "graph_inpriora_regression.onnx"
+    "graph_ext_inpriora_classification.onnx"
+    "graph_ext_inpriora_regression.onnx"
+    "tensor_map_inpriora_classification.json"
+    "tensor_map_inpriora_regression.json"
     # EXAONE Tabular v1 (LG AI Research; non-commercial EXAONE NC 1.2 weights) -- (x, y)-only on the CPU, one
     # plain graph and one tensor map per task. The released files are safetensors keyed by the module
     # namespace, so there is no converter. The ext graphs bake offsets into LG's

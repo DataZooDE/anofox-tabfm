@@ -1,0 +1,100 @@
+{
+  "command": [
+    "export_inpriora",
+    "--task",
+    "regression",
+    "--out",
+    "/tmp/claude-1000/-home-jr-Projects-datazoo-anofox-tabfm/cdd76663-6963-4e5a-b699-e622bdb1e3a7/scratchpad/inp_out"
+  ],
+  "task": "regression",
+  "config": "real",
+  "model_config": {
+    "embed_dim": 128,
+    "column_blocks": 2,
+    "column_heads": 8,
+    "column_inducing_points": 128,
+    "row_blocks": 3,
+    "row_heads": 8,
+    "row_cls_tokens": 4,
+    "icl_blocks": 24,
+    "icl_heads": 8,
+    "ff_factor": 4.0,
+    "column_gain_limit": 4.0,
+    "icl_gain_limit": 6.7415,
+    "gain_reference_log_n": 7.761488250497735,
+    "rank_channel": true,
+    "model_type": "regressor",
+    "regression_buckets": 5000
+  },
+  "n_params": 121105456,
+  "seed": 0,
+  "opset": 18,
+  "upstream": {
+    "repo": "https://github.com/ai-for-data/inpriora",
+    "commit": "4b0d403c22100751e38765388273d3f32858d61c",
+    "code_license": "Apache-2.0",
+    "weights_license": "Apache-2.0",
+    "checkpoint": "ai-for-data/inpriora@8c41fb1a17dc775cf5c2d76bbe91097d55a040c9"
+  },
+  "input_signature": {
+    "x": "[1,T,H] f32: engine-standardised features",
+    "y": "[1,S] f32: context labels (class ids, or the engine-standardised target); S = train size"
+  },
+  "output": "[1,T,1] bucket-distribution mean, standardised target space",
+  "graph_bytes": 1418679,
+  "n_initializers_mapped": 697,
+  "unmatched_small_inline": [],
+  "parity": {
+    "ok": true,
+    "worst": 2.380460500717163e-06,
+    "tol": 0.0001,
+    "shapes": [
+      {
+        "T": 40,
+        "H": 10,
+        "train": 25,
+        "max_abs_delta_context_rows": 1.6959384083747864e-06,
+        "max_abs_delta_query_rows": 2.380460500717163e-06,
+        "ort_ms": 260.78081130981445
+      },
+      {
+        "T": 33,
+        "H": 5,
+        "train": 20,
+        "max_abs_delta_context_rows": 2.1904706954956055e-06,
+        "max_abs_delta_query_rows": 2.2239983081817627e-06,
+        "ort_ms": 175.02665519714355
+      },
+      {
+        "T": 17,
+        "H": 1,
+        "train": 9,
+        "max_abs_delta_context_rows": 1.9073486328125e-06,
+        "max_abs_delta_query_rows": 1.2386590242385864e-06,
+        "ort_ms": 82.78965950012207
+      },
+      {
+        "T": 12,
+        "H": 2,
+        "train": 11,
+        "max_abs_delta_context_rows": 1.3783574104309082e-06,
+        "max_abs_delta_query_rows": 9.94652509689331e-07,
+        "ort_ms": 81.81524276733398
+      },
+      {
+        "T": 30,
+        "H": 3,
+        "train": 2,
+        "max_abs_delta_context_rows": 4.3213367462158203e-07,
+        "max_abs_delta_query_rows": 2.1532177925109863e-06,
+        "ort_ms": 83.00924301147461
+      }
+    ]
+  },
+  "versions": {
+    "torch": "2.12.1+cpu",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.32.0",
+    "onnxscript": "0.7.2"
+  }
+}

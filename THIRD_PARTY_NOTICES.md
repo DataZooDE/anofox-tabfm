@@ -21,6 +21,14 @@ The Kumo-Tabular code is Apache-2.0 (NVIDIA/structured-data-models).
 
 This file records how we comply; it is not legal advice.
 
+## Inpriora (`inpriora`)
+
+Copyright (c) Ant Group and the Inpriora authors. Code and weights are Apache-2.0
+([ai-for-data/inpriora](https://github.com/ai-for-data/inpriora)). The bundled graphs are exported from that code, which is
+based in part on TabICL (Copyright (c) 2025 Soda team @ Inria, BSD-3-Clause) and adapts its bucket distribution from TabPFN
+3.5 (Copyright (c) 2026 Prior Labs GmbH, Apache-2.0); the full texts are in that repository's `LICENSE`, `NOTICE` and
+`THIRD_PARTY_NOTICES.md`.
+
 ## ggml (`vendor/ggml`)
 
 Copyright (c) 2023-2026 The ggml authors. MIT License; the full text is in [`vendor/anofox-ggml-adapter/vendor/ggml/LICENSE`](vendor/anofox-ggml-adapter/vendor/ggml/LICENSE).

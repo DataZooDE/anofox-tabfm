@@ -63,6 +63,10 @@
 #                # Nori 1.5 (Model v3): nori.pt is {model_config, model_state_dict, inference_config}, read natively.
 #                CALL tabfm_download('regression', model := 'nori-1-5');
 #
+#                # Inpriora (Ant Group, Apache-2.0, ungated): safetensors, one file per task, no converter:
+#                CALL tabfm_download('classification', model := 'inpriora');
+#                CALL tabfm_download('regression', model := 'inpriora');
+#
 #                # EXAONE Tabular (LG AI Research, non-commercial EXAONE NC 1.2 weights; the HF repo is
 #                # ungated) needs NO converter: LG publish safetensors keyed by the module namespace. One
 #                # file per task:
@@ -938,6 +942,66 @@ statement error
 SELECT * FROM tabfm_classify('ctx_cls', 'y', test := 'qry', model := 'nori-1-5')
 ----
 <REGEX>:.*does not support task 'classification'.*Models that support it:.*
+
+# ---------------------------------------------------------------------------
+# Inpriora (Ant Group): both tasks, query rows AND context rows, from the published safetensors. Unlike its neighbours here
+# the engine standardises features and target (profile inpriora_v1_minimal) and the graph adds the per-column ranks.
+# Parity with upstream's own estimator: tools/export_inpriora/tests/test_real_weights.py.
+
+statement ok
+CREATE TABLE c_inpriora AS
+SELECT row_id, yhat FROM tabfm_classify('ctx_cls', 'y', test := 'qry', model := 'inpriora');
+
+query I
+SELECT count(*) FROM c_inpriora WHERE yhat IS NULL
+----
+0
+
+query I
+SELECT (SELECT count(*) FILTER (WHERE c.yhat = t.y) FROM c_inpriora c JOIN truth t USING (row_id)) * 1.0
+       / (SELECT count(*) FROM truth) >= 0.90
+----
+true
+
+statement ok
+CREATE TABLE r_inpriora AS
+SELECT row_id, yhat FROM tabfm_regress('ctx_reg', 'tgt', test := 'qry', model := 'inpriora');
+
+query I
+SELECT 1 - sum(power(r.yhat - t.tgt, 2)) / sum(power(t.tgt - (SELECT avg(tgt) FROM truth), 2)) >= 0.95
+FROM r_inpriora r JOIN truth t USING (row_id)
+----
+true
+
+query I
+SELECT sum(CASE WHEN yhat = label THEN 1 ELSE 0 END)::DOUBLE / count(*) > 0.9
+FROM tabfm_classify('sep_t', 'label', model := 'inpriora') WHERE is_training;
+----
+true
+
+query I
+SELECT sum(CASE WHEN yhat = 'c' || round(f1 / 10)::INTEGER THEN 1 ELSE 0 END)::DOUBLE / count(*) > 0.9
+FROM tabfm_classify('sep_t', 'label', model := 'inpriora') WHERE NOT is_training;
+----
+true
+
+query I
+SELECT corr(yhat, target) > 0.99
+FROM tabfm_regress('reg_t', 'target', model := 'inpriora') WHERE is_training;
+----
+true
+
+query I
+SELECT corr(yhat, f1) > 0.99
+FROM tabfm_regress('reg_t', 'target', model := 'inpriora') WHERE NOT is_training;
+----
+true
+
+query I
+SELECT corr(yhat, f1 * 0.7 + 3) > 0.999 AND max(abs(yhat - (f1 * 0.7 + 3))) < 0.5
+FROM tabfm_regress('reg_in', 'target', model := 'inpriora') WHERE NOT is_training;
+----
+true
 
 # ---------------------------------------------------------------------------
 # EXAONE Tabular (LG AI Research): both tasks, query rows AND context rows, from the published safetensors.

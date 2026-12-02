@@ -474,6 +474,31 @@ TEST_CASE("registry: Nori 1.5 ships built in next to Nori-30M, Apache-2.0 and un
 	REQUIRE_THAT(reg.IdsWithTask(TabFMTask::REGRESSION), Contains("nori-1-5"));
 }
 
+TEST_CASE("registry: Inpriora ships built in, Apache-2.0 and ungated, both tasks, one checkpoint each", "[tabfm][registry]") {
+	auto reg = ModelRegistry::Build();
+	REQUIRE(reg.Has("inpriora"));
+	auto &m = reg.Get("inpriora");
+	REQUIRE(m.license.id == "apache-2.0");
+	REQUIRE(m.license.commercial == true);
+	REQUIRE(m.license.gate_setting.empty());
+	REQUIRE_THAT(m.license.attribution, Contains("Ant Group"));
+	REQUIRE(m.HasCapability("classify"));
+	REQUIRE(m.HasCapability("regress"));
+	// not *_raw: the engine standardises features and target, the graph does not
+	REQUIRE(m.preprocessing_profile == "inpriora_v1_minimal");
+	REQUIRE(m.size_regime.max_classes == 10);
+	for (auto task : {TabFMTask::CLASSIFICATION, TabFMTask::REGRESSION}) {
+		auto &t = m.tasks.at(task);
+		REQUIRE(t.repo == "ai-for-data/inpriora");
+		REQUIRE(t.revision == "8c41fb1a17dc775cf5c2d76bbe91097d55a040c9");
+		REQUIRE(t.files.size() == 1);
+		REQUIRE_THAT(t.files[0].path, Catch::Matchers::EndsWith("model.safetensors"));
+		REQUIRE_THAT(t.files[0].url, Contains(t.revision));
+	}
+	REQUIRE(m.tasks.at(TabFMTask::CLASSIFICATION).files[0].bytes == 472210624);
+	REQUIRE(m.tasks.at(TabFMTask::REGRESSION).files[0].bytes == 484527492);
+}
+
 TEST_CASE("registry: EXAONE Tabular ships built in, non-commercial (EXAONE NC 1.2) and gated, one checkpoint per task",
           "[tabfm][registry]") {
 	auto reg = ModelRegistry::Build();

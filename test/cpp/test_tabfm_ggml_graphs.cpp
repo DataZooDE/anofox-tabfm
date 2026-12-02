@@ -92,7 +92,7 @@ TEST_CASE("ggml_graphs: every bundled CPU graph lowers and runs on ggml", "[tabf
 		}
 	}
 	std::sort(files.begin(), files.end());
-	REQUIRE(files.size() == 45);
+	REQUIRE(files.size() == 47);
 
 	std::map<std::string, HostTensors> prepared; // "tabicl_classification" -> outputs of its prepare graph
 	int checked = 0;
@@ -263,5 +263,5 @@ TEST_CASE("ggml_graphs: every bundled CPU graph lowers and runs on ggml", "[tabf
 		}
 		checked++;
 	}
-	REQUIRE(checked == 45);
+	REQUIRE(checked == 47);
 }
