@@ -5,13 +5,15 @@ All notable changes to `anofox_tabfm` are documented here. The format follows
 
 ## [Unreleased]
 
+## [v2026.12.04] - 2026-12-02
+
 ### Added
 - **`limix-2`** (StableAI's LimiX-2, the 1016 checkpoint, 406 M parameters): classification and regression, one 1.6 GB checkpoint for
   both tasks. One forward is on our 13 test tables about as accurate as `kumo-tabular-large` and `causilo-1-5`, not better
   (docs/REAL_MODELS.md). Non-commercial weights (StableAI LimiX Non-Commercial License: no commercial use of the model or its outputs,
   internal business use included), gated by `anofox_tabfm_accept_hf_license`. Built with StableAI LimiX. Exporter: `tools/export_limix2`.
 
-## [v2026.12.03] - 2026-12-03
+## [v2026.12.03] - 2026-12-02
 
 ### Added
 - **`causilo-1-5`** (Nums AI, 275 M / 277 M parameters): classification and regression, next to `causilo` (1.0), which is unchanged. The best
