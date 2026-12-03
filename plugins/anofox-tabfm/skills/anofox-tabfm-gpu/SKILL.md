@@ -56,7 +56,8 @@ CALL tabfm_accelerate();   -- find the GPU, fetch its plugin, verify it loads
 ```
 
 Returns `step, status, detail` rows, including what is still ahead (the ROCm runtime libraries, `brew install
-mlx mlx-c` on macOS). Re-running re-verifies without re-downloading. That is all: with `device = 'auto'` the
+mlx mlx-c` on macOS). Re-running re-verifies, and replaces an older plugin
+after an extension update (status `updated`: restart DuckDB if the GPU was already in use). That is all: with `device = 'auto'` the
 next predict uses the GPU for every model it can serve.
 
 By hand:

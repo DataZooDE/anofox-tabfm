@@ -48,8 +48,8 @@ inside the same graph, so a model never needs a separate GPU graph.
 
 | Call | Returns | Purpose |
 |---|---|---|
-| `CALL tabfm_accelerate()` | `step, status, detail` | find the accelerator, fetch its plugin, verify it loads; re-running re-verifies without re-downloading |
-| `CALL tabfm_download_runtime(backend)` | `file, bytes, status` | fetch one plugin: `'cuda'`, `'rocm'` or `'mlx'` |
+| `CALL tabfm_accelerate()` | `step, status, detail` | find the accelerator, fetch its plugin, verify it loads; re-running re-verifies, and fetches again only when this version of the extension wants a newer plugin |
+| `CALL tabfm_download_runtime(backend)` | `file, bytes, status` | fetch one plugin: `'cuda'`, `'rocm'` or `'mlx'`. `status` is `downloaded`, `cached` or `updated` (an older plugin was replaced: restart DuckDB if it was in use) |
 | `SELECT * FROM tabfm_devices()` | `device_id, ep, name, arch, vram_total, vram_free, driver, usable` | the devices found: always `cpu`, plus any CUDA, ROCm or MLX device, `usable = false` when present but unsupported. `ep` names the engine that serves the device: `ggml` (cpu), `ggml-cuda`, `ggml-rocm`, `mlx` |
 | `SELECT * FROM tabfm_backends()` | `model, task, device, backend, supported, reason` | which device can serve which model, and why not; `supported` is `NULL` while the weights are not downloaded |
 | `SELECT model, device FROM tabfm_models()` | | which device serves each loaded model right now |
