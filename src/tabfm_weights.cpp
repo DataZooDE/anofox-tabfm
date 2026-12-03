@@ -16,6 +16,7 @@
 #include "duckdb/common/exception.hpp"
 #include "duckdb/common/file_open_flags.hpp"
 #include "duckdb/common/file_system.hpp"
+#include "duckdb/common/types/uuid.hpp"
 #include "duckdb/common/string_util.hpp"
 #include "duckdb/common/types/timestamp.hpp"
 #include "duckdb/function/table_function.hpp"
@@ -595,7 +596,6 @@ bool ResolveRuntimeArtifact(const string &backend, RuntimeArtifact &out, string 
 }
 
 namespace {
-namespace {
 
 struct DownloadRuntimeBindData : public TableFunctionData {
 	string backend;
@@ -644,18 +644,33 @@ unique_ptr<FunctionData> DownloadRuntimeBind(ClientContext &context, TableFuncti
 	return std::move(result);
 }
 
-//! One artifact the runtime download produced or found already in place.
-struct RuntimeFileResult {
-	string path;
-	int64_t bytes = 0;
-	string status; // "cached" | "downloaded"
-};
+string ReadWholeFile(FileSystem &fs, const string &path) {
+	auto handle = fs.OpenFile(path, FileFlags::FILE_FLAGS_READ);
+	const auto size = NumericCast<idx_t>(fs.GetFileSize(*handle));
+	string bytes;
+	bytes.resize(size);
+	idx_t read = 0;
+	while (read < size) {
+		auto got = handle->Read(const_cast<char *>(bytes.data()) + read, size - read);
+		if (got <= 0) {
+			break;
+		}
+		read += NumericCast<idx_t>(got);
+	}
+	bytes.resize(read);
+	return bytes;
+}
+
+string Sha256OfFile(FileSystem &fs, const string &path) {
+	const auto bytes = ReadWholeFile(fs, path);
+	return Sha256Hex(const_data_ptr_cast(bytes.data()), bytes.size());
+}
 
 //! Check a downloaded plugin against the sha256 sidecar published next to it in
 //! the same release. Throws (and deletes the file) on any failure, so a bad
 //! artifact cannot be reached by the loader or trusted on a later run.
-void VerifyPluginDigest(ClientContext &context, FileSystem &fs, const string &backend, const string &plugin_path) {
-	const auto sidecar_url = PluginReleaseAssetUrl(PluginSha256AssetName(backend), TABFM_PLUGIN_RELEASE_TAG);
+void VerifyPluginDigest(ClientContext &context, FileSystem &fs, const string &backend, const string &sidecar_url,
+                        const string &plugin_path) {
 	if (sidecar_url.empty()) {
 		return; // no pinned release: nothing published to check against
 	}
@@ -669,10 +684,7 @@ void VerifyPluginDigest(ClientContext &context, FileSystem &fs, const string &ba
 		if (!fs.FileExists(sidecar_path)) {
 			FetchFile(context, sidecar_item);
 		}
-		auto handle = fs.OpenFile(sidecar_path, FileFlags::FILE_FLAGS_READ);
-		const auto size = fs.GetFileSize(*handle);
-		sidecar.resize(size);
-		handle->Read(const_cast<char *>(sidecar.data()), size);
+		sidecar = ReadWholeFile(fs, sidecar_path);
 	} catch (std::exception &ex) {
 		fs.TryRemoveFile(sidecar_path);
 		throw IOException("anofox_tabfm: could not fetch the published checksum for the '%s' backend plugin (%s): "
@@ -689,22 +701,7 @@ void VerifyPluginDigest(ClientContext &context, FileSystem &fs, const string &ba
 		                  backend, file_name);
 	}
 
-	string bytes;
-	{
-		auto handle = fs.OpenFile(plugin_path, FileFlags::FILE_FLAGS_READ);
-		const auto size = fs.GetFileSize(*handle);
-		bytes.resize(size);
-		idx_t read = 0;
-		while (read < size) {
-			auto got = handle->Read(const_cast<char *>(bytes.data()) + read, size - read);
-			if (got <= 0) {
-				break;
-			}
-			read += NumericCast<idx_t>(got);
-		}
-		bytes.resize(read);
-	}
-	const auto actual = Sha256Hex(const_data_ptr_cast(bytes.data()), bytes.size());
+	const auto actual = Sha256OfFile(fs, plugin_path);
 	if (actual != expected) {
 		// Delete both: the plugin so it cannot be loaded, and the sidecar so
 		// the next attempt re-fetches rather than re-reading a stale pair.
@@ -717,22 +714,80 @@ void VerifyPluginDigest(ClientContext &context, FileSystem &fs, const string &ba
 	}
 }
 
-//! Fetch a backend's plugin into ep_path. Extracted from the table function so tabfm_accelerate() runs
-//! the identical code rather than a second copy that could drift about where
-//! files land or when a partial run is resumed.
-vector<RuntimeFileResult> PerformRuntimeDownload(ClientContext &context, const DownloadRuntimeBindData &bind) {
+//! Replaces an installed plugin that is intact (it matches its own saved checksum) but is not the release's. True when it did. When the release
+//! cannot be reached nothing changes and `unchecked` says why; a failed update leaves the installed plugin and its checksum as they were.
+bool UpdateOlderPlugin(ClientContext &context, FileSystem &fs, const string &backend, const RuntimeArtifact &artifact, const string &sidecar_url,
+                       const string &plugin_path, string &unchecked) {
+	const auto sidecar_path = plugin_path + ".sha256";
+	if (sidecar_url.empty() || !fs.FileExists(sidecar_path)) {
+		return false; // the caller fetches the checksum and verifies against it
+	}
+	const auto suffix = "." + UUID::ToString(UUID::GenerateRandomUUID()); // two processes may share the directory
+	struct Temporary {
+		FileSystem &fs;
+		string path;
+		~Temporary() {
+			try {
+				fs.TryRemoveFile(path);
+			} catch (...) { // NOLINT: a leftover is harmless, nothing loads this name
+			}
+		}
+	};
+	Temporary checksum {fs, sidecar_path + suffix}, download {fs, plugin_path + suffix}, old {fs, plugin_path + suffix + ".old"};
+	DownloadItem item;
+	item.cache_path = checksum.path;
+	item.url = sidecar_url;
+	try {
+		FetchFile(context, item);
+	} catch (std::exception &ex) {
+		unchecked = ex.what();
+		return false;
+	}
+	const auto wanted = Sha256FromSidecar(ReadWholeFile(fs, checksum.path), artifact.plugin_name);
+	const auto saved = Sha256FromSidecar(ReadWholeFile(fs, sidecar_path), artifact.plugin_name);
+	if (wanted.empty() || wanted == saved || Sha256OfFile(fs, plugin_path) != saved) {
+		return false; // current, or not intact: the caller verifies it
+	}
+	item.cache_path = download.path;
+	item.url = artifact.plugin_url;
+	FetchFile(context, item);
+	const auto actual = Sha256OfFile(fs, download.path);
+	if (actual != wanted) {
+		throw IOException("anofox_tabfm: the new '%s' backend plugin does not match its published checksum (expected %s, got %s). It was "
+		                  "deleted and the installed plugin was kept. Retry CALL tabfm_download_runtime('%s'), and if it recurs please report it.",
+		                  backend, wanted, actual, backend);
+	}
+	fs.MoveFile(plugin_path, old.path); // renamed aside, not deleted: Windows lets a loaded library be renamed only
+	try {
+		fs.MoveFile(download.path, plugin_path);
+	} catch (...) {
+		fs.MoveFile(old.path, plugin_path);
+		throw;
+	}
+	fs.TryRemoveFile(sidecar_path); // if the next step fails the caller fetches it again
+	fs.MoveFile(checksum.path, sidecar_path);
+	return true;
+}
+
+} // namespace
+
+PluginInstall InstallPlugin(ClientContext &context, const string &backend, const RuntimeArtifact &artifact, const string &sidecar_url,
+                            const string &ep_path) {
 	auto &fs = FileSystem::GetFileSystem(context);
-	fs.CreateDirectoriesRecursive(bind.ep_path);
-	// The plugin is the only file. Fetching is idempotent: a plugin already present is not fetched again.
-	const string plugin_target = bind.ep_path + "/" + bind.artifact.plugin_name;
-	const bool present = fs.FileExists(plugin_target);
-	if (!present) {
-		// From this repo's release assets (built by the gpu_plugins workflow), through the same atomic FetchFile as the weights.
+	fs.CreateDirectoriesRecursive(ep_path);
+	PluginInstall result;
+	result.path = ep_path + "/" + artifact.plugin_name;
+	if (!fs.FileExists(result.path)) {
+		// From the adapter's release assets, through the same atomic FetchFile as the weights.
 		DownloadItem plugin_item;
-		plugin_item.cache_path = plugin_target;
-		plugin_item.url = bind.artifact.plugin_url;
+		plugin_item.cache_path = result.path;
+		plugin_item.url = artifact.plugin_url;
 		plugin_item.bytes = -1; // pinned by digest below, not by size
 		FetchFile(context, plugin_item);
+		result.status = "downloaded";
+	} else {
+		// An extension update pins a newer plugin release. The installed plugin matches its own saved checksum, so verifying it alone would keep it for good.
+		result.status = UpdateOlderPlugin(context, fs, backend, artifact, sidecar_url, result.path, result.unchecked) ? "updated" : "cached";
 	}
 	// Verify the published digest BEFORE anything dlopens these bytes, on a cached hit too.
 	//
@@ -741,9 +796,18 @@ vector<RuntimeFileResult> PerformRuntimeDownload(ClientContext &context, const D
 	// nothing about a truncated transfer or a cache that was poisoned afterwards. The ABI check in the loader is version gating, not
 	// authenticity. The "already present" decision is existence-only, so without the check on a cached hit a single corrupt file would be
 	// trusted for as long as it sat there.
-	VerifyPluginDigest(context, fs, bind.backend, plugin_target);
-	auto handle = fs.OpenFile(plugin_target, FileFlags::FILE_FLAGS_READ);
-	return {{plugin_target, NumericCast<int64_t>(fs.GetFileSize(*handle)), present ? "cached" : "downloaded"}};
+	VerifyPluginDigest(context, fs, backend, sidecar_url, result.path);
+	auto handle = fs.OpenFile(result.path, FileFlags::FILE_FLAGS_READ);
+	result.bytes = NumericCast<int64_t>(fs.GetFileSize(*handle));
+	return result;
+}
+
+namespace {
+
+//! Fetch a backend's plugin into ep_path: the one path tabfm_download_runtime and tabfm_accelerate share.
+PluginInstall PerformRuntimeDownload(ClientContext &context, const DownloadRuntimeBindData &bind) {
+	return InstallPlugin(context, bind.backend, bind.artifact,
+	                     PluginReleaseAssetUrl(PluginSha256AssetName(bind.backend), TABFM_PLUGIN_RELEASE_TAG), bind.ep_path);
 }
 
 void DownloadRuntimeExecute(ClientContext &context, TableFunctionInput &data, DataChunk &output) {
@@ -754,21 +818,15 @@ void DownloadRuntimeExecute(ClientContext &context, TableFunctionInput &data, Da
 		return;
 	}
 	state.done = true;
-	auto files = PerformRuntimeDownload(context, bind);
+	auto file = PerformRuntimeDownload(context, bind);
 	// A plugin that has just arrived must be visible to this session's device
 	// resolution, not only to the next process.
 	BumpPluginProbeGeneration();
-	idx_t out = 0;
-	for (auto &file : files) {
-		output.SetValue(0, out, Value(file.path));
-		output.SetValue(1, out, Value::BIGINT(file.bytes));
-		output.SetValue(2, out, Value(file.status));
-		out++;
-	}
-	duckdb_compat::SetChildCardinality(output, out);
+	output.SetValue(0, 0, Value(file.path));
+	output.SetValue(1, 0, Value::BIGINT(file.bytes));
+	output.SetValue(2, 0, Value(file.status));
+	duckdb_compat::SetChildCardinality(output, 1);
 }
-
-} // anonymous namespace
 
 //===--------------------------------------------------------------------===//
 // CALL tabfm_accelerate() — one call from "installed" to "using the GPU"
@@ -917,15 +975,17 @@ void AccelerateExecute(ClientContext &context, TableFunctionInput &data, DataChu
 			if (!ResolveRuntimeArtifact(download.backend, download.artifact, error)) {
 				add("download", "failed", error);
 			} else {
-				int64_t fetched = 0;
-				int64_t cached = 0;
 				try {
-					for (auto &file : PerformRuntimeDownload(context, download)) {
-						(file.status == "cached" ? cached : fetched) += file.bytes;
+					const auto file = PerformRuntimeDownload(context, download);
+					const bool present = file.status == "cached";
+					string detail = bind.ep_path + " — " + std::to_string(present ? 0 : file.bytes) + " bytes fetched, " +
+					                std::to_string(present ? file.bytes : 0) + " bytes already present";
+					if (file.status == "updated") {
+						detail += ". An older plugin was replaced: restart DuckDB if a model already ran on the GPU in this process.";
+					} else if (!file.unchecked.empty()) {
+						detail += ". Could not check for a newer plugin: " + AccelerateFailureDetail(file.unchecked);
 					}
-					add("download", fetched > 0 ? "downloaded" : "cached",
-					    bind.ep_path + " — " + std::to_string(fetched) + " bytes fetched, " +
-					        std::to_string(cached) + " bytes already present");
+					add("download", file.status, detail);
 				} catch (std::exception &ex) {
 					add("download", "failed", AccelerateFailureDetail(ex.what()));
 				}

@@ -5,6 +5,11 @@ All notable changes to `anofox_tabfm` are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- **`tabfm_accelerate()` and `tabfm_download_runtime` now update an older GPU plugin** (#125). A plugin installed by an earlier version matched
+  its own saved checksum and was kept for good. The status is then `updated`; a failed update leaves the installed plugin in place, and
+  `tabfm_accelerate()` says when it could not check for a newer one.
+
 ## [v2026.12.04] - 2026-12-02
 
 ### Added

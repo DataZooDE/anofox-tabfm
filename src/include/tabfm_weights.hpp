@@ -12,6 +12,9 @@
 #include "duckdb/common/vector.hpp"
 
 namespace duckdb {
+
+class ClientContext;
+
 namespace anofox {
 
 //! Map an HTTP auth failure raised while fetching `url` into an actionable
@@ -33,6 +36,19 @@ struct RuntimeArtifact {
 
 //! Resolve what tabfm_download_runtime(`backend`) must fetch on THIS host. False with `error` set for a backend that is unknown or not published here.
 bool ResolveRuntimeArtifact(const string &backend, RuntimeArtifact &out, string &error);
+
+struct PluginInstall {
+	string path;
+	int64_t bytes = 0;
+	string status; // "cached", "updated" or "downloaded"
+	//! Why the installed plugin could not be compared with the release; empty when it was. The plugin is still verified against its saved checksum.
+	string unchecked;
+};
+
+//! Puts the plugin at `artifact.plugin_url` into `ep_path`, verified against the checksum file at `sidecar_url` before anything loads it. An
+//! installed plugin that is intact but not the release's is replaced; when that fails the installed one stays.
+PluginInstall InstallPlugin(ClientContext &context, const string &backend, const RuntimeArtifact &artifact, const string &sidecar_url,
+                            const string &ep_path);
 
 } // namespace anofox
 } // namespace duckdb

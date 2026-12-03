@@ -5,9 +5,11 @@
 #include "tabfm_ckpt.hpp"
 #include "tabfm_model_spec.hpp"
 
+#include "duckdb.hpp"
 #include "duckdb/common/file_system.hpp"
 
 #include <atomic>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -333,4 +335,91 @@ TEST_CASE("tabfm_weights: the converted file sits beside the checkpoint whicheve
 	        "C:\\cache/slug@rev/classification\\model.safetensors");
 	REQUIRE(ConvertedSiblingPath("/home/u/.cache/slug@rev/model.ckpt") == "/home/u/.cache/slug@rev/model.safetensors");
 	REQUIRE(ConvertedSiblingPath("model.ckpt") == "./model.safetensors");
+}
+
+//===----------------------------------------------------------------------===//
+// Installing a GPU plugin (InstallPlugin), with a directory as the release
+//===----------------------------------------------------------------------===//
+
+namespace {
+
+struct PluginRelease {
+	explicit PluginRelease(const string &name) {
+		root = std::filesystem::temp_directory_path() / ("tabfm_plugin_" + name + "_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+		std::filesystem::create_directories(root / "release");
+		artifact.plugin_name = "libtest_plugin.so";
+		artifact.plugin_url = (root / "release" / "plugin").string();
+		sidecar = (root / "release" / "plugin.sha256").string();
+		ep = (root / "ep").string();
+		installed = ep + "/" + artifact.plugin_name;
+	}
+	~PluginRelease() {
+		std::error_code ec;
+		std::filesystem::remove_all(root, ec);
+	}
+	static void Write(const string &path, const string &content) {
+		std::ofstream(path, std::ios::binary | std::ios::trunc) << content;
+	}
+	static string Read(const string &path) {
+		std::ifstream in(path, std::ios::binary);
+		return string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+	}
+	//! Publishes `content` with the checksum of `vouched`.
+	void Publish(const string &content, const string &vouched) {
+		Write(artifact.plugin_url, content);
+		Write(sidecar, Sha256Hex(const_data_ptr_cast(vouched.data()), vouched.size()) + "  " + artifact.plugin_name + "\n");
+	}
+	PluginInstall Install(Connection &con) {
+		return InstallPlugin(*con.context, "rocm", artifact, sidecar, ep);
+	}
+	size_t Files() const {
+		return std::distance(std::filesystem::directory_iterator(ep), std::filesystem::directory_iterator());
+	}
+	std::filesystem::path root;
+	RuntimeArtifact artifact;
+	string sidecar, ep, installed;
+};
+
+} // namespace
+
+TEST_CASE("tabfm_weights: an older GPU plugin is replaced by the release's, and kept when that fails", "[tabfm][weights][plugin_install]") {
+	PluginRelease release("update");
+	DuckDB db(nullptr);
+	Connection con(db);
+	release.Publish("older", "older");
+	REQUIRE(release.Install(con).status == "downloaded");
+	REQUIRE(release.Install(con).status == "cached");
+
+	// the new plugin arrives damaged: refused, the installed one and its checksum stay
+	release.Publish("damaged", "newer");
+	REQUIRE_THROWS_WITH(release.Install(con), Catch::Matchers::Contains("installed plugin was kept"));
+	REQUIRE(PluginRelease::Read(release.installed) == "older");
+	REQUIRE(release.Files() == 2);
+
+	// the release cannot be reached: the installed plugin is still the verified one, and the caller learns that nothing was compared
+	std::filesystem::remove(release.sidecar);
+	auto offline = release.Install(con);
+	REQUIRE(offline.status == "cached");
+	REQUIRE(!offline.unchecked.empty());
+	REQUIRE(PluginRelease::Read(release.installed) == "older");
+
+	release.Publish("newer", "newer");
+	auto updated = release.Install(con);
+	REQUIRE(updated.status == "updated");
+	REQUIRE(updated.bytes == 5);
+	REQUIRE(PluginRelease::Read(release.installed) == "newer");
+	REQUIRE(release.Install(con).status == "cached");
+	REQUIRE(release.Files() == 2); // the plugin and its checksum, no temporary files
+}
+
+TEST_CASE("tabfm_weights: an installed plugin that does not match its saved checksum is deleted, not updated", "[tabfm][weights][plugin_install]") {
+	PluginRelease release("damaged");
+	DuckDB db(nullptr);
+	Connection con(db);
+	release.Publish("plugin", "plugin");
+	release.Install(con);
+	PluginRelease::Write(release.installed, "tampered");
+	REQUIRE_THROWS_WITH(release.Install(con), Catch::Matchers::Contains("does not match its published checksum"));
+	REQUIRE(!std::filesystem::exists(release.installed));
+	REQUIRE(release.Install(con).status == "downloaded");
 }
