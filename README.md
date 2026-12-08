@@ -181,9 +181,13 @@ step: [Getting Started](docs/guides/01-getting-started.md#licence-acknowledgemen
 Which model to pick, and how they compared: [Choosing a model](docs/guides/02-choosing-a-model.md). Sizes,
 backends and attribution texts: [Models and weights](docs/api/02-models-and-weights.md).
 
-**Memory on the CPU.** `mitra`'s row attention grows faster than the context: on the ggml engine a call with
-1,000 context rows at 15 features peaks at about 1 GB, 2,000 rows at 2 GB and 4,000 rows at 5.5 GB, and the
-default `anofox_tabfm_max_rows` (10,000) allows far more. Sample the context to fit your RAM ([#107](https://github.com/DataZooDE/anofox-tabfm/issues/107)).
+**Memory on the CPU.** `mitra` and `mitra-v2` use tiled row attention with memory linear in row
+count at fixed feature width. Measured `mitra` regression peaks at **0.763 / 1.069 / 1.621 GiB** for
+1,000 / 2,000 / 4,000 context rows × 15 features (500 test rows, `query_batch=250`, four threads).
+The 4,000-row call completed in 764.99 s on a shared CPU host. This establishes a measured CPU budget
+through 4,000 context rows at that width; larger or wider calls need their own measurement. Attention
+compute remains quadratic, and the default 10,000-row guardrail is not a memory guarantee.
+[Measurements and parity checks](docs/ATTENTION_MEMORY_STAGE2.md).
 
 ## Claude Code skills
 

@@ -20,8 +20,8 @@ row and feature caps are the global `anofox_tabfm_max_rows` / `anofox_tabfm_max_
 
 | `model` | by | tasks | licence id | `commercial` | gated | weights | notes |
 |---|---|---|---|---|---|---|---|
-| `mitra` | AWS AutoGluon | classify, regress | `apache-2.0` | `true` | no | ~303 MB per task | CPU memory grows faster than the context rows: peak RSS 1.0 GB at 1,000 rows x 15 features, 2.0 GB at 2,000, 5.5 GB at 4,000 (#107) |
-| `mitra-v2` | AWS AutoGluon | classify, regress | `apache-2.0` | `true` | no | ~303 MB / ~307 MB | recommended up to 32,768 rows and 256 features; the classifier runs mitra's graph |
+| `mitra` | AWS AutoGluon | classify, regress | `apache-2.0` | `true` | no | ~303 MB per task | CPU tiled row attention; measured regression RSS 0.763 / 1.069 / 1.621 GiB at 1k / 2k / 4k context rows × 15 features; see CPU budget below |
+| `mitra-v2` | AWS AutoGluon | classify, regress | `apache-2.0` | `true` | no | ~303 MB / ~307 MB | recommended up to 32,768 rows and 256 features; the classifier runs mitra's graph; CPU row attention is tiled, but that recommendation is not a measured CPU memory budget |
 | `tabdpt` | Layer 6 AI | classify, regress | `apache-2.0` | `true` | no | ~254 MB, one file for both tasks | TabDPT v1.2 |
 | `tabdpt-v1-3` | Layer 6 AI | classify, regress | `apache-2.0` | `true` | no | ~252 MB, one file for both tasks | TabDPT v1.3 |
 | `tabicl-v2` | Inria (soda-inria) | classify, regress | `bsd-3-clause` | `true` | no | ~110 MB / ~114 MB | the [context cache](#context-cache) model |
@@ -54,6 +54,25 @@ separate step, described in
 background (how each was ported, what is verified, licences in full, LimiX's attribution duties):
 [docs/REAL_MODELS.md](../REAL_MODELS.md). Which backend serves which model:
 [GPU](04-gpu.md#backend-support-matrix).
+
+## Mitra CPU row budget
+
+`mitra` and `mitra-v2` use row-attention scratch linear in rows at fixed feature
+width. The measured `mitra` regression grid uses 15 features, 500 test rows,
+`query_batch=250`, and four inference / DuckDB threads:
+
+| Context rows | Peak RSS | Wall time on shared host |
+|---:|---:|---:|
+| 1,000 | 0.763 GiB | 126.42 s |
+| 2,000 | 1.069 GiB | 388.86 s |
+| 4,000 | 1.621 GiB | 764.99 s |
+
+Use 4,000 context rows × 15 features as a measured CPU reference, then measure
+larger, wider or concurrent workloads separately. Compute still grows
+quadratically with rows. The registry recommendations (10k / 32k rows) and the
+global row guardrail are not RAM guarantees. Mitra-v2 shares the tiled path and
+passes real-weight numerical parity; the RSS figures above measure Mitra v1
+regression specifically. [Method, before/after results and interleaved timing](../ATTENTION_MEMORY_STAGE2.md).
 
 ## How weights work
 

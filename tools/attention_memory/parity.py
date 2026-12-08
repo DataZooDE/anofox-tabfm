@@ -19,6 +19,11 @@ CACHE_SLUGS = {
     "regression": "autogluon__mitra-regressor@5f277aa8f69042d39d6ac3612aed18bb9279bd95",
 }
 
+V2_CACHE_SLUGS = {
+    "classification": "autogluon__mitra-classifier-2@edada0d20759c58ada8c8605c25f22f6e98ea5f0",
+    "regression": "autogluon__mitra-regressor-2@246c7d310fff04296a2388df5f448e3ffe809283",
+}
+
 
 def sha256(path):
     with open(path, "rb") as f:
@@ -59,8 +64,10 @@ def self_test():
 
 def run_case(args, case):
     task = case["task"]
-    weights = args.cache / CACHE_SLUGS[task] / "model.safetensors"
-    graph = ROOT / "resources" / f"graph_ext_mitra_{task}.onnx"
+    v2 = case.get("model", "mitra") == "mitra-v2"
+    weights = args.cache / (V2_CACHE_SLUGS if v2 else CACHE_SLUGS)[task] / "model.safetensors"
+    graph_family = "mitra2" if v2 and task == "regression" else "mitra"
+    graph = ROOT / "resources" / f"graph_ext_{graph_family}_{task}.onnx"
     if not weights.is_file():
         raise FileNotFoundError(f"cached weights required (no downloads): {weights}")
     identity = dict(weights_sha256=sha256(weights), graph_sha256=sha256(graph))
@@ -81,8 +88,12 @@ def main():
     parser.add_argument("mode", choices=["capture", "check", "self-test"])
     parser.add_argument("--probe", type=Path, default=ROOT / "build/attention-memory/attention_probe")
     parser.add_argument("--cache", type=Path, default=Path.home() / ".cache/anofox-tabfm")
-    parser.add_argument("--fixture", type=Path, default=ROOT / "test/fixtures/attention_memory/mitra_cpu_before.json")
+    parser.add_argument("--model", choices=["mitra", "mitra-v2"], default="mitra")
+    parser.add_argument("--fixture", type=Path)
     args = parser.parse_args()
+    if args.fixture is None:
+        stem = "mitra2" if args.model == "mitra-v2" else "mitra"
+        args.fixture = ROOT / "test/fixtures/attention_memory" / f"{stem}_cpu_before.json"
     self_test()
     if args.mode == "self-test": return 0
     if args.mode == "capture":
@@ -92,7 +103,7 @@ def main():
             cases = []
             for task in CACHE_SLUGS:
                 for rows in [300, 1500]:
-                    case = dict(task=task, rows=rows, context_rows=rows-64, features=15,
+                    case = dict(model=args.model, task=task, rows=rows, context_rows=rows-64, features=15,
                                 seed=107 + rows + (10000 if task == "regression" else 0))
                     cases.append(run_case(args, case))
                     print(f"CAPTURED {task} T={rows}", flush=True)

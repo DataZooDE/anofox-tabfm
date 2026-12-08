@@ -2,11 +2,11 @@
 
 Generated from `vendor/anofox-ggml-adapter/include/anofox_ggml_adapter/ggml_ops.hpp` (`GgmlLoweringTable()`) and the 51 bundled CPU graphs (`resources/graph_*.onnx` without the ext variants); Regenerate with `uv run tools/ggml_parity/gen_lowering_doc.py`. Reasons were checked against the vendored `vendor/anofox-ggml-adapter/vendor/ggml/include/ggml.h`.
 
-74 distinct ops over 51 graphs, 501503 nodes in total (Nori 1.5: 12808 nodes).
+75 distinct ops over 51 graphs, 501503 nodes in total (Nori 1.5: 12808 nodes).
 
 | kind | ops | nodes (all graphs) | nodes (Nori 1.5) | meaning |
 |---|---|---|---|---|
-| NATIVE | 24 | 215428 (43.0%) | 5615 (43.8%) | one ggml op plus views |
+| NATIVE | 25 | 215428 (43.0%) | 5615 (43.8%) | one ggml op plus views |
 | COMPOSITE | 17 | 107029 (21.3%) | 2530 (19.8%) | a few ggml ops, or a native op with a workaround |
 | CUSTOM | 25 | 17552 (3.5%) | 411 (3.2%) | no ggml op: host kernel inside the graph |
 | HOST | 8 | 161494 (32.2%) | 4252 (33.2%) | never reaches ggml: folded by the shape pass |
@@ -43,6 +43,7 @@ Generated from `vendor/anofox-ggml-adapter/include/anofox_ggml_adapter/ggml_ops.
 | Ceil | NATIVE | 9/51 | 12 | 1 | GGML_UNARY_OP_CEIL |
 | Floor | NATIVE | 7/51 | 7 | 1 | GGML_UNARY_OP_FLOOR |
 | Relu | NATIVE | 1/51 | 1 | 0 | GGML_UNARY_OP_RELU |
+| GatedDeltaRule | NATIVE | 0/51 | 0 | 0 | ggml_gated_delta_net, the recurrence of Gated DeltaNet linear attention (Qwen3.5). Not an ONNX op: domain 'anofox', defined by the model-local function in tools/ggml_parity/gated_delta_rule.py, whose Scan body is what ONNX Runtime runs |
 | Flatten | NATIVE | 0/51 | 0 | 0 | a reshape view to [prod(dims before axis), prod(dims from axis)] |
 | Cast | COMPOSITE | 51/51 | 28436 | 451 | ggml_cast between F32/F16/I32; int64 and bool values live on the host or as I32 masks |
 | Slice | COMPOSITE | 51/51 | 18181 | 415 | ggml_view_4d with strides, then ggml_cont; negative steps need a copy through a custom kernel |

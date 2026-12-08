@@ -1,7 +1,6 @@
 # CPU row attention: issue #107
 
-Stage 1 measures the existing implementation. It does not change model graphs,
-the adapter, weights, or numerical tolerances. Results and the per-model analysis
+Stage 1 freezes the original implementation. Its results and per-model analysis
 are in [docs/ATTENTION_MEMORY_STAGE1.md](../../docs/ATTENTION_MEMORY_STAGE1.md).
 
 Run all commands from the repository root. Every inference uses
@@ -26,7 +25,7 @@ adapter's actual activation arena at 1,000 / 2,000 / 4,000 rows, with budgets
 all graph attention intermediates and the output are included. The separate
 per-thread CPU kernel work buffer is outside this arena metric and is covered
 by the whole-process RSS grid. These bounds are
-intentionally **red before Stage 2**. A scalar-mask toy attention would already
+**red before Stage 2** and green with query tiling. A scalar-mask toy attention would already
 fuse and would not reproduce the bug.
 
 The inventory compiles all full bundled graphs without executing them, using
@@ -40,7 +39,7 @@ are excluded; the full TabICL graph is included.
 DATAZOO_DISABLE_TELEMETRY=1 python3 tools/attention_memory/inventory.py --out /tmp/attention-inventory.json
 ```
 
-Real-weight predictions use only the two pinned Mitra `model.safetensors` files
+Real-weight predictions use only pinned Mitra / Mitra-v2 `model.safetensors` files
 already under `~/.cache/anofox-tabfm` (override with `--cache`). Missing weights
 fail; nothing downloads or converts. The `ext` graphs have the same nodes as
 the production stubs and carry safetensors offsets. Their offsets and tensor
@@ -83,11 +82,50 @@ DATAZOO_DISABLE_TELEMETRY=1 python3 tools/attention_memory/peak_rss.py \
 # Stage 2, after rebuilding the extension:
 DATAZOO_DISABLE_TELEMETRY=1 python3 tools/attention_memory/peak_rss.py \
   --duckdb build/release/duckdb --out /tmp/mitra-after.jsonl \
-  --baseline test/fixtures/attention_memory/mitra_rss_before.jsonl
+  --baseline test/fixtures/attention_memory/mitra_rss_before.jsonl --skip-wall-check
 ```
 
-The comparison exits nonzero unless every call completes, the 1,000-row wall
-time is <=110% of baseline, the 2,000-row RSS is <=50% of baseline, and the
-4,000-row peak is below **15,000,000,000 bytes**. Every measurement stores SQL,
+The RSS comparison exits nonzero unless every call completes, the 2,000-row
+RSS is <=50% of baseline, and the 4,000-row peak is below
+**15,000,000,000 bytes**. Without `--skip-wall-check`, it also requires the
+1,000-row wall time to be <=110% of the stored baseline. The shared-host timing
+gate below replaces that historical-time comparison. Every measurement stores SQL,
 binary hashes, settings, output, exit status, RSS and elapsed time. Output files
 are created exclusively so reference evidence cannot be silently replaced.
+
+## Stage 2: bounded query tiles
+
+The adapter recognizes expanded scalar Where-mask arms. Mitra/Mitra-v2 row
+attention uses 192-query FP32 tiles against all keys: QK, full-key softmax and
+PV retain the old reduction order. This bounds scratch by O(T × 192), while
+attention arithmetic remains quadratic. Tiles write into one computed output
+buffer per layer. CPU projection bias and GELU run before their storage reshape
+so ggml can reuse the MLP buffer. CPU flash attention was evaluated but
+failed the strict 1e-4 classification logit gate; tolerances were not relaxed.
+Existing flash paths use 256-query tiles for broadcast key masks, bounding the
+repeated F16 mask too. Genuine pairwise masks retain their original path.
+
+Mitra-v2 fixtures were captured with the preserved **before** probe, before
+executing the candidate against them. They cover the same tasks, shapes and
+seeds as Mitra. To check both:
+
+```bash
+DATAZOO_DISABLE_TELEMETRY=1 python3 tools/attention_memory/parity.py check
+DATAZOO_DISABLE_TELEMETRY=1 python3 tools/attention_memory/parity.py check --model mitra-v2
+```
+
+On a shared host, `--skip-wall-check` defers only timing to a serial interleaved
+A/B experiment; the RSS gates still apply. Preserve the baseline executable
+before building the candidate, then run at least three repeats per executable:
+
+```bash
+DATAZOO_DISABLE_TELEMETRY=1 python3 tools/attention_memory/interleaved.py \
+  --before build/attention-before/duckdb --after build/release/duckdb \
+  --out /tmp/mitra-interleaved.jsonl
+```
+
+The order is AB, BA, AB, with fresh processes and identical seeded SQL. The
+median candidate time must be at most 110% of the baseline median. Do not run
+other builds or inference from this task during these measurements. Results,
+limitations and validation commands are in
+[ATTENTION_MEMORY_STAGE2.md](../../docs/ATTENTION_MEMORY_STAGE2.md).

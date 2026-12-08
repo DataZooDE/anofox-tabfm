@@ -1,0 +1,22 @@
+DATAZOO_DISABLE_TELEMETRY=1 for all checks
+
+C++ (taskset -c 0-3)
+All tests passed (115487 assertions in 289 test cases)
+
+SQL (taskset -c 0-3)
+All tests passed (11 skipped tests, 2552 assertions in 68 test cases)
+require-env TABFM_GPU_DEVICE: 1
+require-env TABFM_REAL_WEIGHTS: 10
+
+Adapter
+All tests passed (694377 assertions in 82 test cases)
+
+Documentation
+check_doc_snippets: 55 PASS, 0 FAIL, 0 EXPECTED-ERROR, 7 SYNOPSIS, 22 SKIP-NETWORK, 0 SKIP-VERSION, 0 STALE
+
+Documentation metadata: initial full check passed all 55 snippets but rejected
+the unchanged 2026.12.05 plugin version against existing tag v2026.12.08.
+Aligned plugin/skill headers to 2026.12.08; full recheck above passes.
+
+Inventory: all 47 bundled full graphs compile without loading weights.
+Python syntax and root/adapter whitespace checks pass.

@@ -1,0 +1,10 @@
+Filters: [attention_memory]
+
+[0/1] (0%): mitra row attention scratch is linear through 4000 rowsmitra_attention T=1000 activation_bytes=55689216 flash_ops=0
+mitra_attention T=2000 activation_bytes=110985216 flash_ops=0
+mitra_attention T=4000 activation_bytes=221577216 flash_ops=0
+
+[1/1] (100%): mitra row attention scratch is linear through 4000 rows
+===============================================================================
+All tests passed (15 assertions in 1 test case)
+

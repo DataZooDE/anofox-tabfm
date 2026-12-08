@@ -71,6 +71,8 @@ def main():
     parser.add_argument("--rows", type=int, nargs="+", default=[1000, 2000, 4000])
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--baseline", type=Path)
+    parser.add_argument("--skip-wall-check", action="store_true",
+                        help="use interleaved.py for timing on a busy shared host; keep the RSS gates")
     args = parser.parse_args()
     # Refuse to overwrite the before evidence by accident.
     with args.out.open("x") as output:
@@ -92,10 +94,11 @@ def main():
         before = {r["context_rows"]: r for r in map(json.loads, args.baseline.read_text().splitlines())}
         after = {r["context_rows"]: r for r in results}
         checks = {
-            "1000 time <= 110% baseline": after[1000]["wall_seconds"] <= before[1000]["wall_seconds"] * 1.1,
             "2000 RSS <= 50% baseline": after[2000]["peak_rss_bytes"] <= before[2000]["peak_rss_bytes"] * 0.5,
             "4000 completes under 15 GB": after[4000]["completed"] and after[4000]["peak_rss_bytes"] < 15_000_000_000,
         }
+        if not args.skip_wall_check:
+            checks["1000 time <= 110% baseline"] = after[1000]["wall_seconds"] <= before[1000]["wall_seconds"] * 1.1
         for name, ok in checks.items(): print(f"{'PASS' if ok else 'FAIL'} {name}")
         passed &= all(checks.values())
     return 0 if passed else 1

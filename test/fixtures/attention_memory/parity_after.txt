@@ -1,0 +1,5 @@
+PASS parity gate self-test (label flip, logit drift, relative drift, zero, nonfinite, shape)
+PASS classification T=300: {'label_flips': 0, 'max_abs_dlogit': 0.0}
+PASS classification T=1500: {'label_flips': 0, 'max_abs_dlogit': 0.0}
+PASS regression T=300: {'max_relative_error': 0.0}
+PASS regression T=1500: {'max_relative_error': 0.0}
