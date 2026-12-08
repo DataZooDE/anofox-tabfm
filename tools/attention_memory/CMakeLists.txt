@@ -1,0 +1,16 @@
+cmake_minimum_required(VERSION 3.21)
+project(tabfm_attention_memory LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+get_filename_component(ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+include("${ROOT}/vendor/anofox-ggml-adapter/cmake/anofox_ggml_adapter.cmake")
+add_library(attention_engine STATIC ${ANOFOX_GGML_ADAPTER_SOURCES})
+add_dependencies(attention_engine ggml)
+target_link_libraries(attention_engine PUBLIC anofox_ggml ${CMAKE_DL_LIBS})
+add_executable(attention_probe probe.cpp)
+target_link_libraries(attention_probe PRIVATE attention_engine)
+add_executable(attention_tests
+    "${ROOT}/vendor/anofox-ggml-adapter/test/cpp/test_main.cpp"
+    "${ROOT}/test/cpp/test_tabfm_attention_memory.cpp")
+target_include_directories(attention_tests PRIVATE "${ROOT}/duckdb/third_party/catch")
+target_link_libraries(attention_tests PRIVATE attention_engine)

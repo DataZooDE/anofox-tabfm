@@ -1,0 +1,3848 @@
+[
+  {
+    "graph": "graph_causilo15_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 627,
+      "CONCAT": 25,
+      "CONT": 603,
+      "COS": 2,
+      "CUSTOM": 167,
+      "DIV": 214,
+      "FLASH_ATTN_EXT": 56,
+      "GET_ROWS": 112,
+      "LOG": 50,
+      "MEAN": 114,
+      "MUL": 555,
+      "MUL_MAT": 510,
+      "PAD": 16,
+      "PERMUTE": 523,
+      "REPEAT": 13,
+      "RESHAPE": 2357,
+      "RMS_NORM": 132,
+      "SCALE": 4,
+      "SIN": 2,
+      "SQR": 115,
+      "SQRT": 117,
+      "SUB": 11,
+      "SUM_ROWS": 57,
+      "TRANSPOSE": 56,
+      "UNARY": 337,
+      "VIEW": 305
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          4000,
+          3750
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 480000000
+      },
+      {
+        "shape": [
+          1,
+          8,
+          7750,
+          3750
+        ],
+        "graph_occurrences": 23,
+        "unfused_bytes": 930000000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          256,
+          3750
+        ],
+        "graph_occurrences": 8,
+        "unfused_bytes": 230400000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          7750,
+          256
+        ],
+        "graph_occurrences": 8,
+        "unfused_bytes": 476160000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          4,
+          19
+        ],
+        "graph_occurrences": 9,
+        "unfused_bytes": 18848000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          19,
+          4
+        ],
+        "graph_occurrences": 7,
+        "unfused_bytes": 18848000
+      }
+    ]
+  },
+  {
+    "graph": "graph_causilo15_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 628,
+      "CONCAT": 25,
+      "CONT": 603,
+      "COS": 2,
+      "CUSTOM": 165,
+      "DIV": 215,
+      "FLASH_ATTN_EXT": 56,
+      "GET_ROWS": 112,
+      "LOG": 50,
+      "MEAN": 117,
+      "MUL": 556,
+      "MUL_MAT": 510,
+      "PAD": 16,
+      "PERMUTE": 523,
+      "REPEAT": 13,
+      "RESHAPE": 2362,
+      "RMS_NORM": 132,
+      "SCALE": 4,
+      "SIN": 2,
+      "SQR": 116,
+      "SQRT": 118,
+      "SUB": 13,
+      "SUM_ROWS": 57,
+      "TRANSPOSE": 56,
+      "UNARY": 337,
+      "VIEW": 305
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          4000,
+          3750
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 480000000
+      },
+      {
+        "shape": [
+          1,
+          8,
+          7750,
+          3750
+        ],
+        "graph_occurrences": 23,
+        "unfused_bytes": 930000000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          256,
+          3750
+        ],
+        "graph_occurrences": 8,
+        "unfused_bytes": 230400000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          7750,
+          256
+        ],
+        "graph_occurrences": 8,
+        "unfused_bytes": 476160000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          4,
+          19
+        ],
+        "graph_occurrences": 9,
+        "unfused_bytes": 18848000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          19,
+          4
+        ],
+        "graph_occurrences": 7,
+        "unfused_bytes": 18848000
+      }
+    ]
+  },
+  {
+    "graph": "graph_causilo_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 414,
+      "CONCAT": 11,
+      "CONT": 265,
+      "COS": 1,
+      "CUSTOM": 91,
+      "DIV": 109,
+      "FLASH_ATTN_EXT": 32,
+      "LOG": 28,
+      "MEAN": 27,
+      "MUL": 379,
+      "MUL_MAT": 345,
+      "PAD": 8,
+      "PERMUTE": 207,
+      "REPEAT": 11,
+      "RESHAPE": 972,
+      "RMS_NORM": 90,
+      "SCALE": 2,
+      "SIN": 1,
+      "SQR": 27,
+      "SQRT": 29,
+      "SUB": 11,
+      "SUM_ROWS": 34,
+      "TRANSPOSE": 32,
+      "UNARY": 266,
+      "VIEW": 237
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          4,
+          4000,
+          3750
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 240000000
+      },
+      {
+        "shape": [
+          1,
+          4,
+          7750,
+          3750
+        ],
+        "graph_occurrences": 11,
+        "unfused_bytes": 465000000
+      },
+      {
+        "shape": [
+          5,
+          4,
+          128,
+          3750
+        ],
+        "graph_occurrences": 6,
+        "unfused_bytes": 38400000
+      },
+      {
+        "shape": [
+          5,
+          4,
+          7750,
+          128
+        ],
+        "graph_occurrences": 6,
+        "unfused_bytes": 79360000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          4,
+          9
+        ],
+        "graph_occurrences": 5,
+        "unfused_bytes": 8928000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          5,
+          4
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 4960000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          9,
+          4
+        ],
+        "graph_occurrences": 2,
+        "unfused_bytes": 8928000
+      }
+    ]
+  },
+  {
+    "graph": "graph_causilo_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 415,
+      "CONCAT": 11,
+      "CONT": 265,
+      "COS": 1,
+      "CUSTOM": 89,
+      "DIV": 110,
+      "FLASH_ATTN_EXT": 32,
+      "LOG": 28,
+      "MEAN": 30,
+      "MUL": 380,
+      "MUL_MAT": 345,
+      "PAD": 8,
+      "PERMUTE": 207,
+      "REPEAT": 11,
+      "RESHAPE": 977,
+      "RMS_NORM": 90,
+      "SCALE": 2,
+      "SIN": 1,
+      "SQR": 28,
+      "SQRT": 30,
+      "SUB": 13,
+      "SUM_ROWS": 34,
+      "TRANSPOSE": 32,
+      "UNARY": 266,
+      "VIEW": 237
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          4,
+          4000,
+          3750
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 240000000
+      },
+      {
+        "shape": [
+          1,
+          4,
+          7750,
+          3750
+        ],
+        "graph_occurrences": 11,
+        "unfused_bytes": 465000000
+      },
+      {
+        "shape": [
+          5,
+          4,
+          128,
+          3750
+        ],
+        "graph_occurrences": 6,
+        "unfused_bytes": 38400000
+      },
+      {
+        "shape": [
+          5,
+          4,
+          7750,
+          128
+        ],
+        "graph_occurrences": 6,
+        "unfused_bytes": 79360000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          4,
+          9
+        ],
+        "graph_occurrences": 5,
+        "unfused_bytes": 8928000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          5,
+          4
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 4960000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          9,
+          4
+        ],
+        "graph_occurrences": 2,
+        "unfused_bytes": 8928000
+      }
+    ]
+  },
+  {
+    "graph": "graph_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 401,
+      "CONCAT": 19,
+      "CONT": 224,
+      "COS": 14,
+      "CPY": 36,
+      "CUSTOM": 135,
+      "DIV": 42,
+      "FLASH_ATTN_EXT": 42,
+      "MUL": 684,
+      "MUL_MAT": 301,
+      "PAD": 6,
+      "PERMUTE": 257,
+      "REPEAT": 84,
+      "RESHAPE": 942,
+      "RMS_NORM": 341,
+      "SIN": 14,
+      "SQR": 1,
+      "SUM_ROWS": 1,
+      "TRANSPOSE": 42,
+      "UNARY": 97,
+      "VIEW": 8
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          4000,
+          4000
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 512000000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          256,
+          4000
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          4000,
+          256
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          23,
+          4,
+          256,
+          4000
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 376832000
+      },
+      {
+        "shape": [
+          23,
+          4,
+          4000,
+          256
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 376832000
+      },
+      {
+        "shape": [
+          4000,
+          8,
+          23,
+          23
+        ],
+        "graph_occurrences": 6,
+        "unfused_bytes": 67712000
+      }
+    ]
+  },
+  {
+    "graph": "graph_exaone_tabular_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 122,
+      "CONCAT": 53,
+      "CONT": 658,
+      "CUSTOM": 77,
+      "DIV": 4,
+      "FLASH_ATTN_EXT": 84,
+      "GET_ROWS": 5,
+      "LOG": 84,
+      "MEAN": 3,
+      "MUL": 301,
+      "MUL_MAT": 408,
+      "NORM": 116,
+      "PAD": 36,
+      "PERMUTE": 634,
+      "REPEAT": 27,
+      "RESHAPE": 2232,
+      "SCALE": 8,
+      "SQRT": 1,
+      "SUB": 2,
+      "SUM_ROWS": 89,
+      "TRANSPOSE": 84,
+      "UNARY": 35,
+      "VIEW": 163
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          16,
+          6,
+          3782,
+          3782
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 5492553216
+      },
+      {
+        "shape": [
+          1,
+          16,
+          6,
+          4000,
+          3782
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 5809152000
+      },
+      {
+        "shape": [
+          1,
+          16,
+          6,
+          7750,
+          32
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 95232000
+      },
+      {
+        "shape": [
+          1,
+          7750,
+          6,
+          16,
+          3
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 8928000
+      },
+      {
+        "shape": [
+          1,
+          7750,
+          6,
+          19,
+          19
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 67146000
+      }
+    ]
+  },
+  {
+    "graph": "graph_exaone_tabular_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 124,
+      "CONCAT": 53,
+      "CONT": 658,
+      "CUSTOM": 71,
+      "DIV": 5,
+      "FLASH_ATTN_EXT": 84,
+      "GET_ROWS": 5,
+      "LOG": 84,
+      "MEAN": 6,
+      "MUL": 304,
+      "MUL_MAT": 408,
+      "NORM": 116,
+      "PAD": 36,
+      "PERMUTE": 634,
+      "REPEAT": 26,
+      "RESHAPE": 2229,
+      "SCALE": 7,
+      "SQR": 2,
+      "SQRT": 2,
+      "SUB": 4,
+      "SUM_ROWS": 89,
+      "TRANSPOSE": 84,
+      "UNARY": 35,
+      "VIEW": 162
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          16,
+          6,
+          3782,
+          3782
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 5492553216
+      },
+      {
+        "shape": [
+          1,
+          16,
+          6,
+          4000,
+          3782
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 5809152000
+      },
+      {
+        "shape": [
+          1,
+          16,
+          6,
+          7750,
+          32
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 95232000
+      },
+      {
+        "shape": [
+          1,
+          7750,
+          6,
+          16,
+          3
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 8928000
+      },
+      {
+        "shape": [
+          1,
+          7750,
+          6,
+          19,
+          19
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 67146000
+      }
+    ]
+  },
+  {
+    "graph": "graph_inpriora_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 628,
+      "CONCAT": 66,
+      "CONT": 566,
+      "COS": 3,
+      "CUSTOM": 43,
+      "DIV": 7,
+      "FLASH_ATTN_EXT": 62,
+      "GET_ROWS": 53,
+      "LOG": 52,
+      "MUL": 631,
+      "MUL_MAT": 395,
+      "PAD": 6,
+      "PERMUTE": 352,
+      "REPEAT": 13,
+      "RESHAPE": 1492,
+      "RMS_NORM": 285,
+      "SCALE": 9,
+      "SIN": 3,
+      "SOFT_MAX": 1,
+      "SUB": 3,
+      "SUM_ROWS": 55,
+      "TRANSPOSE": 62,
+      "UNARY": 224,
+      "VIEW": 270
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          3750,
+          3750
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 450000000
+      },
+      {
+        "shape": [
+          1,
+          8,
+          4000,
+          3750
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 480000000
+      },
+      {
+        "shape": [
+          1,
+          15,
+          31
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 1860
+      },
+      {
+        "shape": [
+          7,
+          8,
+          128,
+          3750
+        ],
+        "graph_occurrences": 4,
+        "unfused_bytes": 107520000
+      },
+      {
+        "shape": [
+          7,
+          8,
+          7750,
+          128
+        ],
+        "graph_occurrences": 4,
+        "unfused_bytes": 222208000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          4,
+          11
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 10912000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          11,
+          11
+        ],
+        "graph_occurrences": 5,
+        "unfused_bytes": 30008000
+      }
+    ]
+  },
+  {
+    "graph": "graph_inpriora_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 632,
+      "CONCAT": 68,
+      "CONT": 567,
+      "COS": 3,
+      "CUSTOM": 37,
+      "DIV": 8,
+      "FLASH_ATTN_EXT": 62,
+      "GET_ROWS": 53,
+      "LOG": 52,
+      "MUL": 636,
+      "MUL_MAT": 397,
+      "NORM": 2,
+      "PAD": 6,
+      "PERMUTE": 353,
+      "REPEAT": 13,
+      "RESHAPE": 1499,
+      "RMS_NORM": 286,
+      "SCALE": 9,
+      "SIN": 3,
+      "SOFT_MAX": 2,
+      "SUB": 6,
+      "SUM_ROWS": 55,
+      "TRANSPOSE": 62,
+      "UNARY": 224,
+      "VIEW": 278
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          3750,
+          3750
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 450000000
+      },
+      {
+        "shape": [
+          1,
+          8,
+          4000,
+          3750
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 480000000
+      },
+      {
+        "shape": [
+          1,
+          15,
+          31
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 1860
+      },
+      {
+        "shape": [
+          1,
+          4000,
+          5000
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 80000000
+      },
+      {
+        "shape": [
+          7,
+          8,
+          128,
+          3750
+        ],
+        "graph_occurrences": 4,
+        "unfused_bytes": 107520000
+      },
+      {
+        "shape": [
+          7,
+          8,
+          7750,
+          128
+        ],
+        "graph_occurrences": 4,
+        "unfused_bytes": 222208000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          4,
+          11
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 10912000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          11,
+          11
+        ],
+        "graph_occurrences": 5,
+        "unfused_bytes": 30008000
+      }
+    ]
+  },
+  {
+    "graph": "graph_kumo_large_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 474,
+      "CONCAT": 18,
+      "CONT": 617,
+      "COS": 13,
+      "CPY": 60,
+      "CUSTOM": 109,
+      "DIV": 1,
+      "FILL": 1,
+      "FLASH_ATTN_EXT": 66,
+      "MUL": 495,
+      "MUL_MAT": 370,
+      "PAD": 12,
+      "PERMUTE": 497,
+      "REPEAT": 79,
+      "RESHAPE": 1895,
+      "RMS_NORM": 284,
+      "SCALE": 2,
+      "SIN": 13,
+      "SUB": 12,
+      "SUM_ROWS": 3,
+      "TRANSPOSE": 66,
+      "UNARY": 79,
+      "VIEW": 680
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          16,
+          4000,
+          4000
+        ],
+        "graph_occurrences": 48,
+        "unfused_bytes": 1024000000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          256,
+          4000
+        ],
+        "graph_occurrences": 6,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          4000,
+          256
+        ],
+        "graph_occurrences": 6,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          4000,
+          4,
+          4,
+          19
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 4864000
+      },
+      {
+        "shape": [
+          4000,
+          4,
+          19,
+          19
+        ],
+        "graph_occurrences": 5,
+        "unfused_bytes": 23104000
+      }
+    ]
+  },
+  {
+    "graph": "graph_kumo_large_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 474,
+      "CONCAT": 18,
+      "CONT": 617,
+      "COS": 13,
+      "CPY": 60,
+      "CUSTOM": 106,
+      "DIV": 1,
+      "FILL": 1,
+      "FLASH_ATTN_EXT": 66,
+      "MEAN": 1,
+      "MUL": 495,
+      "MUL_MAT": 372,
+      "PAD": 12,
+      "PERMUTE": 497,
+      "REPEAT": 79,
+      "RESHAPE": 1898,
+      "RMS_NORM": 284,
+      "SCALE": 2,
+      "SIN": 13,
+      "SUB": 12,
+      "SUM_ROWS": 3,
+      "TRANSPOSE": 66,
+      "UNARY": 79,
+      "VIEW": 680
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          16,
+          4000,
+          4000
+        ],
+        "graph_occurrences": 48,
+        "unfused_bytes": 1024000000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          256,
+          4000
+        ],
+        "graph_occurrences": 6,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          4000,
+          256
+        ],
+        "graph_occurrences": 6,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          4000,
+          4,
+          4,
+          19
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 4864000
+      },
+      {
+        "shape": [
+          4000,
+          4,
+          19,
+          19
+        ],
+        "graph_occurrences": 5,
+        "unfused_bytes": 23104000
+      }
+    ]
+  },
+  {
+    "graph": "graph_kumo_medium_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 475,
+      "CONCAT": 18,
+      "CONT": 617,
+      "COS": 13,
+      "CPY": 60,
+      "CUSTOM": 109,
+      "DIV": 1,
+      "FILL": 1,
+      "FLASH_ATTN_EXT": 66,
+      "MUL": 495,
+      "MUL_MAT": 371,
+      "PAD": 12,
+      "PERMUTE": 497,
+      "REPEAT": 79,
+      "RESHAPE": 1890,
+      "RMS_NORM": 284,
+      "SCALE": 2,
+      "SIN": 13,
+      "SUB": 12,
+      "SUM_ROWS": 3,
+      "TRANSPOSE": 66,
+      "UNARY": 79,
+      "VIEW": 680
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          4000,
+          4000
+        ],
+        "graph_occurrences": 48,
+        "unfused_bytes": 512000000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          256,
+          4000
+        ],
+        "graph_occurrences": 6,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          4000,
+          256
+        ],
+        "graph_occurrences": 6,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          4000,
+          4,
+          4,
+          19
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 4864000
+      },
+      {
+        "shape": [
+          4000,
+          4,
+          19,
+          19
+        ],
+        "graph_occurrences": 5,
+        "unfused_bytes": 23104000
+      }
+    ]
+  },
+  {
+    "graph": "graph_kumo_medium_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 475,
+      "CONCAT": 18,
+      "CONT": 617,
+      "COS": 13,
+      "CPY": 60,
+      "CUSTOM": 106,
+      "DIV": 1,
+      "FILL": 1,
+      "FLASH_ATTN_EXT": 66,
+      "MEAN": 1,
+      "MUL": 495,
+      "MUL_MAT": 373,
+      "PAD": 12,
+      "PERMUTE": 497,
+      "REPEAT": 79,
+      "RESHAPE": 1893,
+      "RMS_NORM": 284,
+      "SCALE": 2,
+      "SIN": 13,
+      "SUB": 12,
+      "SUM_ROWS": 3,
+      "TRANSPOSE": 66,
+      "UNARY": 79,
+      "VIEW": 680
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          4000,
+          4000
+        ],
+        "graph_occurrences": 48,
+        "unfused_bytes": 512000000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          256,
+          4000
+        ],
+        "graph_occurrences": 6,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          4000,
+          256
+        ],
+        "graph_occurrences": 6,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          4000,
+          4,
+          4,
+          19
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 4864000
+      },
+      {
+        "shape": [
+          4000,
+          4,
+          19,
+          19
+        ],
+        "graph_occurrences": 5,
+        "unfused_bytes": 23104000
+      }
+    ]
+  },
+  {
+    "graph": "graph_kumo_small_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 194,
+      "CONCAT": 12,
+      "CONT": 251,
+      "COS": 9,
+      "CPY": 20,
+      "CUSTOM": 45,
+      "DIV": 1,
+      "FILL": 1,
+      "FLASH_ATTN_EXT": 24,
+      "MUL": 207,
+      "MUL_MAT": 132,
+      "PAD": 8,
+      "PERMUTE": 193,
+      "REPEAT": 33,
+      "RESHAPE": 847,
+      "RMS_NORM": 122,
+      "SCALE": 2,
+      "SIN": 9,
+      "SUB": 8,
+      "SUM_ROWS": 3,
+      "TRANSPOSE": 24,
+      "UNARY": 33,
+      "VIEW": 282
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          4000,
+          4000
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 512000000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          128,
+          4000
+        ],
+        "graph_occurrences": 4,
+        "unfused_bytes": 122880000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          4000,
+          128
+        ],
+        "graph_occurrences": 4,
+        "unfused_bytes": 122880000
+      },
+      {
+        "shape": [
+          4000,
+          4,
+          4,
+          19
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 4864000
+      },
+      {
+        "shape": [
+          4000,
+          4,
+          19,
+          19
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 23104000
+      }
+    ]
+  },
+  {
+    "graph": "graph_kumo_small_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 194,
+      "CONCAT": 12,
+      "CONT": 251,
+      "COS": 9,
+      "CPY": 20,
+      "CUSTOM": 42,
+      "DIV": 1,
+      "FILL": 1,
+      "FLASH_ATTN_EXT": 24,
+      "MEAN": 1,
+      "MUL": 207,
+      "MUL_MAT": 134,
+      "PAD": 8,
+      "PERMUTE": 193,
+      "REPEAT": 33,
+      "RESHAPE": 850,
+      "RMS_NORM": 122,
+      "SCALE": 2,
+      "SIN": 9,
+      "SUB": 8,
+      "SUM_ROWS": 3,
+      "TRANSPOSE": 24,
+      "UNARY": 33,
+      "VIEW": 282
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          4000,
+          4000
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 512000000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          128,
+          4000
+        ],
+        "graph_occurrences": 4,
+        "unfused_bytes": 122880000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          4000,
+          128
+        ],
+        "graph_occurrences": 4,
+        "unfused_bytes": 122880000
+      },
+      {
+        "shape": [
+          4000,
+          4,
+          4,
+          19
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 4864000
+      },
+      {
+        "shape": [
+          4000,
+          4,
+          19,
+          19
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 23104000
+      }
+    ]
+  },
+  {
+    "graph": "graph_limix2_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 901,
+      "CONCAT": 196,
+      "CONT": 1253,
+      "CUSTOM": 13,
+      "DIV": 98,
+      "FLASH_ATTN_EXT": 96,
+      "GET_ROWS": 97,
+      "LOG": 96,
+      "MEAN": 1,
+      "MUL": 1159,
+      "MUL_MAT": 538,
+      "PAD": 48,
+      "PERMUTE": 915,
+      "REPEAT": 1,
+      "RESHAPE": 3161,
+      "RMS_NORM": 342,
+      "SCALE": 1,
+      "SQR": 1,
+      "SQRT": 2,
+      "SUB": 3,
+      "SUM_ROWS": 99,
+      "TRANSPOSE": 96,
+      "UNARY": 243,
+      "VIEW": 559
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          32,
+          7750,
+          3750
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 3720000000
+      },
+      {
+        "shape": [
+          8,
+          8,
+          7750,
+          3750
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 7440000000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          4,
+          8
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 7936000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          8,
+          12
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 23808000
+      }
+    ]
+  },
+  {
+    "graph": "graph_limix2_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 905,
+      "CONCAT": 198,
+      "CONT": 1254,
+      "CUSTOM": 14,
+      "DIV": 101,
+      "FLASH_ATTN_EXT": 96,
+      "GET_ROWS": 97,
+      "LOG": 96,
+      "MEAN": 2,
+      "MUL": 1163,
+      "MUL_MAT": 540,
+      "PAD": 48,
+      "PERMUTE": 916,
+      "REPEAT": 1,
+      "RESHAPE": 3170,
+      "RMS_NORM": 343,
+      "SCALE": 1,
+      "SOFT_MAX": 1,
+      "SQR": 2,
+      "SQRT": 3,
+      "SUB": 9,
+      "SUM_ROWS": 101,
+      "TRANSPOSE": 96,
+      "UNARY": 243,
+      "VIEW": 567
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          32,
+          7750,
+          3750
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 3720000000
+      },
+      {
+        "shape": [
+          1,
+          4000,
+          5000
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 80000000
+      },
+      {
+        "shape": [
+          8,
+          8,
+          7750,
+          3750
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 7440000000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          4,
+          8
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 7936000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          8,
+          12
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 23808000
+      }
+    ]
+  },
+  {
+    "graph": "graph_limix2m_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 50,
+      "CONCAT": 20,
+      "CONT": 445,
+      "CUSTOM": 90,
+      "DIV": 6,
+      "FLASH_ATTN_EXT": 36,
+      "GET_ROWS": 28,
+      "MUL": 120,
+      "MUL_MAT": 127,
+      "NORM": 39,
+      "PAD": 12,
+      "PERMUTE": 384,
+      "REPEAT": 8,
+      "RESHAPE": 963,
+      "SCALE": 5,
+      "SQR": 2,
+      "SQRT": 2,
+      "SUB": 6,
+      "SUM_ROWS": 9,
+      "TRANSPOSE": 36,
+      "UNARY": 17,
+      "VIEW": 181
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          9,
+          6,
+          3750,
+          3750
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 3037500000
+      },
+      {
+        "shape": [
+          9,
+          6,
+          4000,
+          3750
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 3240000000
+      },
+      {
+        "shape": [
+          7750,
+          6,
+          9,
+          9
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 15066000
+      }
+    ]
+  },
+  {
+    "graph": "graph_limix2m_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 53,
+      "CONCAT": 20,
+      "CONT": 441,
+      "CUSTOM": 88,
+      "DIV": 7,
+      "FLASH_ATTN_EXT": 36,
+      "GET_ROWS": 25,
+      "MEAN": 2,
+      "MUL": 122,
+      "MUL_MAT": 128,
+      "NORM": 40,
+      "PAD": 12,
+      "PERMUTE": 380,
+      "REPEAT": 7,
+      "RESHAPE": 955,
+      "SCALE": 4,
+      "SQR": 3,
+      "SQRT": 3,
+      "SUB": 8,
+      "SUM_ROWS": 8,
+      "TRANSPOSE": 36,
+      "UNARY": 17,
+      "VIEW": 179
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          9,
+          6,
+          3750,
+          3750
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 3037500000
+      },
+      {
+        "shape": [
+          9,
+          6,
+          4000,
+          3750
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 3240000000
+      },
+      {
+        "shape": [
+          7750,
+          6,
+          9,
+          9
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 15066000
+      }
+    ]
+  },
+  {
+    "graph": "graph_mitra2_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 514,
+      "CONCAT": 2,
+      "CONT": 376,
+      "CUSTOM": 33,
+      "DIV": 7,
+      "GET_ROWS": 2,
+      "MUL": 191,
+      "MUL_MAT": 371,
+      "NORM": 94,
+      "PERMUTE": 375,
+      "REPEAT": 3,
+      "RESHAPE": 1339,
+      "SOFT_MAX": 47,
+      "SQRT": 1,
+      "SUB": 9,
+      "SUM_ROWS": 7,
+      "UNARY": 47
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          4000,
+          1000
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 16000000
+      },
+      {
+        "shape": [
+          16,
+          4,
+          4000,
+          4000
+        ],
+        "graph_occurrences": 23,
+        "unfused_bytes": 4096000000
+      },
+      {
+        "shape": [
+          4000,
+          4,
+          16,
+          16
+        ],
+        "graph_occurrences": 23,
+        "unfused_bytes": 16384000
+      }
+    ]
+  },
+  {
+    "graph": "graph_mitra_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 513,
+      "CONCAT": 2,
+      "CONT": 376,
+      "CUSTOM": 23,
+      "DIV": 6,
+      "GET_ROWS": 2,
+      "MUL": 189,
+      "MUL_MAT": 371,
+      "NORM": 94,
+      "PERMUTE": 375,
+      "REPEAT": 3,
+      "RESHAPE": 1331,
+      "SOFT_MAX": 46,
+      "SQRT": 1,
+      "SUB": 6,
+      "SUM_ROWS": 5,
+      "UNARY": 47
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          16,
+          4,
+          4000,
+          4000
+        ],
+        "graph_occurrences": 23,
+        "unfused_bytes": 4096000000
+      },
+      {
+        "shape": [
+          4000,
+          4,
+          16,
+          16
+        ],
+        "graph_occurrences": 23,
+        "unfused_bytes": 16384000
+      }
+    ]
+  },
+  {
+    "graph": "graph_mitra_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 514,
+      "CONCAT": 2,
+      "CONT": 376,
+      "CUSTOM": 19,
+      "DIV": 6,
+      "GET_ROWS": 2,
+      "MUL": 189,
+      "MUL_MAT": 372,
+      "NORM": 94,
+      "PERMUTE": 375,
+      "REPEAT": 3,
+      "RESHAPE": 1332,
+      "SOFT_MAX": 46,
+      "SQRT": 1,
+      "SUB": 6,
+      "SUM_ROWS": 5,
+      "UNARY": 47
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          16,
+          4,
+          4000,
+          4000
+        ],
+        "graph_occurrences": 23,
+        "unfused_bytes": 4096000000
+      },
+      {
+        "shape": [
+          4000,
+          4,
+          16,
+          16
+        ],
+        "graph_occurrences": 23,
+        "unfused_bytes": 16384000
+      }
+    ]
+  },
+  {
+    "graph": "graph_nori15_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 118,
+      "CONCAT": 78,
+      "CONT": 674,
+      "CUSTOM": 184,
+      "DIV": 8,
+      "FLASH_ATTN_EXT": 61,
+      "GET_ROWS": 183,
+      "LOG": 61,
+      "MEAN": 2,
+      "MUL": 495,
+      "MUL_MAT": 294,
+      "NORM": 5,
+      "PAD": 30,
+      "PERMUTE": 579,
+      "REPEAT": 14,
+      "RESHAPE": 2369,
+      "RMS_NORM": 214,
+      "SCALE": 20,
+      "SQR": 3,
+      "SQRT": 3,
+      "SUB": 16,
+      "SUM_ROWS": 74,
+      "TRANSPOSE": 61,
+      "UNARY": 40,
+      "VIEW": 262
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          3750,
+          3750
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 450000000
+      },
+      {
+        "shape": [
+          1,
+          8,
+          4000,
+          3750
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 480000000
+      },
+      {
+        "shape": [
+          1,
+          8,
+          7750,
+          3750
+        ],
+        "graph_occurrences": 20,
+        "unfused_bytes": 930000000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          7750,
+          3750
+        ],
+        "graph_occurrences": 9,
+        "unfused_bytes": 6975000000
+      },
+      {
+        "shape": [
+          7750,
+          4,
+          2,
+          15
+        ],
+        "graph_occurrences": 9,
+        "unfused_bytes": 3720000
+      },
+      {
+        "shape": [
+          7750,
+          4,
+          15,
+          17
+        ],
+        "graph_occurrences": 9,
+        "unfused_bytes": 31620000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          1,
+          15
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 3720000
+      }
+    ]
+  },
+  {
+    "graph": "graph_nori30m_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 444,
+      "CONCAT": 37,
+      "CONT": 1019,
+      "CUSTOM": 156,
+      "DIV": 7,
+      "FLASH_ATTN_EXT": 84,
+      "GET_ROWS": 57,
+      "LOG": 56,
+      "MEAN": 2,
+      "MUL": 509,
+      "MUL_MAT": 541,
+      "NORM": 4,
+      "PAD": 28,
+      "PERMUTE": 878,
+      "REPEAT": 8,
+      "RESHAPE": 2551,
+      "RMS_NORM": 85,
+      "SCALE": 14,
+      "SQR": 3,
+      "SQRT": 3,
+      "SUB": 11,
+      "SUM_ROWS": 67,
+      "TRANSPOSE": 84,
+      "UNARY": 259,
+      "VIEW": 405
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          9,
+          4,
+          3750,
+          3750
+        ],
+        "graph_occurrences": 28,
+        "unfused_bytes": 2025000000
+      },
+      {
+        "shape": [
+          9,
+          4,
+          4000,
+          3750
+        ],
+        "graph_occurrences": 28,
+        "unfused_bytes": 2160000000
+      },
+      {
+        "shape": [
+          7750,
+          4,
+          9,
+          9
+        ],
+        "graph_occurrences": 28,
+        "unfused_bytes": 10044000
+      }
+    ]
+  },
+  {
+    "graph": "graph_orion_bix_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 282,
+      "CONCAT": 6,
+      "CONT": 297,
+      "COS": 6,
+      "CUSTOM": 78,
+      "FLASH_ATTN_EXT": 33,
+      "MUL": 185,
+      "MUL_MAT": 144,
+      "NORM": 88,
+      "PAD": 3,
+      "PERMUTE": 247,
+      "REPEAT": 34,
+      "RESHAPE": 814,
+      "SIN": 6,
+      "TRANSPOSE": 33,
+      "UNARY": 28,
+      "VIEW": 197
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          4,
+          250,
+          3750
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 15000000
+      },
+      {
+        "shape": [
+          1,
+          4,
+          3750,
+          3750
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 225000000
+      },
+      {
+        "shape": [
+          19,
+          4,
+          128,
+          3750
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 145920000
+      },
+      {
+        "shape": [
+          19,
+          4,
+          4000,
+          128
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 155648000
+      },
+      {
+        "shape": [
+          4000,
+          8,
+          19,
+          19
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 46208000
+      }
+    ]
+  },
+  {
+    "graph": "graph_orion_msp_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 380,
+      "CONCAT": 20,
+      "CONT": 368,
+      "COS": 18,
+      "CUSTOM": 91,
+      "DIV": 1,
+      "FLASH_ATTN_EXT": 30,
+      "MEAN": 1,
+      "MUL": 282,
+      "MUL_MAT": 203,
+      "NORM": 112,
+      "PERMUTE": 296,
+      "REPEAT": 72,
+      "RESHAPE": 1422,
+      "SCALE": 1,
+      "SIN": 18,
+      "SOFT_MAX": 10,
+      "SUB": 1,
+      "TRANSPOSE": 30,
+      "UNARY": 46,
+      "VIEW": 255
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          4,
+          250,
+          3750
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 15000000
+      },
+      {
+        "shape": [
+          1,
+          4,
+          3750,
+          3750
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 225000000
+      },
+      {
+        "shape": [
+          23,
+          4,
+          128,
+          3750
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 176640000
+      },
+      {
+        "shape": [
+          23,
+          4,
+          4000,
+          128
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 188416000
+      },
+      {
+        "shape": [
+          4000,
+          8,
+          23,
+          23
+        ],
+        "graph_occurrences": 9,
+        "unfused_bytes": 67712000
+      },
+      {
+        "shape": [
+          4000,
+          15,
+          15
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 3600000
+      }
+    ]
+  },
+  {
+    "graph": "graph_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 408,
+      "CONCAT": 19,
+      "CONT": 223,
+      "COS": 14,
+      "CPY": 36,
+      "CUSTOM": 126,
+      "DIV": 42,
+      "FLASH_ATTN_EXT": 42,
+      "MUL": 693,
+      "MUL_MAT": 304,
+      "PAD": 6,
+      "PERMUTE": 257,
+      "REPEAT": 84,
+      "RESHAPE": 945,
+      "RMS_NORM": 341,
+      "SIN": 14,
+      "SQR": 3,
+      "SUM_ROWS": 1,
+      "TRANSPOSE": 42,
+      "UNARY": 99,
+      "VIEW": 7
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          4000,
+          4000
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 512000000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          256,
+          4000
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          4000,
+          256
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          23,
+          4,
+          256,
+          4000
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 376832000
+      },
+      {
+        "shape": [
+          23,
+          4,
+          4000,
+          256
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 376832000
+      },
+      {
+        "shape": [
+          4000,
+          8,
+          23,
+          23
+        ],
+        "graph_occurrences": 6,
+        "unfused_bytes": 67712000
+      }
+    ]
+  },
+  {
+    "graph": "graph_tabdpt13_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 198,
+      "CONCAT": 65,
+      "CONT": 220,
+      "CUSTOM": 209,
+      "DIV": 46,
+      "FLASH_ATTN_EXT": 32,
+      "LOG": 32,
+      "MUL": 361,
+      "MUL_MAT": 227,
+      "NORM": 65,
+      "PERMUTE": 317,
+      "REPEAT": 5,
+      "RESHAPE": 637,
+      "RMS_NORM": 64,
+      "SCALE": 3,
+      "SQR": 5,
+      "SUB": 15,
+      "SUM_ROWS": 58,
+      "TRANSPOSE": 32,
+      "UNARY": 67,
+      "VIEW": 133
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          4064,
+          3814
+        ],
+        "graph_occurrences": 32,
+        "unfused_bytes": 496003072
+      }
+    ]
+  },
+  {
+    "graph": "graph_tabdpt13_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 264,
+      "CONCAT": 65,
+      "CONT": 221,
+      "CUSTOM": 113,
+      "DIV": 48,
+      "FLASH_ATTN_EXT": 32,
+      "LOG": 32,
+      "MEAN": 3,
+      "MUL": 397,
+      "MUL_MAT": 291,
+      "NORM": 97,
+      "PERMUTE": 317,
+      "REPEAT": 5,
+      "RESHAPE": 836,
+      "RMS_NORM": 64,
+      "SCALE": 3,
+      "SOFT_MAX": 1,
+      "SQR": 5,
+      "SQRT": 1,
+      "SUB": 17,
+      "SUM_ROWS": 59,
+      "TRANSPOSE": 32,
+      "UNARY": 99,
+      "VIEW": 133
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          4064,
+          3814
+        ],
+        "graph_occurrences": 32,
+        "unfused_bytes": 496003072
+      },
+      {
+        "shape": [
+          1,
+          4000,
+          2048
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 32768000
+      }
+    ]
+  },
+  {
+    "graph": "graph_tabdpt_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 262,
+      "CONCAT": 65,
+      "CONT": 220,
+      "CUSTOM": 113,
+      "DIV": 46,
+      "FLASH_ATTN_EXT": 32,
+      "LOG": 32,
+      "MUL": 393,
+      "MUL_MAT": 291,
+      "NORM": 97,
+      "PERMUTE": 317,
+      "REPEAT": 5,
+      "RESHAPE": 829,
+      "RMS_NORM": 64,
+      "SCALE": 3,
+      "SQR": 5,
+      "SUB": 15,
+      "SUM_ROWS": 58,
+      "TRANSPOSE": 32,
+      "UNARY": 99,
+      "VIEW": 133
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          4064,
+          3814
+        ],
+        "graph_occurrences": 32,
+        "unfused_bytes": 496003072
+      }
+    ]
+  },
+  {
+    "graph": "graph_tabdpt_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 264,
+      "CONCAT": 65,
+      "CONT": 221,
+      "CUSTOM": 113,
+      "DIV": 48,
+      "FLASH_ATTN_EXT": 32,
+      "LOG": 32,
+      "MEAN": 3,
+      "MUL": 397,
+      "MUL_MAT": 291,
+      "NORM": 97,
+      "PERMUTE": 317,
+      "REPEAT": 5,
+      "RESHAPE": 836,
+      "RMS_NORM": 64,
+      "SCALE": 3,
+      "SOFT_MAX": 1,
+      "SQR": 5,
+      "SQRT": 1,
+      "SUB": 17,
+      "SUM_ROWS": 59,
+      "TRANSPOSE": 32,
+      "UNARY": 99,
+      "VIEW": 133
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          4064,
+          3814
+        ],
+        "graph_occurrences": 32,
+        "unfused_bytes": 496003072
+      },
+      {
+        "shape": [
+          1,
+          4000,
+          2048
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 32768000
+      }
+    ]
+  },
+  {
+    "graph": "graph_tabfm_v1_1_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 401,
+      "CONCAT": 19,
+      "CONT": 224,
+      "COS": 14,
+      "CPY": 36,
+      "CUSTOM": 135,
+      "DIV": 42,
+      "FLASH_ATTN_EXT": 42,
+      "MUL": 684,
+      "MUL_MAT": 301,
+      "PAD": 6,
+      "PERMUTE": 257,
+      "REPEAT": 84,
+      "RESHAPE": 942,
+      "RMS_NORM": 341,
+      "SIN": 14,
+      "SQR": 1,
+      "SUM_ROWS": 1,
+      "TRANSPOSE": 42,
+      "UNARY": 97,
+      "VIEW": 8
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          4000,
+          4000
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 512000000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          256,
+          4000
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          4000,
+          256
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          23,
+          4,
+          256,
+          4000
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 376832000
+      },
+      {
+        "shape": [
+          23,
+          4,
+          4000,
+          256
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 376832000
+      },
+      {
+        "shape": [
+          4000,
+          8,
+          23,
+          23
+        ],
+        "graph_occurrences": 6,
+        "unfused_bytes": 67712000
+      }
+    ]
+  },
+  {
+    "graph": "graph_tabfm_v1_1_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 408,
+      "CONCAT": 19,
+      "CONT": 223,
+      "COS": 14,
+      "CPY": 36,
+      "CUSTOM": 126,
+      "DIV": 42,
+      "FLASH_ATTN_EXT": 42,
+      "MUL": 693,
+      "MUL_MAT": 304,
+      "PAD": 6,
+      "PERMUTE": 257,
+      "REPEAT": 84,
+      "RESHAPE": 945,
+      "RMS_NORM": 341,
+      "SIN": 14,
+      "SQR": 3,
+      "SUM_ROWS": 1,
+      "TRANSPOSE": 42,
+      "UNARY": 99,
+      "VIEW": 7
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          4000,
+          4000
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 512000000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          256,
+          4000
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          15,
+          4,
+          4000,
+          256
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          23,
+          4,
+          256,
+          4000
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 376832000
+      },
+      {
+        "shape": [
+          23,
+          4,
+          4000,
+          256
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 376832000
+      },
+      {
+        "shape": [
+          4000,
+          8,
+          23,
+          23
+        ],
+        "graph_occurrences": 6,
+        "unfused_bytes": 67712000
+      }
+    ]
+  },
+  {
+    "graph": "graph_tabicl_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 290,
+      "CONCAT": 20,
+      "CONT": 252,
+      "COS": 12,
+      "CUSTOM": 64,
+      "FLASH_ATTN_EXT": 21,
+      "GET_ROWS": 38,
+      "LOG": 15,
+      "MUL": 156,
+      "MUL_MAT": 171,
+      "NORM": 54,
+      "PAD": 3,
+      "PERMUTE": 214,
+      "REPEAT": 15,
+      "RESHAPE": 815,
+      "SIN": 12,
+      "SUM_ROWS": 15,
+      "TRANSPOSE": 21,
+      "UNARY": 73,
+      "VIEW": 118
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          4000,
+          3750
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 480000000
+      },
+      {
+        "shape": [
+          19,
+          8,
+          128,
+          3750
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 291840000
+      },
+      {
+        "shape": [
+          19,
+          8,
+          4000,
+          128
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 311296000
+      },
+      {
+        "shape": [
+          4000,
+          8,
+          4,
+          19
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 9728000
+      },
+      {
+        "shape": [
+          4000,
+          8,
+          19,
+          19
+        ],
+        "graph_occurrences": 2,
+        "unfused_bytes": 46208000
+      }
+    ]
+  },
+  {
+    "graph": "graph_tabicl_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 237,
+      "CONCAT": 20,
+      "CONT": 252,
+      "COS": 12,
+      "CUSTOM": 60,
+      "DIV": 1,
+      "FLASH_ATTN_EXT": 21,
+      "GET_ROWS": 38,
+      "LOG": 15,
+      "MEAN": 3,
+      "MUL": 157,
+      "MUL_MAT": 171,
+      "NORM": 54,
+      "PAD": 3,
+      "PERMUTE": 214,
+      "REPEAT": 15,
+      "RESHAPE": 820,
+      "SIN": 12,
+      "SQR": 1,
+      "SQRT": 1,
+      "SUB": 2,
+      "SUM_ROWS": 15,
+      "TRANSPOSE": 21,
+      "UNARY": 73,
+      "VIEW": 118
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          4000,
+          3750
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 480000000
+      },
+      {
+        "shape": [
+          19,
+          8,
+          128,
+          3750
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 291840000
+      },
+      {
+        "shape": [
+          19,
+          8,
+          4000,
+          128
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 311296000
+      },
+      {
+        "shape": [
+          4000,
+          8,
+          4,
+          19
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 9728000
+      },
+      {
+        "shape": [
+          4000,
+          8,
+          19,
+          19
+        ],
+        "graph_occurrences": 2,
+        "unfused_bytes": 46208000
+      }
+    ]
+  },
+  {
+    "graph": "graph_tabpfn25_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 85,
+      "CONCAT": 29,
+      "CONT": 494,
+      "CUSTOM": 68,
+      "DIV": 6,
+      "FLASH_ATTN_EXT": 72,
+      "GET_ROWS": 4,
+      "MUL": 232,
+      "MUL_MAT": 245,
+      "NORM": 72,
+      "PAD": 24,
+      "PERMUTE": 500,
+      "REPEAT": 55,
+      "RESHAPE": 1368,
+      "SCALE": 8,
+      "SQR": 1,
+      "SQRT": 2,
+      "SUB": 8,
+      "SUM_ROWS": 12,
+      "TRANSPOSE": 72,
+      "UNARY": 26,
+      "VIEW": 488
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          6,
+          3,
+          3814,
+          3814
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 1047354912
+      },
+      {
+        "shape": [
+          6,
+          3,
+          4000,
+          3814
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 1098432000
+      },
+      {
+        "shape": [
+          7814,
+          3,
+          6,
+          6
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 3375648
+      }
+    ]
+  },
+  {
+    "graph": "graph_tabpfn25_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 71,
+      "CONCAT": 25,
+      "CONT": 383,
+      "CUSTOM": 68,
+      "DIV": 10,
+      "FLASH_ATTN_EXT": 54,
+      "GET_ROWS": 8,
+      "MEAN": 2,
+      "MUL": 181,
+      "MUL_MAT": 187,
+      "NORM": 54,
+      "PAD": 18,
+      "PERMUTE": 389,
+      "REPEAT": 43,
+      "RESHAPE": 1049,
+      "SCALE": 8,
+      "SOFT_MAX": 1,
+      "SQR": 2,
+      "SQRT": 3,
+      "SUB": 11,
+      "SUM_ROWS": 12,
+      "TRANSPOSE": 54,
+      "UNARY": 21,
+      "VIEW": 372
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          6,
+          3,
+          3814,
+          3814
+        ],
+        "graph_occurrences": 18,
+        "unfused_bytes": 1047354912
+      },
+      {
+        "shape": [
+          6,
+          3,
+          4000,
+          3814
+        ],
+        "graph_occurrences": 18,
+        "unfused_bytes": 1098432000
+      },
+      {
+        "shape": [
+          4000,
+          1,
+          5000
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 80000000
+      },
+      {
+        "shape": [
+          7814,
+          3,
+          6,
+          6
+        ],
+        "graph_occurrences": 18,
+        "unfused_bytes": 3375648
+      }
+    ]
+  },
+  {
+    "graph": "graph_tabpfn26_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 87,
+      "CONCAT": 29,
+      "CONT": 494,
+      "CUSTOM": 68,
+      "DIV": 6,
+      "FLASH_ATTN_EXT": 72,
+      "GET_ROWS": 5,
+      "MUL": 232,
+      "MUL_MAT": 247,
+      "PAD": 24,
+      "PERMUTE": 501,
+      "REPEAT": 55,
+      "RESHAPE": 1301,
+      "RMS_NORM": 72,
+      "SCALE": 8,
+      "SQR": 1,
+      "SQRT": 2,
+      "SUB": 8,
+      "SUM_ROWS": 12,
+      "TRANSPOSE": 72,
+      "UNARY": 27,
+      "VIEW": 488
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          6,
+          3,
+          250,
+          3814
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 68652000
+      },
+      {
+        "shape": [
+          6,
+          3,
+          3814,
+          3814
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 1047354912
+      },
+      {
+        "shape": [
+          4064,
+          3,
+          6,
+          6
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 1755648
+      }
+    ]
+  },
+  {
+    "graph": "graph_tabpfn26_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 89,
+      "CONCAT": 31,
+      "CONT": 503,
+      "CUSTOM": 68,
+      "DIV": 10,
+      "FLASH_ATTN_EXT": 72,
+      "GET_ROWS": 8,
+      "MEAN": 2,
+      "MUL": 235,
+      "MUL_MAT": 247,
+      "PAD": 24,
+      "PERMUTE": 509,
+      "REPEAT": 55,
+      "RESHAPE": 1307,
+      "RMS_NORM": 72,
+      "SCALE": 8,
+      "SOFT_MAX": 1,
+      "SQR": 2,
+      "SQRT": 3,
+      "SUB": 11,
+      "SUM_ROWS": 12,
+      "TRANSPOSE": 72,
+      "UNARY": 27,
+      "VIEW": 492
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          6,
+          3,
+          3814,
+          3814
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 1047354912
+      },
+      {
+        "shape": [
+          6,
+          3,
+          4000,
+          3814
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 1098432000
+      },
+      {
+        "shape": [
+          4000,
+          1,
+          5000
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 80000000
+      },
+      {
+        "shape": [
+          7814,
+          3,
+          6,
+          6
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 3375648
+      }
+    ]
+  },
+  {
+    "graph": "graph_tabpfn35_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 442,
+      "CONCAT": 32,
+      "CONT": 357,
+      "COS": 8,
+      "CPY": 55,
+      "CUSTOM": 704,
+      "DIV": 9,
+      "FLASH_ATTN_EXT": 58,
+      "GET_ROWS": 2,
+      "LOG": 1,
+      "MEAN": 1,
+      "MUL": 554,
+      "MUL_MAT": 360,
+      "NORM": 3,
+      "PAD": 3,
+      "PERMUTE": 403,
+      "REPEAT": 123,
+      "RESHAPE": 1018,
+      "RMS_NORM": 142,
+      "SCALE": 10,
+      "SIN": 8,
+      "SQR": 1,
+      "SQRT": 1,
+      "SUB": 101,
+      "SUM_ROWS": 10,
+      "TRANSPOSE": 58,
+      "UNARY": 197,
+      "VIEW": 130
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          16,
+          4000,
+          4000
+        ],
+        "graph_occurrences": 48,
+        "unfused_bytes": 1024000000
+      },
+      {
+        "shape": [
+          3,
+          6,
+          4000,
+          4000
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 1152000000
+      },
+      {
+        "shape": [
+          15,
+          8,
+          128,
+          4000
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          15,
+          8,
+          4000,
+          128
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          4000,
+          8,
+          8,
+          23
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 23552000
+      },
+      {
+        "shape": [
+          4000,
+          8,
+          23,
+          23
+        ],
+        "graph_occurrences": 2,
+        "unfused_bytes": 67712000
+      }
+    ]
+  },
+  {
+    "graph": "graph_tabpfn35_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 441,
+      "CONCAT": 35,
+      "CONT": 358,
+      "COS": 8,
+      "CPY": 54,
+      "CUSTOM": 693,
+      "DIV": 13,
+      "FLASH_ATTN_EXT": 57,
+      "GET_ROWS": 6,
+      "MEAN": 2,
+      "MUL": 552,
+      "MUL_MAT": 357,
+      "NORM": 3,
+      "PAD": 3,
+      "PERMUTE": 403,
+      "REPEAT": 121,
+      "RESHAPE": 994,
+      "RMS_NORM": 142,
+      "SCALE": 10,
+      "SIN": 8,
+      "SOFT_MAX": 1,
+      "SQR": 2,
+      "SQRT": 2,
+      "SUB": 104,
+      "SUM_ROWS": 10,
+      "TRANSPOSE": 57,
+      "UNARY": 194,
+      "VIEW": 135
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          16,
+          7750,
+          7750
+        ],
+        "graph_occurrences": 48,
+        "unfused_bytes": 3844000000
+      },
+      {
+        "shape": [
+          15,
+          8,
+          128,
+          7750
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 476160000
+      },
+      {
+        "shape": [
+          15,
+          8,
+          7750,
+          128
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 476160000
+      },
+      {
+        "shape": [
+          4000,
+          1,
+          5000
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 80000000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          8,
+          23
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 45632000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          23,
+          23
+        ],
+        "graph_occurrences": 2,
+        "unfused_bytes": 131192000
+      }
+    ]
+  },
+  {
+    "graph": "graph_tabpfn35fast_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 250,
+      "CONCAT": 32,
+      "CONT": 197,
+      "COS": 8,
+      "CPY": 23,
+      "CUSTOM": 688,
+      "DIV": 9,
+      "FLASH_ATTN_EXT": 26,
+      "GET_ROWS": 2,
+      "LOG": 1,
+      "MEAN": 1,
+      "MUL": 330,
+      "MUL_MAT": 168,
+      "NORM": 3,
+      "PAD": 3,
+      "PERMUTE": 211,
+      "REPEAT": 59,
+      "RESHAPE": 538,
+      "RMS_NORM": 78,
+      "SCALE": 10,
+      "SIN": 8,
+      "SQR": 1,
+      "SQRT": 1,
+      "SUB": 101,
+      "SUM_ROWS": 10,
+      "TRANSPOSE": 26,
+      "UNARY": 85,
+      "VIEW": 66
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          16,
+          4000,
+          4000
+        ],
+        "graph_occurrences": 16,
+        "unfused_bytes": 1024000000
+      },
+      {
+        "shape": [
+          3,
+          6,
+          4000,
+          4000
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 1152000000
+      },
+      {
+        "shape": [
+          15,
+          8,
+          128,
+          4000
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          15,
+          8,
+          4000,
+          128
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          4000,
+          8,
+          8,
+          23
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 23552000
+      },
+      {
+        "shape": [
+          4000,
+          8,
+          23,
+          23
+        ],
+        "graph_occurrences": 2,
+        "unfused_bytes": 67712000
+      }
+    ]
+  },
+  {
+    "graph": "graph_tabpfn35fast_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 249,
+      "CONCAT": 35,
+      "CONT": 198,
+      "COS": 8,
+      "CPY": 22,
+      "CUSTOM": 677,
+      "DIV": 13,
+      "FLASH_ATTN_EXT": 25,
+      "GET_ROWS": 6,
+      "MEAN": 2,
+      "MUL": 328,
+      "MUL_MAT": 165,
+      "NORM": 3,
+      "PAD": 3,
+      "PERMUTE": 211,
+      "REPEAT": 57,
+      "RESHAPE": 514,
+      "RMS_NORM": 78,
+      "SCALE": 10,
+      "SIN": 8,
+      "SOFT_MAX": 1,
+      "SQR": 2,
+      "SQRT": 2,
+      "SUB": 104,
+      "SUM_ROWS": 10,
+      "TRANSPOSE": 25,
+      "UNARY": 82,
+      "VIEW": 71
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          16,
+          7750,
+          7750
+        ],
+        "graph_occurrences": 16,
+        "unfused_bytes": 3844000000
+      },
+      {
+        "shape": [
+          15,
+          8,
+          128,
+          7750
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 476160000
+      },
+      {
+        "shape": [
+          15,
+          8,
+          7750,
+          128
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 476160000
+      },
+      {
+        "shape": [
+          4000,
+          1,
+          5000
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 80000000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          8,
+          23
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 45632000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          23,
+          23
+        ],
+        "graph_occurrences": 2,
+        "unfused_bytes": 131192000
+      }
+    ]
+  },
+  {
+    "graph": "graph_tabpfn3_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 349,
+      "CONCAT": 55,
+      "CONT": 358,
+      "COS": 6,
+      "CUSTOM": 105,
+      "DIV": 7,
+      "FLASH_ATTN_EXT": 59,
+      "GET_ROWS": 1,
+      "LOG": 2,
+      "MEAN": 2,
+      "MUL": 335,
+      "MUL_MAT": 415,
+      "PAD": 3,
+      "PERMUTE": 405,
+      "REPEAT": 68,
+      "RESHAPE": 1253,
+      "RMS_NORM": 75,
+      "SCALE": 12,
+      "SIN": 6,
+      "SQR": 1,
+      "SQRT": 1,
+      "SUB": 3,
+      "SUM_ROWS": 11,
+      "TRANSPOSE": 59,
+      "UNARY": 200,
+      "VIEW": 346
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          250,
+          3750
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 30000000
+      },
+      {
+        "shape": [
+          1,
+          8,
+          3750,
+          3750
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 450000000
+      },
+      {
+        "shape": [
+          3,
+          6,
+          250,
+          3750
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 67500000
+      },
+      {
+        "shape": [
+          3,
+          6,
+          3750,
+          3750
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 1012500000
+      },
+      {
+        "shape": [
+          15,
+          8,
+          128,
+          3750
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 230400000
+      },
+      {
+        "shape": [
+          15,
+          8,
+          4000,
+          128
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 245760000
+      },
+      {
+        "shape": [
+          4000,
+          8,
+          4,
+          19
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 9728000
+      },
+      {
+        "shape": [
+          4000,
+          8,
+          19,
+          19
+        ],
+        "graph_occurrences": 2,
+        "unfused_bytes": 46208000
+      }
+    ]
+  },
+  {
+    "graph": "graph_tabpfn3_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 341,
+      "CONCAT": 57,
+      "CONT": 351,
+      "COS": 6,
+      "CUSTOM": 82,
+      "DIV": 11,
+      "FLASH_ATTN_EXT": 57,
+      "GET_ROWS": 5,
+      "MEAN": 2,
+      "MUL": 328,
+      "MUL_MAT": 408,
+      "PAD": 3,
+      "PERMUTE": 393,
+      "REPEAT": 62,
+      "RESHAPE": 1200,
+      "RMS_NORM": 75,
+      "SCALE": 12,
+      "SIN": 6,
+      "SOFT_MAX": 1,
+      "SQR": 2,
+      "SQRT": 2,
+      "SUB": 6,
+      "SUM_ROWS": 11,
+      "TRANSPOSE": 57,
+      "UNARY": 194,
+      "VIEW": 389
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          1,
+          8,
+          3750,
+          3750
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 450000000
+      },
+      {
+        "shape": [
+          1,
+          8,
+          4000,
+          3750
+        ],
+        "graph_occurrences": 24,
+        "unfused_bytes": 480000000
+      },
+      {
+        "shape": [
+          15,
+          8,
+          128,
+          3750
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 230400000
+      },
+      {
+        "shape": [
+          15,
+          8,
+          7750,
+          128
+        ],
+        "graph_occurrences": 3,
+        "unfused_bytes": 476160000
+      },
+      {
+        "shape": [
+          4000,
+          1,
+          5000
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 80000000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          4,
+          19
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 18848000
+      },
+      {
+        "shape": [
+          7750,
+          8,
+          19,
+          19
+        ],
+        "graph_occurrences": 2,
+        "unfused_bytes": 89528000
+      }
+    ]
+  },
+  {
+    "graph": "graph_tabpfn_classification.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 49,
+      "CONCAT": 16,
+      "CONT": 254,
+      "CUSTOM": 66,
+      "DIV": 6,
+      "FLASH_ATTN_EXT": 36,
+      "GET_ROWS": 4,
+      "MUL": 124,
+      "MUL_MAT": 125,
+      "NORM": 36,
+      "PAD": 12,
+      "PERMUTE": 260,
+      "REPEAT": 30,
+      "RESHAPE": 704,
+      "SCALE": 8,
+      "SQR": 1,
+      "SQRT": 2,
+      "SUB": 8,
+      "SUM_ROWS": 13,
+      "TRANSPOSE": 36,
+      "UNARY": 13,
+      "VIEW": 248
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          9,
+          6,
+          3750,
+          3750
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 3037500000
+      },
+      {
+        "shape": [
+          9,
+          6,
+          4000,
+          3750
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 3240000000
+      },
+      {
+        "shape": [
+          7750,
+          6,
+          9,
+          9
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 15066000
+      }
+    ]
+  },
+  {
+    "graph": "graph_tabpfn_regression.onnx",
+    "rows": 4000,
+    "context_rows": 3750,
+    "features": 15,
+    "returncode": 0,
+    "ops": {
+      "ADD": 53,
+      "CONCAT": 18,
+      "CONT": 263,
+      "CUSTOM": 67,
+      "DIV": 10,
+      "FLASH_ATTN_EXT": 36,
+      "GET_ROWS": 8,
+      "MEAN": 2,
+      "MUL": 127,
+      "MUL_MAT": 126,
+      "NORM": 36,
+      "PAD": 12,
+      "PERMUTE": 269,
+      "REPEAT": 30,
+      "RESHAPE": 713,
+      "SCALE": 8,
+      "SOFT_MAX": 1,
+      "SQR": 2,
+      "SQRT": 3,
+      "SUB": 11,
+      "SUM_ROWS": 13,
+      "TRANSPOSE": 36,
+      "UNARY": 14,
+      "VIEW": 252
+    },
+    "score_shapes": [
+      {
+        "shape": [
+          9,
+          6,
+          3750,
+          3750
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 3037500000
+      },
+      {
+        "shape": [
+          9,
+          6,
+          4000,
+          3750
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 3240000000
+      },
+      {
+        "shape": [
+          4000,
+          1,
+          5000
+        ],
+        "graph_occurrences": 1,
+        "unfused_bytes": 80000000
+      },
+      {
+        "shape": [
+          7750,
+          6,
+          9,
+          9
+        ],
+        "graph_occurrences": 12,
+        "unfused_bytes": 15066000
+      }
+    ]
+  }
+]

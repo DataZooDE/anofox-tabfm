@@ -1,0 +1,64 @@
+Filters: [attention_memory]
+
+[0/1] (0%): mitra row attention scratch is linear through 4000 rowsmitra_attention T=1000 activation_bytes=260096000 flash_ops=0
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+attention_tests is a Catch v2.13.7 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+mitra row attention scratch is linear through 4000 rows
+-------------------------------------------------------------------------------
+/home/jr/Projects/datazoo/anofox-tabfm-chunked/test/cpp/test_tabfm_attention_memory.cpp:69
+...............................................................................
+
+/home/jr/Projects/datazoo/anofox-tabfm-chunked/test/cpp/test_tabfm_attention_memory.cpp:94: FAILED:
+  REQUIRE( bytes <= (256ULL * 1024 * 1024) * T / 4000 )
+with expansion:
+  260096000 (0xf80c000)
+  <=
+  67108864 (0x4000000)
+with message:
+  The measured arena excludes caller-owned Q/K/V; includes all attention
+  intermediates and output. Bytes=260096000
+
+mitra_attention T=2000 activation_bytes=1032192000 flash_ops=0
+-------------------------------------------------------------------------------
+mitra row attention scratch is linear through 4000 rows
+-------------------------------------------------------------------------------
+/home/jr/Projects/datazoo/anofox-tabfm-chunked/test/cpp/test_tabfm_attention_memory.cpp:69
+...............................................................................
+
+/home/jr/Projects/datazoo/anofox-tabfm-chunked/test/cpp/test_tabfm_attention_memory.cpp:94: FAILED:
+  REQUIRE( bytes <= (256ULL * 1024 * 1024) * T / 4000 )
+with expansion:
+  1032192000 (0x3d860000)
+  <=
+  134217728 (0x8000000)
+with message:
+  The measured arena excludes caller-owned Q/K/V; includes all attention
+  intermediates and output. Bytes=1032192000
+
+mitra_attention T=4000 activation_bytes=4112384000 flash_ops=0
+-------------------------------------------------------------------------------
+mitra row attention scratch is linear through 4000 rows
+-------------------------------------------------------------------------------
+/home/jr/Projects/datazoo/anofox-tabfm-chunked/test/cpp/test_tabfm_attention_memory.cpp:69
+...............................................................................
+
+/home/jr/Projects/datazoo/anofox-tabfm-chunked/test/cpp/test_tabfm_attention_memory.cpp:94: FAILED:
+  REQUIRE( bytes <= (256ULL * 1024 * 1024) * T / 4000 )
+with expansion:
+  4112384000 (0xf51e0000)
+  <=
+  268435456 (0x10000000)
+with message:
+  The measured arena excludes caller-owned Q/K/V; includes all attention
+  intermediates and output. Bytes=4112384000
+
+
+[1/1] (100%): mitra row attention scratch is linear through 4000 rows
+===============================================================================
+test cases:  1 |  0 passed | 1 failed
+assertions: 15 | 12 passed | 3 failed
+
