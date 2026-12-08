@@ -156,6 +156,9 @@ void RegisterTabfmSettings(ExtensionLoader &loader) {
 	config.AddExtensionOption("anofox_tabfm_cache_dir",
 	                          "Weight cache root directory (default ~/.cache/anofox-tabfm)", LogicalType::VARCHAR,
 	                          Value("~/.cache/anofox-tabfm"));
+	config.AddExtensionOption("anofox_tabfm_model_base_url",
+	                          "Override the pinned model mirror resolve base (https:// or file:// staging directory); '' uses the bundled pin",
+	                          LogicalType::VARCHAR, Value(""));
 
 	const auto default_threads = MaxValue<int64_t>(1, static_cast<int64_t>(UsableCoreCount()) / 2);
 	config.AddExtensionOption("anofox_tabfm_threads", "Thread count for CPU inference (the ggml engine's worker threads)",

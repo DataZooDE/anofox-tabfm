@@ -10,12 +10,19 @@
 
 #include "duckdb/common/string.hpp"
 #include "duckdb/common/vector.hpp"
+#include "tabfm_manifest.hpp"
 
 namespace duckdb {
 
 class ClientContext;
+class FileSystem;
 
 namespace anofox {
+
+//! Restore a mirrored compute artifact from a pre-existing, pinned checkpoint.
+//! Returns false if no legacy checkpoint exists. Never uses the network.
+bool RestoreMirrorCache(FileSystem &fs, const ManifestFile &file, const string &target,
+                        const string &legacy, const string &header_sha, const string &tensor_map);
 
 //! Map an HTTP auth failure raised while fetching `url` into an actionable
 //! remediation (SQL-API §5: every error names the SET/CALL that fixes it).

@@ -4,6 +4,10 @@
 #include "tabfm_predict.hpp" // ResolveEpPath — shared by download and dispatch
 #include "tabfm_ckpt.hpp"
 #include "tabfm_model_spec.hpp"
+#include "tabfm_registry.hpp"
+#include "tabfm_state.hpp"
+#include "duckdb_compat.hpp"
+#include "yyjson.hpp"
 
 #include "duckdb.hpp"
 #include "duckdb/common/file_system.hpp"
@@ -13,6 +17,9 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <map>
+#include <regex>
+#include <set>
 #include <thread>
 #include <vector>
 #ifdef _WIN32
@@ -114,6 +121,9 @@ TEST_CASE("tabfm_weights: ep_path resolution never yields an empty directory",
 // the converter, so every GPU path compared the stale header and refused the model, advising a graph
 // registration that could not help. RefreshConvertedWeights runs first on those paths now.
 //===----------------------------------------------------------------------===//
+
+//! What Connection::Query returns: MaterializedQueryResult before DuckDB 2.0, a different type after.
+using QueryResultPtr = decltype(std::declval<duckdb::Connection &>().Query(duckdb::string()));
 
 namespace {
 namespace stdfs = std::filesystem;
@@ -422,4 +432,449 @@ TEST_CASE("tabfm_weights: an installed plugin that does not match its saved chec
 	REQUIRE_THROWS_WITH(release.Install(con), Catch::Matchers::Contains("does not match its published checksum"));
 	REQUIRE(!std::filesystem::exists(release.installed));
 	REQUIRE(release.Install(con).status == "downloaded");
+}
+
+// Stage 1 mirror contract. No public network or real weight files are needed.
+// The v2 fixture file declares url/sha256 plus fallback {url, sha256, bytes}.
+// A checkpoint fallback additionally declares format="ckpt": its own source
+// digest is verified before conversion, then the PRIMARY digest is verified.
+namespace {
+const string MIRROR_ROOT = "https://huggingface.co/datazoo/anofox-tabfm-models/resolve/";
+const string MIRROR_TEST_REV(40, '1');
+const string UPSTREAM_TEST_REV(40, '2');
+const string MIRROR_REL = "mirror-fixture/classification/model.safetensors";
+const string MIRROR_URL = MIRROR_ROOT + MIRROR_TEST_REV + "/" + MIRROR_REL;
+const string UPSTREAM_URL = "https://huggingface.co/acme/original/resolve/" + UPSTREAM_TEST_REV + "/model.safetensors";
+const string UPSTREAM_CKPT_URL = "https://huggingface.co/acme/original/resolve/" + UPSTREAM_TEST_REV + "/model.ckpt";
+const std::set<string> MIRROR_MODELS = {"mitra", "mitra-v2", "tabdpt", "tabdpt-v1-3", "orion-bix", "orion-msp",
+                                      "tabicl-v2", "nori-30m", "nori-1-5", "kumo-tabular-small",
+                                      "kumo-tabular-medium", "kumo-tabular-large"};
+
+string MirrorDigest(const string &bytes) {
+	return Sha256Hex(const_data_ptr_cast(bytes.data()), bytes.size());
+}
+
+string SqlLiteral(const string &s) {
+	return "'" + StringUtil::Replace(s, "'", "''") + "'";
+}
+
+// The actual downloader opens this through DuckDB's filesystem. Only the
+// transport is substituted; SQL binding, caching, hashing, atomic publication
+// and conversion remain production code. Unconfigured URLs fail closed.
+class MirrorTransport : public FileSystem {
+public:
+	std::map<string, string> files;
+	std::map<string, string> errors;
+	std::vector<string> requests;
+	unique_ptr<FileSystem> local = FileSystem::CreateLocal();
+	string GetName() const override { return "tabfm-mirror-test"; }
+	bool CanHandleFile(const string &path) override { return StringUtil::StartsWith(path, "https://"); }
+	unique_ptr<FileHandle> OpenFile(const string &path, FileOpenFlags flags, optional_ptr<FileOpener> opener) override {
+		requests.push_back(path);
+		auto error = errors.find(path);
+		if (error != errors.end()) {
+			throw IOException(error->second);
+		}
+		auto file = files.find(path);
+		if (file == files.end()) {
+			throw IOException("mirror test: no route for %s", path);
+		}
+		return local->OpenFile(file->second, flags, opener);
+	}
+};
+
+struct MirrorHarness {
+	stdfs::path root;
+	DuckDB db {nullptr};
+	Connection con {db};
+	MirrorTransport *transport;
+
+	MirrorHarness() {
+		static std::atomic<uint64_t> serial {0};
+		root = stdfs::temp_directory_path() /
+		       ("tabfm_mirror_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) +
+		        "_" + std::to_string(serial++));
+		stdfs::create_directories(root);
+		Ok("LOAD anofox_tabfm");
+		Ok("SET autoload_known_extensions = false");
+		Ok("SET autoinstall_known_extensions = false");
+		Ok("SET anofox_tabfm_device = 'cpu'");
+		Ok("SET anofox_tabfm_cache_dir = " + SqlLiteral((root / "cache").string()));
+		auto fs = make_uniq<MirrorTransport>();
+		transport = fs.get();
+		FileSystem::GetFileSystem(*con.context).RegisterSubSystem(std::move(fs));
+	}
+	~MirrorHarness() {
+		std::error_code ec;
+		stdfs::remove_all(root, ec);
+	}
+	QueryResultPtr Ok(const string &sql) {
+		auto result = con.Query(sql);
+		INFO(sql);
+		INFO((result->HasError() ? result->GetError() : "query succeeded"));
+		REQUIRE(!result->HasError());
+		return result;
+	}
+	stdfs::path Write(const stdfs::path &rel, const string &bytes) {
+		auto path = root / rel;
+		stdfs::create_directories(path.parent_path());
+		std::ofstream out(path, std::ios::binary);
+		out.write(bytes.data(), bytes.size());
+		out.close();
+		REQUIRE(out.good());
+		return path;
+	}
+	string FixtureBytes() const { return SlurpFile("test/fixtures/mitra/model_classification.safetensors"); }
+	stdfs::path CachePath(const string &leaf = "model.safetensors") const {
+		return root / "cache" / ("acme__original@" + UPSTREAM_TEST_REV) / leaf;
+	}
+	void Register(const string &payload, const string &fallback_bytes = "", bool checkpoint = false) {
+		const auto original = fallback_bytes.empty() ? payload : fallback_bytes;
+		const auto fixture_dir = stdfs::absolute("test/fixtures/mitra").generic_string();
+		// Parse through the real schema parser: today's parser silently ignores
+		// sha256/fallback, so these tests compile and fail on BEHAVIOUR in red.
+		const auto json = R"({"schema_version":2,"id":"mirror-fixture",
+		 "license":{"id":"apache-2.0","commercial":true,"redistributable":true},
+		 "preprocessing_profile":"mitra_v1_minimal",
+		 "weights":{"classification":{"repo":"acme/original","revision":")" + UPSTREAM_TEST_REV + R"(",
+		 "files":[{"path":"model.safetensors","url":")" + MIRROR_URL + R"(","bytes":)" +
+		 std::to_string(payload.size()) + R"(,"sha256":")" + MirrorDigest(payload) + R"(","fallback":{"url":")" +
+		 (checkpoint ? UPSTREAM_CKPT_URL : UPSTREAM_URL) + R"(","sha256":")" + MirrorDigest(original) + R"(","bytes":)" + std::to_string(original.size()) +
+		 R"(,"path":")" + (checkpoint ? "model.ckpt" : "model.safetensors") +
+		 R"(","format":")" + (checkpoint ? "ckpt" : "safetensors") + R"("}}]}},
+		 "graph":{"classification":")" + fixture_dir + R"(/graph_mitra_classification.onnx",
+		 "tensor_map":{"classification":")" + fixture_dir + R"(/tensor_map_mitra_classification.json"}}})";
+		TabFMState::Get(*con.context)->RegisterModelSpec(ParseModelSpec(json));
+	}
+	QueryResultPtr Download() {
+		return con.Query("SELECT * FROM tabfm_download('classification', model := 'mirror-fixture')");
+	}
+	template <class RESULT>
+	void AssertPublished(RESULT &result, const string &payload) {
+		INFO((result.HasError() ? result.GetError() : "query succeeded"));
+		REQUIRE(!result.HasError());
+		REQUIRE(result.RowCount() == 1);
+		CHECK(stdfs::path(duckdb_compat::ResultValue(result, 0, 0).ToString()) == CachePath());
+		CHECK(SlurpFile(CachePath()) == payload);
+		CHECK(!stdfs::exists(CachePath("model.ckpt")));
+		CHECK(!AnyPartFile(CachePath().parent_path()));
+	}
+	void AssertFixturePredictions() {
+		// The runtime must use the downloaded file, without Python or a checkpoint.
+		Ok("CREATE TABLE mirror_rows AS SELECT i AS row_id, i::DOUBLE AS x, (i % 2)::VARCHAR AS y FROM range(8) r(i)");
+		auto prediction = Ok("SELECT row_id, yhat FROM tabfm_classify('mirror_rows', 'y', model := 'mirror-fixture') ORDER BY row_id");
+		REQUIRE(prediction->RowCount() == 8);
+		// Independent path through today's on-disk fixture; exact predictions.
+		Ok("CALL tabfm_register_model(id := 'original-fixture', classification_graph := " +
+		     SqlLiteral(stdfs::absolute("test/fixtures/mitra/graph_mitra_classification.onnx").generic_string()) +
+		     ", classification_weights := " + SqlLiteral(stdfs::absolute("test/fixtures/mitra/model_classification.safetensors").generic_string()) +
+		     ", classification_tensor_map := " + SqlLiteral(stdfs::absolute("test/fixtures/mitra/tensor_map_mitra_classification.json").generic_string()) +
+		     ", license := 'apache-2.0', preprocessing_profile := 'mitra_v1_minimal', max_classes := 10)");
+		auto original = Ok("SELECT row_id, yhat FROM tabfm_classify('mirror_rows', 'y', model := 'original-fixture') ORDER BY row_id");
+		CHECK(prediction->ToString() == original->ToString());
+		CHECK(!stdfs::exists(CachePath("model.ckpt")));
+	}
+
+};
+
+vector<ModelSpec> BeforeMirrorSpecs() {
+	using namespace duckdb_yyjson;
+	auto bytes = SlurpFile("test/fixtures/mirror/upstream_catalog.json");
+	auto doc = yyjson_read(bytes.data(), bytes.size(), 0);
+	REQUIRE(doc != nullptr);
+	vector<ModelSpec> specs;
+	size_t idx, max;
+	yyjson_val *val;
+	yyjson_arr_foreach(yyjson_doc_get_root(doc), idx, max, val) {
+		auto json = yyjson_val_write(val, 0, nullptr);
+		specs.push_back(ParseModelSpec(json));
+		free(json);
+	}
+	yyjson_doc_free(doc);
+	return specs;
+}
+} // namespace
+
+TEST_CASE("tabfm mirror: eligible builtins request pinned compute artifacts first", "[tabfm][weights][mirror]") {
+	for (const auto &spec : BeforeMirrorSpecs()) {
+		if (!MIRROR_MODELS.count(spec.id)) { continue; }
+		for (const auto &task : spec.tasks) {
+			DYNAMIC_SECTION(spec.id << "/" << TabFMTaskName(task.first)) {
+				MirrorHarness h;
+				// No transport route: inspect the very first requested URL, without
+				// fetching weights or depending on any particular registry layout.
+				auto result = h.con.Query("CALL tabfm_download('" + string(TabFMTaskName(task.first)) +
+				                          "', model := '" + spec.id + "')");
+				REQUIRE(result->HasError());
+				REQUIRE(!h.transport->requests.empty());
+				const auto &url = h.transport->requests.front();
+				CHECK(StringUtil::StartsWith(url, MIRROR_ROOT));
+				CHECK(StringUtil::EndsWith(url, ".safetensors"));
+				CHECK(url.find("/" + spec.id + "/") != string::npos);
+				CHECK(url.find("/resolve/main/") == string::npos);
+				if (StringUtil::StartsWith(url, MIRROR_ROOT)) {
+					const auto rev = url.substr(MIRROR_ROOT.size(), url.find('/', MIRROR_ROOT.size()) - MIRROR_ROOT.size());
+					CHECK(rev == "c84cb90e5e6821a10e756d96968944c71744f78b"); // the published datazoo/anofox-tabfm-models commit
+				}
+			}
+		}
+	}
+}
+
+TEST_CASE("tabfm mirror: excluded catalog sources and license gates stay unchanged", "[tabfm][weights][mirror]") {
+	const auto registry = ModelRegistry::Build();
+	for (const auto &before : BeforeMirrorSpecs()) {
+		const auto &after = registry.Get(before.id);
+		DYNAMIC_SECTION(before.id) {
+			CHECK(after.license.id == before.license.id);
+			CHECK(after.license.commercial == before.license.commercial);
+			CHECK(after.license.redistributable == before.license.redistributable);
+			CHECK(after.license.gate_setting == before.license.gate_setting);
+			CHECK(after.license.text_resource == before.license.text_resource);
+			CHECK(after.license.attribution.find(before.license.attribution) != string::npos);
+			if (!MIRROR_MODELS.count(before.id)) {
+				CHECK(after.license.attribution == before.license.attribution);
+				for (const auto &task : before.tasks) {
+					const auto &art = after.tasks.at(task.first);
+					CHECK(art.repo == task.second.repo);
+					CHECK(art.revision == task.second.revision);
+					REQUIRE(art.files.size() == task.second.files.size());
+					for (idx_t i = 0; i < art.files.size(); i++) {
+						CHECK(art.files[i].url == task.second.files[i].url);
+						CHECK(art.files[i].path == task.second.files[i].path);
+						CHECK(art.files[i].bytes == task.second.files[i].bytes);
+					}
+				}
+			}
+		}
+	}
+}
+
+TEST_CASE("tabfm mirror: attribution output retains authors and adds the mirror", "[tabfm][weights][mirror]") {
+	MirrorHarness h;
+	for (const auto &spec : BeforeMirrorSpecs()) {
+		if (!MIRROR_MODELS.count(spec.id)) { continue; }
+		DYNAMIC_SECTION(spec.id) {
+			auto result = h.Ok("SELECT attribution FROM tabfm_list_models() WHERE model = '" + spec.id + "'");
+			REQUIRE(result->RowCount() == 1);
+			auto attribution = duckdb_compat::ResultValue(*result, 0, 0).ToString();
+			CHECK(attribution.find(spec.license.attribution) != string::npos);
+			CHECK(attribution.find("https://huggingface.co/datazoo/anofox-tabfm-models") != string::npos);
+		}
+	}
+}
+
+TEST_CASE("tabfm mirror: file URL base serves byte identical ready to infer weights", "[tabfm][weights][mirror]") {
+	MirrorHarness h;
+	const auto payload = h.FixtureBytes();
+	h.Register(payload);
+	h.Write(stdfs::path("staging") / MIRROR_REL, payload);
+	h.Ok("SET anofox_tabfm_model_base_url = " + SqlLiteral("file://" + (h.root / "staging").generic_string()));
+	auto result = h.Download();
+	h.AssertPublished(*result, payload);
+	CHECK(h.transport->requests.empty());
+	CHECK(StringUtil::StartsWith(duckdb_compat::ResultValue(*result, 1, 0).ToString(), "file://"));
+	CHECK(duckdb_compat::ResultValue(*result, 3, 0).ToString() == "downloaded");
+	h.AssertFixturePredictions();
+}
+
+TEST_CASE("tabfm mirror: unavailable mirror falls back once to pinned upstream", "[tabfm][weights][mirror]") {
+	for (const auto &error : {"HTTP GET error: HTTP 404 (Not Found)", "Could not connect: Connection refused"}) {
+		DYNAMIC_SECTION(error) {
+			MirrorHarness h;
+			const auto payload = h.FixtureBytes();
+			h.Register(payload);
+			h.transport->errors[MIRROR_URL] = error;
+			h.transport->files[UPSTREAM_URL] = h.Write("upstream.safetensors", payload).string();
+			auto result = h.Download();
+			CHECK((h.transport->requests == std::vector<string> {MIRROR_URL, UPSTREAM_URL}));
+			h.AssertPublished(*result, payload);
+			CHECK(duckdb_compat::ResultValue(*result, 1, 0).ToString() == UPSTREAM_URL);
+		}
+	}
+}
+
+TEST_CASE("tabfm mirror: same size corruption is fatal and never falls back", "[tabfm][weights][mirror]") {
+	MirrorHarness h;
+	const auto payload = h.FixtureBytes();
+	h.Register(payload);
+	auto corrupt = payload;
+	corrupt.back() ^= 1;
+	h.transport->files[MIRROR_URL] = h.Write("corrupt.safetensors", corrupt).string();
+	h.transport->files[UPSTREAM_URL] = h.Write("good.safetensors", payload).string();
+	auto result = h.Download();
+	CHECK(h.transport->requests == std::vector<string> {MIRROR_URL});
+	CHECK(result->HasError());
+	CHECK(StringUtil::Lower(result->HasError() ? result->GetError() : "").find("sha256") != string::npos);
+	CHECK(!stdfs::exists(h.CachePath()));
+	CHECK(!AnyPartFile(h.CachePath().parent_path()));
+}
+
+TEST_CASE("tabfm mirror: fallback is checked against the same expected digest", "[tabfm][weights][mirror]") {
+	MirrorHarness h;
+	const auto payload = h.FixtureBytes();
+	h.Register(payload);
+	auto corrupt = payload;
+	corrupt.back() ^= 1;
+	h.transport->errors[MIRROR_URL] = "HTTP GET error: HTTP 404 (Not Found)";
+	h.transport->files[UPSTREAM_URL] = h.Write("corrupt-upstream.safetensors", corrupt).string();
+	auto result = h.Download();
+	CHECK((h.transport->requests == std::vector<string> {MIRROR_URL, UPSTREAM_URL}));
+	CHECK(result->HasError());
+	CHECK(StringUtil::Lower(result->HasError() ? result->GetError() : "").find("sha256") != string::npos);
+	CHECK(!stdfs::exists(h.CachePath()));
+}
+
+TEST_CASE("tabfm mirror: old upstream cache and converted-only cache avoid all fetches", "[tabfm][weights][mirror]") {
+	for (const string kind : {"unchanged safetensors", "converted only", "converted beside checkpoint"}) {
+		DYNAMIC_SECTION(kind) {
+			MirrorHarness h;
+			const auto payload = h.FixtureBytes();
+			h.Register(payload, kind == "unchanged safetensors" ? "" : "must not be parsed",
+			           kind != "unchanged safetensors");
+			h.Write(h.CachePath(), payload);
+			// If present, a deliberately unreadable ckpt catches an unnecessary
+			// conversion. If absent, the old converted-only cache still works.
+			if (kind == "converted beside checkpoint") { h.Write(h.CachePath("model.ckpt"), "must not be parsed"); }
+			const auto timestamp = stdfs::last_write_time(h.CachePath());
+			auto result = h.Download();
+			INFO((result->HasError() ? result->GetError() : "query succeeded"));
+			REQUIRE(!result->HasError());
+			REQUIRE(result->RowCount() == 1);
+			CHECK(duckdb_compat::ResultValue(*result, 3, 0).ToString() == "cached");
+			CHECK(h.transport->requests.empty());
+			CHECK(SlurpFile(h.CachePath()) == payload);
+			CHECK(stdfs::last_write_time(h.CachePath()) == timestamp);
+			auto models = h.Ok("SELECT path FROM tabfm_models() WHERE model = 'mirror-fixture'");
+			REQUIRE(models->RowCount() == 1);
+			CHECK(stdfs::path(duckdb_compat::ResultValue(*models, 0, 0).ToString()) == h.CachePath());
+		}
+	}
+}
+
+TEST_CASE("tabfm mirror: preconverted artifact never opens or converts an upstream checkpoint", "[tabfm][weights][mirror]") {
+	MirrorHarness h;
+	const auto payload = h.FixtureBytes();
+	h.Register(payload, "not a checkpoint", true);
+	h.transport->files[MIRROR_URL] = h.Write("ready.safetensors", payload).string();
+	h.transport->errors[UPSTREAM_CKPT_URL] = "checkpoint conversion must not be needed";
+	auto result = h.Download();
+	h.AssertPublished(*result, payload);
+	CHECK(h.transport->requests == std::vector<string> {MIRROR_URL});
+	auto fs = FileSystem::CreateLocal();
+	CHECK(WeightsHeaderSha(*fs, h.CachePath().string()) ==
+	      WeightsHeaderSha(*fs, "test/fixtures/mitra/model_classification.safetensors"));
+	h.AssertFixturePredictions();
+}
+
+TEST_CASE("tabfm mirror: checkpoint fallback must produce exactly the pinned compute bytes", "[tabfm][weights][mirror]") {
+	MirrorHarness h;
+	const auto checkpoint = SlurpFile("test/fixtures/ckpt/tiny.ckpt");
+	const auto tensors = ReadTorchCkpt(reinterpret_cast<const uint8_t *>(checkpoint.data()), checkpoint.size());
+	string compute;
+	WriteCkptAsSafetensors(tensors, [&](const void *bytes, idx_t size) {
+		compute.append(static_cast<const char *>(bytes), size);
+	});
+	h.Register(compute, checkpoint, true);
+	h.transport->errors[MIRROR_URL] = "HTTP GET error: HTTP 404 (Not Found)";
+	h.transport->files[UPSTREAM_CKPT_URL] = h.Write("upstream.ckpt", checkpoint).string();
+	auto result = h.Download();
+	CHECK((h.transport->requests == std::vector<string> {MIRROR_URL, UPSTREAM_CKPT_URL}));
+	h.AssertPublished(*result, compute);
+}
+
+TEST_CASE("tabfm mirror: a corrupted fallback checkpoint is refused before conversion", "[tabfm][weights][mirror]") {
+	MirrorHarness h;
+	const auto checkpoint = SlurpFile("test/fixtures/ckpt/tiny.ckpt");
+	const auto tensors = ReadTorchCkpt(reinterpret_cast<const uint8_t *>(checkpoint.data()), checkpoint.size());
+	string compute;
+	WriteCkptAsSafetensors(tensors, [&](const void *bytes, idx_t size) { compute.append(static_cast<const char *>(bytes), size); });
+	h.Register(compute, checkpoint, true);
+	auto corrupt = checkpoint;
+	corrupt.back() ^= 1;
+	h.transport->errors[MIRROR_URL] = "Could not connect: Connection refused";
+	h.transport->files[UPSTREAM_CKPT_URL] = h.Write("corrupt.ckpt", corrupt).string();
+	auto result = h.Download();
+	CHECK((h.transport->requests == std::vector<string> {MIRROR_URL, UPSTREAM_CKPT_URL}));
+	REQUIRE(result->HasError());
+	CHECK(StringUtil::Lower(result->HasError() ? result->GetError() : "").find("sha256") != string::npos);
+	CHECK(!stdfs::exists(h.CachePath()));
+}
+
+TEST_CASE("tabfm mirror: auth errors are not treated as an unavailable mirror", "[tabfm][weights][mirror]") {
+	for (const auto &status : {"HTTP 401 Unauthorized", "HTTP 403 Forbidden"}) {
+		DYNAMIC_SECTION(status) {
+			MirrorHarness h;
+			const auto payload = h.FixtureBytes();
+			h.Register(payload);
+			h.transport->errors[MIRROR_URL] = status;
+			h.transport->files[UPSTREAM_URL] = h.Write("good.safetensors", payload).string();
+			auto result = h.Download();
+			REQUIRE(result->HasError());
+			CHECK(h.transport->requests == std::vector<string> {MIRROR_URL});
+			CHECK(result->GetError().find("CREATE SECRET") != string::npos);
+			CHECK(!stdfs::exists(h.CachePath()));
+		}
+	}
+}
+
+TEST_CASE("tabfm mirror: a legacy checkpoint cache is converted without fetching again", "[tabfm][weights][mirror]") {
+	MirrorHarness h;
+	const auto checkpoint = SlurpFile("test/fixtures/ckpt/tiny.ckpt");
+	const auto tensors = ReadTorchCkpt(reinterpret_cast<const uint8_t *>(checkpoint.data()), checkpoint.size());
+	string compute;
+	WriteCkptAsSafetensors(tensors, [&](const void *bytes, idx_t size) { compute.append(static_cast<const char *>(bytes), size); });
+	h.Register(compute, checkpoint, true);
+	h.Write(h.CachePath("model.ckpt"), checkpoint);
+	auto result = h.Download();
+	CHECK(h.transport->requests.empty());
+	INFO((result->HasError() ? result->GetError() : "query succeeded"));
+	REQUIRE(!result->HasError());
+	CHECK(SlurpFile(h.CachePath()) == compute);
+	CHECK(SlurpFile(h.CachePath("model.ckpt")) == checkpoint);
+	CHECK(!AnyPartFile(h.CachePath().parent_path()));
+}
+
+TEST_CASE("tabfm mirror: default compute artifacts retain the existing upstream cache locations", "[tabfm][weights][mirror]") {
+	const auto registry = ModelRegistry::Build();
+	for (const auto &before : BeforeMirrorSpecs()) {
+		if (!MIRROR_MODELS.count(before.id)) { continue; }
+		for (const auto &task : before.tasks) {
+			DYNAMIC_SECTION(before.id << "/" << TabFMTaskName(task.first)) {
+				const auto &after = registry.Get(before.id).tasks.at(task.first);
+				CHECK(after.repo == task.second.repo);
+				CHECK(after.revision == task.second.revision);
+				REQUIRE(after.files.size() == task.second.files.size());
+				for (idx_t i = 0; i < after.files.size(); i++) {
+					const auto &file = task.second.files[i];
+					const bool converted = StringUtil::EndsWith(file.path, ".ckpt");
+					const auto expected = stdfs::path(converted ? ConvertedSiblingPath(file.path) : file.path)
+					                          .lexically_normal().generic_string();
+					CHECK(after.files[i].path == expected);
+					CHECK(after.files[i].bytes <= file.bytes);
+					if (!converted) { CHECK(after.files[i].bytes == file.bytes); }
+				}
+			}
+		}
+	}
+}
+
+TEST_CASE("tabfm mirror: converted fallback must also match the final artifact digest", "[tabfm][weights][mirror]") {
+	MirrorHarness h;
+	const auto checkpoint = SlurpFile("test/fixtures/ckpt/tiny.ckpt");
+	const auto tensors = ReadTorchCkpt(reinterpret_cast<const uint8_t *>(checkpoint.data()), checkpoint.size());
+	string compute;
+	WriteCkptAsSafetensors(tensors, [&](const void *bytes, idx_t size) { compute.append(static_cast<const char *>(bytes), size); });
+	// The source checkpoint has the correct source hash, but cannot produce the
+	// advertised artifact. Verifying only the checkpoint would silently publish
+	// a different payload under the mirror artifact's identity.
+	compute.back() ^= 1;
+	h.Register(compute, checkpoint, true);
+	h.transport->errors[MIRROR_URL] = "HTTP GET error: HTTP 404 (Not Found)";
+	h.transport->files[UPSTREAM_CKPT_URL] = h.Write("upstream.ckpt", checkpoint).string();
+	auto result = h.Download();
+	CHECK((h.transport->requests == std::vector<string> {MIRROR_URL, UPSTREAM_CKPT_URL}));
+	REQUIRE(result->HasError());
+	CHECK(StringUtil::Lower(result->GetError()).find("sha256") != string::npos);
+	CHECK(!stdfs::exists(h.CachePath()));
 }

@@ -144,3 +144,5 @@ That's it — a foundation model scoring your data, from SQL. (On a held-out spl
 - Compare models and pick one: [Choosing a model](02-choosing-a-model.md)
 - Measure the predictions: [Evaluate and compare](03-evaluate-and-compare.md)
 - Use a GPU: [GPU acceleration](04-gpu-acceleration.md)
+
+Permissively licensed default models use the [pinned compute-format mirror](../api/02-models-and-weights.md#pinned-model-mirror). Existing caches are reused; local staging is selectable with `anofox_tabfm_model_base_url`. Mirror files need no first-use conversion.

@@ -55,6 +55,14 @@ enum class TabFMTask : uint8_t { CLASSIFICATION = 0, REGRESSION = 1 };
 //! "classification" / "regression".
 const char *TabFMTaskName(TabFMTask task);
 
+struct WeightFallback {
+	string url;
+	string sha256;
+	string path;
+	string format;
+	idx_t bytes = 0;
+};
+
 struct ManifestFile {
 	//! Repo-relative path; also the cache-relative path.
 	string path;
@@ -62,6 +70,8 @@ struct ManifestFile {
 	string url;
 	//! Expected size in bytes; 0 = unknown (size check skipped downstream).
 	idx_t bytes = 0;
+	string sha256;
+	WeightFallback fallback;
 };
 
 struct EngineProfile {

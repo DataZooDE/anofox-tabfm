@@ -36,6 +36,26 @@ user-invocable: false
    `anofox_tabfm_max_rows` (10000) and `anofox_tabfm_max_features` (500) are. `max_classes` is enforced.
 6. **Settings are not persisted.** Repeat `SET` statements in every new process.
 
+## Mirror downloads
+
+Mitra (both versions), TabDPT (both versions), Orion-BiX/MSP, TabICL v2, Nori
+and Kumo's three sizes default to the pinned `datazoo/anofox-tabfm-models` mirror.
+They download ready safetensors with SHA-256 verification; no conversion is needed
+when the mirror serves the artifact. Original authors, licence gates and notices
+remain in force. `tabfm_list_models().attribution` adds the mirror location.
+
+A connection error or 404 falls back to pinned upstream. A checksum mismatch is
+fatal and never tries another source. A checkpoint fallback verifies the original
+checkpoint and the final converted file. Existing upstream-based caches, including
+converted-only files, are reused; a checkpoint-only cache converts locally.
+
+For local staging, set `anofox_tabfm_model_base_url` to
+`file:///path/to/anofox-tabfm-models`; for HTTPS, use a resolve base containing an
+immutable commit. Empty restores the bundled pin. Do not select `main` or bypass checksum errors.
+No quantized variants ship in this stage. TabPFN, Google TabFM, Causilo, LimiX,
+EXAONE and Inpriora retain their existing sources. See the
+[mirror documentation](../../../../docs/api/02-models-and-weights.md#pinned-model-mirror).
+
 ## The registry
 
 ```sql
@@ -59,8 +79,8 @@ context size from `tabfm_list_models()`.
 | `tabdpt` | Layer 6 AI | classify, regress | `apache-2.0` | yes | no | ~254 MB, both tasks | 100k / 128 | TabDPT v1.2, up to 16 classes |
 | `tabdpt-v1-3` | Layer 6 AI | classify, regress | `apache-2.0` | yes | no | ~252 MB, both tasks | 100k / 128 | TabDPT v1.3, up to 16 classes |
 | `tabicl-v2` | Inria (soda-inria) | classify, regress | `bsd-3-clause` | yes | no | ~110 / ~114 MB | 100k / 512 | context cache on the CPU: fastest for repeated scoring |
-| `orion-bix` | Lexsi Labs | classify | `mit` | yes | no | ~315 MB | 100k / 512 | classify only |
-| `orion-msp` | Lexsi Labs | classify | `mit` | yes | no | ~336 MB | 100k / 512 | classify only |
+| `orion-bix` | Lexsi Labs | classify | `mit` | yes | no | ~108 MB | 100k / 512 | classify only |
+| `orion-msp` | Lexsi Labs | classify | `mit` | yes | no | ~112 MB | 100k / 512 | classify only |
 | `nori-30m` | Synthefy | regress | `apache-2.0` | yes | no | ~117 MB | 5k / 100 | regress only; `tabfm_generate` refuses it |
 | `nori-1-5` | Synthefy | regress | `apache-2.0` | yes | no | ~83 MB | 2k / 100 | regress only; `tabfm_generate` refuses it; `tabfm_impute` fills numeric columns only |
 | `inpriora` | Ant Group | classify, regress | `apache-2.0` | yes | no | ~472 / ~485 MB | 5k / 100 | accuracy close to `kumo-tabular-medium` |

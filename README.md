@@ -36,7 +36,13 @@ FROM tabfm_classify('history', 'churned', test := 'prospects', keep := ['custome
 - **Two forms**: an explicit train / test pair, or one table whose missing targets are the rows to score
 - **Probabilities**, not just labels: `yhat_score` and a `proba` map per row
 
-### 27 models, plus your own
+#Permissively licensed defaults for Mitra, TabDPT, Orion, TabICL v2, Nori and Kumo
+come from the pinned [DataZoo model mirror](https://huggingface.co/datazoo/anofox-tabfm-models),
+already converted for inference. Existing caches continue to work. Downloads verify
+SHA-256 and fall back to pinned upstream sources on connection failures or 404s;
+checksum failures stop. See [model sources and offline staging](docs/api/02-models-and-weights.md#pinned-model-mirror).
+
+## 27 models, plus your own
 - **Built in, selectable by name**: Mitra and Mitra-v2, TabDPT v1.2 and v1.3, TabPFN v2 / 2.5 / 2.5-real / 2.6 /
   3 / 3.5 / 3.5-Fast, TabICL v2, Causilo 1.0 / 1.5, LimiX-2 and LimiX-2M, Nori-30M, Nori 1.5, Inpriora, EXAONE Tabular, Kumo-Tabular (small, medium,
   large), Orion-BiX, Orion-MSP and Google TabFM v1 / 1.1

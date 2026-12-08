@@ -3,6 +3,7 @@
 // (CALL tabfm_register_model). Schema: tabfm_registry.hpp.
 
 #include "tabfm_registry.hpp"
+#include "tabfm_mirror_catalog.hpp"
 #include "tabfm_manifest.hpp" // BuiltinTabFMManifestJson
 
 #include "duckdb/common/exception.hpp"
@@ -1043,6 +1044,7 @@ vector<ModelSpec> BuiltinModelSpecs() {
 	specs.push_back(ParseModelSpec(BUILTIN_KUMO_SMALL, "(built-in kumo-tabular-small)"));
 	specs.push_back(ParseModelSpec(BUILTIN_KUMO_MEDIUM, "(built-in kumo-tabular-medium)"));
 	specs.push_back(ParseModelSpec(BUILTIN_KUMO_LARGE, "(built-in kumo-tabular-large)"));
+	ApplyModelMirror(specs);
 	return specs;
 }
 

@@ -49,8 +49,7 @@ CREATE TABLE qry AS SELECT * EXCLUDE (y) FROM t WHERE row_id >= 150;
 query TT
 SELECT parse_filename(file), status FROM tabfm_download('classification', model := 'orion-msp') ORDER BY 1
 ----
-model.ckpt	downloaded
-model.safetensors	converted
+model.safetensors	downloaded
 
 query T
 SELECT avg(CASE WHEN p.yhat = t.y THEN 1 ELSE 0 END) >= 0.6
@@ -123,14 +122,12 @@ true
 query T
 SELECT parse_filename(file) || ' ' || status FROM tabfm_download('classification', model := 'tabicl-v2') ORDER BY 1
 ----
-model.ckpt downloaded
-model.safetensors converted
+model.safetensors downloaded
 
 query T
 SELECT parse_filename(file) || ' ' || status FROM tabfm_download('regression', model := 'tabicl-v2') ORDER BY 1
 ----
-model.ckpt downloaded
-model.safetensors converted
+model.safetensors downloaded
 
 # 0.64 / 0.906 from the converted file and from the .ckpt alone (identical predictions)
 query T

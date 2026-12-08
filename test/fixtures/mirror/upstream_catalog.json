@@ -1,0 +1,1133 @@
+[
+  {
+    "schema_version": 2,
+    "id": "mitra",
+    "license": {
+      "id": "apache-2.0",
+      "commercial": true,
+      "redistributable": true,
+      "gate_setting": null
+    },
+    "weights": {
+      "classification": {
+        "repo": "autogluon/mitra-classifier",
+        "revision": "c425e9fa0910a6be1c494321792e7ba2a1367b1a",
+        "files": [
+          {
+            "path": "model.safetensors",
+            "bytes": 302717904,
+            "url": "https://huggingface.co/autogluon/mitra-classifier/resolve/c425e9fa0910a6be1c494321792e7ba2a1367b1a/model.safetensors"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "autogluon/mitra-regressor",
+        "revision": "5f277aa8f69042d39d6ac3612aed18bb9279bd95",
+        "files": [
+          {
+            "path": "model.safetensors",
+            "bytes": 302683140,
+            "url": "https://huggingface.co/autogluon/mitra-regressor/resolve/5f277aa8f69042d39d6ac3612aed18bb9279bd95/model.safetensors"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "mitra_v1_minmax",
+    "graph": {
+      "classification": "graph_mitra_classification",
+      "regression": "graph_mitra_regression",
+      "tensor_map": {
+        "classification": "tensor_map_mitra_classification.json",
+        "regression": "tensor_map_mitra_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "tabpfn-v2",
+    "license": {
+      "id": "apache-2.0",
+      "commercial": true,
+      "redistributable": true,
+      "gate_setting": "accept_hf_license",
+      "attribution": "TabPFN v2 by Prior Labs GmbH (Prior Labs License v1.1 = Apache-2.0 + attribution)."
+    },
+    "weights": {
+      "classification": {
+        "repo": "Prior-Labs/TabPFN-v2-clf",
+        "revision": "275f19d2add9c2c0de38f9ebaded3856599fa2e7",
+        "files": [
+          {
+            "path": "classification/model.ckpt",
+            "bytes": 29016968,
+            "url": "https://huggingface.co/Prior-Labs/TabPFN-v2-clf/resolve/275f19d2add9c2c0de38f9ebaded3856599fa2e7/tabpfn-v2-classifier.ckpt"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "Prior-Labs/TabPFN-v2-reg",
+        "revision": "02a44705ff7790b50cded404bc59adb94da456a1",
+        "files": [
+          {
+            "path": "regression/model.ckpt",
+            "bytes": 44390977,
+            "url": "https://huggingface.co/Prior-Labs/TabPFN-v2-reg/resolve/02a44705ff7790b50cded404bc59adb94da456a1/tabpfn-v2-regressor.ckpt"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "tabpfn_v2_raw",
+    "graph": {
+      "classification": "graph_tabpfn_classification",
+      "regression": "graph_tabpfn_regression",
+      "tensor_map": {
+        "classification": "tensor_map_tabpfn_classification.json",
+        "regression": "tensor_map_tabpfn_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "tabpfn-v2-5",
+    "license": {
+      "id": "tabpfn-2.5-license-v1.1",
+      "commercial": false,
+      "redistributable": false,
+      "gate_setting": "accept_hf_license",
+      "attribution": "TabPFN-2.5 by Prior Labs GmbH. Weights are research/internal-evaluation only \u2014 NO commercial or production use. Contact sales@priorlabs.ai for a commercial license."
+    },
+    "weights": {
+      "classification": {
+        "repo": "Prior-Labs/tabpfn_2_5",
+        "revision": "6c45f3a6d0d07c6c5f62572e04a0c2929de91b8b",
+        "files": [
+          {
+            "path": "classification/model.ckpt",
+            "bytes": 42935499,
+            "url": "https://huggingface.co/Prior-Labs/tabpfn_2_5/resolve/6c45f3a6d0d07c6c5f62572e04a0c2929de91b8b/tabpfn-v2.5-classifier-v2.5_default.ckpt"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "Prior-Labs/tabpfn_2_5",
+        "revision": "6c45f3a6d0d07c6c5f62572e04a0c2929de91b8b",
+        "files": [
+          {
+            "path": "regression/model.ckpt",
+            "bytes": 40831995,
+            "url": "https://huggingface.co/Prior-Labs/tabpfn_2_5/resolve/6c45f3a6d0d07c6c5f62572e04a0c2929de91b8b/tabpfn-v2.5-regressor-v2.5_default.ckpt"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "tabpfn_v2_5_raw",
+    "graph": {
+      "classification": "graph_tabpfn25_classification",
+      "regression": "graph_tabpfn25_regression",
+      "tensor_map": {
+        "classification": "tensor_map_tabpfn25_classification.json",
+        "regression": "tensor_map_tabpfn25_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "tabpfn-v3",
+    "license": {
+      "id": "tabpfn-3-license-v1.0",
+      "commercial": false,
+      "redistributable": false,
+      "gate_setting": "accept_hf_license",
+      "attribution": "TabPFN-3 by Prior Labs GmbH. Weights are testing/evaluation/internal-benchmarking only \u2014 NO commercial or production use. Contact sales@priorlabs.ai for a commercial license."
+    },
+    "weights": {
+      "classification": {
+        "repo": "Prior-Labs/tabpfn_3",
+        "revision": "24a16a89d245878b846555110985634aa2e656d7",
+        "files": [
+          {
+            "path": "classification/model.ckpt",
+            "bytes": 212804803,
+            "url": "https://huggingface.co/Prior-Labs/tabpfn_3/resolve/24a16a89d245878b846555110985634aa2e656d7/tabpfn-v3-classifier-v3_default.ckpt"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "Prior-Labs/tabpfn_3",
+        "revision": "24a16a89d245878b846555110985634aa2e656d7",
+        "files": [
+          {
+            "path": "regression/model.ckpt",
+            "bytes": 233289807,
+            "url": "https://huggingface.co/Prior-Labs/tabpfn_3/resolve/24a16a89d245878b846555110985634aa2e656d7/tabpfn-v3-regressor-v3_default.ckpt"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "tabpfn_v3_raw",
+    "graph": {
+      "classification": "graph_tabpfn3_classification",
+      "regression": "graph_tabpfn3_regression",
+      "tensor_map": {
+        "classification": "tensor_map_tabpfn3_classification.json",
+        "regression": "tensor_map_tabpfn3_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "tabpfn-v3-5",
+    "license": {
+      "id": "tabpfn-3-5-license-v1.0",
+      "commercial": false,
+      "redistributable": false,
+      "gate_setting": "accept_hf_license",
+      "attribution": "TabPFN-3.5 by Prior Labs GmbH. Weights are testing/evaluation/research only \u2014 NO commercial or production use, and no hosted/API/SaaS service. Contact sales@priorlabs.ai for a commercial license."
+    },
+    "weights": {
+      "classification": {
+        "repo": "Prior-Labs/tabpfn_3_5",
+        "revision": "06bf2ba35c80a92a3b9abb436b99cf49e7a0365e",
+        "files": [
+          {
+            "path": "v3.5/model.safetensors",
+            "bytes": 876027932,
+            "url": "https://huggingface.co/Prior-Labs/tabpfn_3_5/resolve/06bf2ba35c80a92a3b9abb436b99cf49e7a0365e/tabpfn-v3.5-20260909.safetensors"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "Prior-Labs/tabpfn_3_5",
+        "revision": "06bf2ba35c80a92a3b9abb436b99cf49e7a0365e",
+        "files": [
+          {
+            "path": "v3.5/model.safetensors",
+            "bytes": 876027932,
+            "url": "https://huggingface.co/Prior-Labs/tabpfn_3_5/resolve/06bf2ba35c80a92a3b9abb436b99cf49e7a0365e/tabpfn-v3.5-20260909.safetensors"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "tabpfn_v3_5_raw",
+    "graph": {
+      "classification": "graph_tabpfn35_classification",
+      "regression": "graph_tabpfn35_regression",
+      "tensor_map": {
+        "classification": "tensor_map_tabpfn35_classification.json",
+        "regression": "tensor_map_tabpfn35_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "tabpfn-v3-5-fast",
+    "license": {
+      "id": "tabpfn-3-5-license-v1.0",
+      "commercial": false,
+      "redistributable": false,
+      "gate_setting": "accept_hf_license",
+      "attribution": "TabPFN-3.5-Fast by Prior Labs GmbH. Weights are testing/evaluation/research only \u2014 NO commercial or production use, and no hosted/API/SaaS service. Contact sales@priorlabs.ai for a commercial license."
+    },
+    "weights": {
+      "classification": {
+        "repo": "Prior-Labs/tabpfn_3_5",
+        "revision": "06bf2ba35c80a92a3b9abb436b99cf49e7a0365e",
+        "files": [
+          {
+            "path": "v3.5-fast/model.safetensors",
+            "bytes": 334181708,
+            "url": "https://huggingface.co/Prior-Labs/tabpfn_3_5/resolve/06bf2ba35c80a92a3b9abb436b99cf49e7a0365e/tabpfn-v3.5-fast-20260909.safetensors"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "Prior-Labs/tabpfn_3_5",
+        "revision": "06bf2ba35c80a92a3b9abb436b99cf49e7a0365e",
+        "files": [
+          {
+            "path": "v3.5-fast/model.safetensors",
+            "bytes": 334181708,
+            "url": "https://huggingface.co/Prior-Labs/tabpfn_3_5/resolve/06bf2ba35c80a92a3b9abb436b99cf49e7a0365e/tabpfn-v3.5-fast-20260909.safetensors"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "tabpfn_v3_5_raw",
+    "graph": {
+      "classification": "graph_tabpfn35fast_classification",
+      "regression": "graph_tabpfn35fast_regression",
+      "tensor_map": {
+        "classification": "tensor_map_tabpfn35fast_classification.json",
+        "regression": "tensor_map_tabpfn35fast_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "tabpfn-v2-5-real",
+    "license": {
+      "id": "tabpfn-2.5-license-v1.1",
+      "commercial": false,
+      "redistributable": false,
+      "gate_setting": "accept_hf_license",
+      "attribution": "RealTabPFN-2.5 by Prior Labs GmbH (TabPFN-2.5 continued pre-training on real data). Weights are research/internal-evaluation only \u2014 NO commercial or production use. Contact sales@priorlabs.ai for a commercial license."
+    },
+    "weights": {
+      "classification": {
+        "repo": "Prior-Labs/tabpfn_2_5",
+        "revision": "6c45f3a6d0d07c6c5f62572e04a0c2929de91b8b",
+        "files": [
+          {
+            "path": "classification-real/model.ckpt",
+            "bytes": 42929707,
+            "url": "https://huggingface.co/Prior-Labs/tabpfn_2_5/resolve/6c45f3a6d0d07c6c5f62572e04a0c2929de91b8b/tabpfn-v2.5-classifier-v2.5_real.ckpt"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "Prior-Labs/tabpfn_2_5",
+        "revision": "6c45f3a6d0d07c6c5f62572e04a0c2929de91b8b",
+        "files": [
+          {
+            "path": "regression-real/model.ckpt",
+            "bytes": 40831868,
+            "url": "https://huggingface.co/Prior-Labs/tabpfn_2_5/resolve/6c45f3a6d0d07c6c5f62572e04a0c2929de91b8b/tabpfn-v2.5-regressor-v2.5_real.ckpt"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "tabpfn_v2_5_raw",
+    "graph": {
+      "classification": "graph_tabpfn25_classification",
+      "regression": "graph_tabpfn25_regression",
+      "tensor_map": {
+        "classification": "tensor_map_tabpfn25_classification.json",
+        "regression": "tensor_map_tabpfn25_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "tabpfn-v2-6",
+    "license": {
+      "id": "tabpfn-2.6-license-v1.0",
+      "commercial": false,
+      "redistributable": false,
+      "gate_setting": "accept_hf_license",
+      "attribution": "TabPFN-2.6 by Prior Labs GmbH. Weights are testing/evaluation/internal-benchmarking only \u2014 NO commercial or production use. Contact sales@priorlabs.ai for a commercial license."
+    },
+    "weights": {
+      "classification": {
+        "repo": "Prior-Labs/tabpfn_2_6",
+        "revision": "24148873a9a5992b429833d07363690dcffd02a8",
+        "files": [
+          {
+            "path": "classification/model.ckpt",
+            "bytes": 43044699,
+            "url": "https://huggingface.co/Prior-Labs/tabpfn_2_6/resolve/24148873a9a5992b429833d07363690dcffd02a8/tabpfn-v2.6-classifier-v2.6_default.ckpt"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "Prior-Labs/tabpfn_2_6",
+        "revision": "24148873a9a5992b429833d07363690dcffd02a8",
+        "files": [
+          {
+            "path": "regression/model.ckpt",
+            "bytes": 51576286,
+            "url": "https://huggingface.co/Prior-Labs/tabpfn_2_6/resolve/24148873a9a5992b429833d07363690dcffd02a8/tabpfn-v2.6-regressor-v2.6_default.ckpt"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "tabpfn_v2_6_raw",
+    "graph": {
+      "classification": "graph_tabpfn26_classification",
+      "regression": "graph_tabpfn26_regression",
+      "tensor_map": {
+        "classification": "tensor_map_tabpfn26_classification.json",
+        "regression": "tensor_map_tabpfn26_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "tabicl-v2",
+    "license": {
+      "id": "bsd-3-clause",
+      "commercial": true,
+      "redistributable": true,
+      "gate_setting": null,
+      "attribution": "TabICL (soda-inria), BSD-3-Clause. Checkpoints: HF jingang/TabICL."
+    },
+    "weights": {
+      "classification": {
+        "repo": "jingang/TabICL",
+        "revision": "4dcd344ece2c00be9e831fdd35bed57b5ad83e19",
+        "files": [
+          {
+            "path": "classification/model.ckpt",
+            "bytes": 110368038,
+            "url": "https://huggingface.co/jingang/TabICL/resolve/4dcd344ece2c00be9e831fdd35bed57b5ad83e19/tabicl-classifier-v2-20260212.ckpt"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "jingang/TabICL",
+        "revision": "4dcd344ece2c00be9e831fdd35bed57b5ad83e19",
+        "files": [
+          {
+            "path": "regression/model.ckpt",
+            "bytes": 114324594,
+            "url": "https://huggingface.co/jingang/TabICL/resolve/4dcd344ece2c00be9e831fdd35bed57b5ad83e19/tabicl-regressor-v2-20260212.ckpt"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "tabicl_v2_raw",
+    "graph": {
+      "classification": "graph_tabicl_classification",
+      "regression": "graph_tabicl_regression",
+      "tensor_map": {
+        "classification": "tensor_map_tabicl_classification.json",
+        "regression": "tensor_map_tabicl_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "orion-msp",
+    "license": {
+      "id": "mit",
+      "commercial": true,
+      "redistributable": true,
+      "gate_setting": null,
+      "attribution": "Orion-MSP by Lexsi Labs, MIT. Checkpoint: HF Lexsi/Orion-MSP."
+    },
+    "weights": {
+      "classification": {
+        "repo": "Lexsi/Orion-MSP",
+        "revision": "8b712f6ff699750f7ac5825f31e89e6f6f161577",
+        "files": [
+          {
+            "path": "classification/model.ckpt",
+            "bytes": 335545028,
+            "url": "https://huggingface.co/Lexsi/Orion-MSP/resolve/8b712f6ff699750f7ac5825f31e89e6f6f161577/OrionMSP-classifier-v1.5-202603.ckpt"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "orion_msp_v1_minimal",
+    "graph": {
+      "classification": "graph_orion_msp_classification",
+      "tensor_map": {
+        "classification": "tensor_map_orion_msp_classification.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "tabdpt",
+    "license": {
+      "id": "apache-2.0",
+      "commercial": true,
+      "redistributable": true,
+      "gate_setting": null,
+      "attribution": "TabDPT by Layer 6 AI, Apache-2.0. Checkpoint: HF Layer6/TabDPT (tabdpt1_2.safetensors)."
+    },
+    "weights": {
+      "classification": {
+        "repo": "Layer6/TabDPT",
+        "revision": "a5ca6e01c0fa09ec68c73e958e5199d1932abb3a",
+        "files": [
+          {
+            "path": "model.safetensors",
+            "bytes": 254098072,
+            "url": "https://huggingface.co/Layer6/TabDPT/resolve/a5ca6e01c0fa09ec68c73e958e5199d1932abb3a/tabdpt1_2.safetensors"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "Layer6/TabDPT",
+        "revision": "a5ca6e01c0fa09ec68c73e958e5199d1932abb3a",
+        "files": [
+          {
+            "path": "model.safetensors",
+            "bytes": 254098072,
+            "url": "https://huggingface.co/Layer6/TabDPT/resolve/a5ca6e01c0fa09ec68c73e958e5199d1932abb3a/tabdpt1_2.safetensors"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "tabdpt_v1_raw",
+    "graph": {
+      "classification": "graph_tabdpt_classification",
+      "regression": "graph_tabdpt_regression",
+      "tensor_map": {
+        "classification": "tensor_map_tabdpt_classification.json",
+        "regression": "tensor_map_tabdpt_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "orion-bix",
+    "license": {
+      "id": "mit",
+      "commercial": true,
+      "redistributable": true,
+      "gate_setting": null,
+      "attribution": "Orion-BiX by Lexsi Labs, MIT. Checkpoint: HF Lexsi/Orion-BiX."
+    },
+    "weights": {
+      "classification": {
+        "repo": "Lexsi/Orion-BiX",
+        "revision": "9504590d769648eeeb7ecfb0fead2a01c11fb12a",
+        "files": [
+          {
+            "path": "classification/model.ckpt",
+            "bytes": 314653437,
+            "url": "https://huggingface.co/Lexsi/Orion-BiX/resolve/9504590d769648eeeb7ecfb0fead2a01c11fb12a/Orion-BiX-v1.1.ckpt"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "orion_bix_v1_minimal",
+    "graph": {
+      "classification": "graph_orion_bix_classification",
+      "tensor_map": {
+        "classification": "tensor_map_orion_bix_classification.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "causilo",
+    "license": {
+      "id": "causilo-license-v1.0",
+      "commercial": false,
+      "redistributable": false,
+      "gate_setting": "accept_hf_license",
+      "attribution": "Causilo by Nums AI Inc. Code Apache-2.0; weights Causilo License v1.0 \u2014 non-commercial research/evaluation only. Commercial or production use, and hosted/API/SaaS services whether paid or free, require a separate license: contact@nums.world. Checkpoints: HF nums-ai/causilo."
+    },
+    "weights": {
+      "classification": {
+        "repo": "nums-ai/causilo",
+        "revision": "94f2bd91db0737d4da59f347910662905ecb5a09",
+        "files": [
+          {
+            "path": "classification/model.safetensors",
+            "bytes": 144385448,
+            "url": "https://huggingface.co/nums-ai/causilo/resolve/94f2bd91db0737d4da59f347910662905ecb5a09/classifier/model.safetensors"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "nums-ai/causilo",
+        "revision": "94f2bd91db0737d4da59f347910662905ecb5a09",
+        "files": [
+          {
+            "path": "regression/model.safetensors",
+            "bytes": 148417316,
+            "url": "https://huggingface.co/nums-ai/causilo/resolve/94f2bd91db0737d4da59f347910662905ecb5a09/regressor/model.safetensors"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "causilo_v1_raw",
+    "graph": {
+      "classification": "graph_causilo_classification",
+      "regression": "graph_causilo_regression",
+      "tensor_map": {
+        "classification": "tensor_map_causilo_classification.json",
+        "regression": "tensor_map_causilo_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "limix-2m",
+    "license": {
+      "id": "limix-2m-license-v1.0",
+      "commercial": true,
+      "redistributable": true,
+      "gate_setting": "accept_hf_license",
+      "attribution": "LimiX-2M by Stable AI Technology Co., Ltd. Code Apache-2.0; weights under the Stable AI Technology Co., Ltd. License v1.0 (Apache-2.0 plus Section 10), which permits commercial use. Section 10 requires, if you distribute or make available the Work, a Derivative Work, or any product or service that incorporates it: (a) a copy of or link to the License, and (b) the attribution \"Built with StableAI LimiX\". An AI model created, trained, fine-tuned or distilled from the weights and made available to a third party must include \"LimiX\" at the beginning of the name of such AI model. Internal research, evaluation, benchmarking or testing is exempt. License: https://huggingface.co/stable-ai/LimiX-2M/blob/main/LICENSE.txt. Checkpoint: HF stable-ai/LimiX-2M."
+    },
+    "weights": {
+      "classification": {
+        "repo": "stable-ai/LimiX-2M",
+        "revision": "641d8b81e1c8b1b0e51cb4ae47de22c4844d7a1e",
+        "files": [
+          {
+            "path": "model.ckpt",
+            "bytes": 9558253,
+            "url": "https://huggingface.co/stable-ai/LimiX-2M/resolve/641d8b81e1c8b1b0e51cb4ae47de22c4844d7a1e/LimiX-2M.ckpt"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "stable-ai/LimiX-2M",
+        "revision": "641d8b81e1c8b1b0e51cb4ae47de22c4844d7a1e",
+        "files": [
+          {
+            "path": "model.ckpt",
+            "bytes": 9558253,
+            "url": "https://huggingface.co/stable-ai/LimiX-2M/resolve/641d8b81e1c8b1b0e51cb4ae47de22c4844d7a1e/LimiX-2M.ckpt"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "limix_v1_raw",
+    "graph": {
+      "classification": "graph_limix2m_classification",
+      "regression": "graph_limix2m_regression",
+      "tensor_map": {
+        "classification": "tensor_map_limix2m_classification.json",
+        "regression": "tensor_map_limix2m_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "tabfm-v1-1",
+    "license": {
+      "id": "tabfm-non-commercial-v1.0",
+      "commercial": false,
+      "redistributable": false,
+      "gate_setting": "accept_hf_license",
+      "attribution": "TabFM 1.1.0 by Google Research. Code Apache-2.0; weights TabFM Non-Commercial License v1.0 -- non-commercial testing, evaluation and research only, no production use, no redistribution. Checkpoints: HF google/tabfm-1.1.0-pytorch."
+    },
+    "weights": {
+      "classification": {
+        "repo": "google/tabfm-1.1.0-pytorch",
+        "revision": "d7cfd3b8d184d7c8fed4210aeba9e1c967d45f2a",
+        "files": [
+          {
+            "path": "classification/model.safetensors",
+            "bytes": 820550772,
+            "url": "https://huggingface.co/google/tabfm-1.1.0-pytorch/resolve/d7cfd3b8d184d7c8fed4210aeba9e1c967d45f2a/classification/model.safetensors"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "google/tabfm-1.1.0-pytorch",
+        "revision": "d7cfd3b8d184d7c8fed4210aeba9e1c967d45f2a",
+        "files": [
+          {
+            "path": "regression/model.safetensors",
+            "bytes": 824695714,
+            "url": "https://huggingface.co/google/tabfm-1.1.0-pytorch/resolve/d7cfd3b8d184d7c8fed4210aeba9e1c967d45f2a/regression/model.safetensors"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "tabfm-v1",
+    "graph": {
+      "classification": "graph_tabfm_v1_1_classification",
+      "regression": "graph_tabfm_v1_1_regression",
+      "tensor_map": {
+        "classification": "tensor_map_classification.json",
+        "regression": "tensor_map_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "mitra-v2",
+    "license": {
+      "id": "apache-2.0",
+      "commercial": true,
+      "redistributable": true,
+      "gate_setting": null,
+      "attribution": "Mitra-v2 by AWS AutoGluon, Apache-2.0. Checkpoints: HF autogluon/mitra-classifier-2, autogluon/mitra-regressor-2."
+    },
+    "weights": {
+      "classification": {
+        "repo": "autogluon/mitra-classifier-2",
+        "revision": "edada0d20759c58ada8c8605c25f22f6e98ea5f0",
+        "files": [
+          {
+            "path": "model.safetensors",
+            "bytes": 302717904,
+            "url": "https://huggingface.co/autogluon/mitra-classifier-2/resolve/edada0d20759c58ada8c8605c25f22f6e98ea5f0/model.safetensors"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "autogluon/mitra-regressor-2",
+        "revision": "246c7d310fff04296a2388df5f448e3ffe809283",
+        "files": [
+          {
+            "path": "model.safetensors",
+            "bytes": 306776952,
+            "url": "https://huggingface.co/autogluon/mitra-regressor-2/resolve/246c7d310fff04296a2388df5f448e3ffe809283/model.safetensors"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "mitra_v2_raw",
+    "graph": {
+      "classification": "graph_mitra_classification",
+      "regression": "graph_mitra2_regression",
+      "tensor_map": {
+        "classification": "tensor_map_mitra_classification.json",
+        "regression": "tensor_map_mitra2_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "tabdpt-v1-3",
+    "license": {
+      "id": "apache-2.0",
+      "commercial": true,
+      "redistributable": true,
+      "gate_setting": null,
+      "attribution": "TabDPT by Layer 6 AI, Apache-2.0. Checkpoint: HF Layer6/TabDPT (tabdpt1_3.safetensors)."
+    },
+    "weights": {
+      "classification": {
+        "repo": "Layer6/TabDPT",
+        "revision": "a5ca6e01c0fa09ec68c73e958e5199d1932abb3a",
+        "files": [
+          {
+            "path": "tabdpt1_3/model.safetensors",
+            "bytes": 252233296,
+            "url": "https://huggingface.co/Layer6/TabDPT/resolve/a5ca6e01c0fa09ec68c73e958e5199d1932abb3a/tabdpt1_3.safetensors"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "Layer6/TabDPT",
+        "revision": "a5ca6e01c0fa09ec68c73e958e5199d1932abb3a",
+        "files": [
+          {
+            "path": "tabdpt1_3/model.safetensors",
+            "bytes": 252233296,
+            "url": "https://huggingface.co/Layer6/TabDPT/resolve/a5ca6e01c0fa09ec68c73e958e5199d1932abb3a/tabdpt1_3.safetensors"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "tabdpt_v1_raw",
+    "graph": {
+      "classification": "graph_tabdpt13_classification",
+      "regression": "graph_tabdpt13_regression",
+      "tensor_map": {
+        "classification": "tensor_map_tabdpt13_classification.json",
+        "regression": "tensor_map_tabdpt13_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "nori-30m",
+    "license": {
+      "id": "apache-2.0",
+      "commercial": true,
+      "redistributable": true,
+      "gate_setting": null,
+      "attribution": "Nori-30M by Synthefy, Apache-2.0 (code and weights). Checkpoint: HF Synthefy/Nori-30M (nori.pt). Regression only."
+    },
+    "weights": {
+      "regression": {
+        "repo": "Synthefy/Nori-30M",
+        "revision": "63c9f7facf9fb32c37ce3fc2fba331d524696318",
+        "files": [
+          {
+            "path": "model.ckpt",
+            "bytes": 117093952,
+            "url": "https://huggingface.co/Synthefy/Nori-30M/resolve/63c9f7facf9fb32c37ce3fc2fba331d524696318/nori.pt"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "nori_v1_raw",
+    "graph": {
+      "regression": "graph_nori30m_regression",
+      "tensor_map": {
+        "regression": "tensor_map_nori30m_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "nori-1-5",
+    "license": {
+      "id": "apache-2.0",
+      "commercial": true,
+      "redistributable": true,
+      "gate_setting": null,
+      "attribution": "Nori 1.5 by Synthefy, Apache-2.0 (code and weights). Checkpoint: HF Synthefy/Nori-1-5 (nori.pt). Regression only."
+    },
+    "weights": {
+      "regression": {
+        "repo": "Synthefy/Nori-1-5",
+        "revision": "67cfc16070d439990522e2a394fbb4f19273baaa",
+        "files": [
+          {
+            "path": "model.ckpt",
+            "bytes": 83189556,
+            "url": "https://huggingface.co/Synthefy/Nori-1-5/resolve/67cfc16070d439990522e2a394fbb4f19273baaa/nori.pt"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "nori_v15_raw",
+    "graph": {
+      "regression": "graph_nori15_regression",
+      "tensor_map": {
+        "regression": "tensor_map_nori15_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "exaone-tabular",
+    "license": {
+      "id": "exaone-nc-1.2",
+      "commercial": false,
+      "redistributable": false,
+      "gate_setting": "accept_hf_license",
+      "attribution": "EXAONE Tabular by LG AI Research (LG Management Development Institute Co., Ltd.). Code BSD-3-Clause-LG; weights under the EXAONE AI Model License Agreement 1.2 - NC: research and educational use only, NO commercial use of the Model, Derivatives or Output (s. 3.1); a commercial license is a separate agreement with LG. Publications must attribute the Model's name and version (s. 4.3). License: https://huggingface.co/LG-AI-Research/EXAONE-Tabular/blob/main/LICENSE. Checkpoints: HF LG-AI-Research/EXAONE-Tabular."
+    },
+    "weights": {
+      "classification": {
+        "repo": "LG-AI-Research/EXAONE-Tabular",
+        "revision": "093ad1c2613e1e95d26df8610451d2e02ed53cbe",
+        "files": [
+          {
+            "path": "classification/model.safetensors",
+            "bytes": 83286800,
+            "url": "https://huggingface.co/LG-AI-Research/EXAONE-Tabular/resolve/093ad1c2613e1e95d26df8610451d2e02ed53cbe/exaone-tabular-classifier-v1_default.safetensors"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "LG-AI-Research/EXAONE-Tabular",
+        "revision": "093ad1c2613e1e95d26df8610451d2e02ed53cbe",
+        "files": [
+          {
+            "path": "regression/model.safetensors",
+            "bytes": 84502160,
+            "url": "https://huggingface.co/LG-AI-Research/EXAONE-Tabular/resolve/093ad1c2613e1e95d26df8610451d2e02ed53cbe/exaone-tabular-regressor-v1_default.safetensors"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "exaone_v1_raw",
+    "graph": {
+      "classification": "graph_exaone_tabular_classification",
+      "regression": "graph_exaone_tabular_regression",
+      "tensor_map": {
+        "classification": "tensor_map_exaone_tabular_classification.json",
+        "regression": "tensor_map_exaone_tabular_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "causilo-1-5",
+    "license": {
+      "id": "nums-ai-model-license",
+      "commercial": false,
+      "redistributable": false,
+      "gate_setting": "accept_hf_license",
+      "attribution": "Causilo 1.5 by Nums AI Inc. Code Apache-2.0; weights Nums AI Model License: non-commercial research, testing and evaluation only. Commercial or production use of the model or its outputs, and hosted/API/SaaS services whether paid or free, require a separate license: contact@nums.world. License: https://huggingface.co/nums-ai/causilo-1.5/blob/main/LICENSE. Checkpoints: HF nums-ai/causilo-1.5."
+    },
+    "weights": {
+      "classification": {
+        "repo": "nums-ai/causilo-1.5",
+        "revision": "c2109e225b6cad0e827acf2e454c82fc550f5e7e",
+        "files": [
+          {
+            "path": "classification/model.safetensors",
+            "bytes": 1100272392,
+            "url": "https://huggingface.co/nums-ai/causilo-1.5/resolve/c2109e225b6cad0e827acf2e454c82fc550f5e7e/classifier/model.safetensors"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "nums-ai/causilo-1.5",
+        "revision": "c2109e225b6cad0e827acf2e454c82fc550f5e7e",
+        "files": [
+          {
+            "path": "regression/model.safetensors",
+            "bytes": 1108332156,
+            "url": "https://huggingface.co/nums-ai/causilo-1.5/resolve/c2109e225b6cad0e827acf2e454c82fc550f5e7e/regressor/model.safetensors"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "causilo_v1_5_raw",
+    "graph": {
+      "classification": "graph_causilo15_classification",
+      "regression": "graph_causilo15_regression",
+      "tensor_map": {
+        "classification": "tensor_map_causilo15_classification.json",
+        "regression": "tensor_map_causilo15_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "limix-2",
+    "license": {
+      "id": "limix-non-commercial-v1.0",
+      "commercial": false,
+      "redistributable": false,
+      "gate_setting": "accept_hf_license",
+      "attribution": "Built with StableAI LimiX. LimiX-2 by Stable AI Technology Co., Ltd.; weights under the StableAI LimiX Non-Commercial License v1.0: academic research, education, evaluation and personal experimentation only. The model and its outputs may not be used for any commercial purpose, which includes internal business operations, production deployment and hosted/API/SaaS services, nor to develop, train or improve a competing foundation model. Commercial use requires a separate agreement with StableAI. License: https://huggingface.co/stable-ai/LimiX-2-1016/blob/main/LICENSE. Checkpoint: HF stable-ai/LimiX-2-1016."
+    },
+    "weights": {
+      "classification": {
+        "repo": "stable-ai/LimiX-2-1016",
+        "revision": "276f3d3266d2c7b360ddecb04ada1552c6f15b4e",
+        "files": [
+          {
+            "path": "model.ckpt",
+            "bytes": 1625774719,
+            "url": "https://huggingface.co/stable-ai/LimiX-2-1016/resolve/276f3d3266d2c7b360ddecb04ada1552c6f15b4e/LimiX-2-1016.ckpt"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "stable-ai/LimiX-2-1016",
+        "revision": "276f3d3266d2c7b360ddecb04ada1552c6f15b4e",
+        "files": [
+          {
+            "path": "model.ckpt",
+            "bytes": 1625774719,
+            "url": "https://huggingface.co/stable-ai/LimiX-2-1016/resolve/276f3d3266d2c7b360ddecb04ada1552c6f15b4e/LimiX-2-1016.ckpt"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "limix_v2_raw",
+    "graph": {
+      "classification": "graph_limix2_classification",
+      "regression": "graph_limix2_regression",
+      "tensor_map": {
+        "classification": "tensor_map_limix2_classification.json",
+        "regression": "tensor_map_limix2_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "inpriora",
+    "license": {
+      "id": "apache-2.0",
+      "commercial": true,
+      "redistributable": true,
+      "gate_setting": null,
+      "attribution": "Inpriora by Ant Group, Apache-2.0 (code and weights). Checkpoints: HF ai-for-data/inpriora."
+    },
+    "weights": {
+      "classification": {
+        "repo": "ai-for-data/inpriora",
+        "revision": "8c41fb1a17dc775cf5c2d76bbe91097d55a040c9",
+        "files": [
+          {
+            "path": "classification/model.safetensors",
+            "bytes": 472210624,
+            "url": "https://huggingface.co/ai-for-data/inpriora/resolve/8c41fb1a17dc775cf5c2d76bbe91097d55a040c9/classifier/model.safetensors"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "ai-for-data/inpriora",
+        "revision": "8c41fb1a17dc775cf5c2d76bbe91097d55a040c9",
+        "files": [
+          {
+            "path": "regression/model.safetensors",
+            "bytes": 484527492,
+            "url": "https://huggingface.co/ai-for-data/inpriora/resolve/8c41fb1a17dc775cf5c2d76bbe91097d55a040c9/regressor/model.safetensors"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "inpriora_v1_minimal",
+    "graph": {
+      "classification": "graph_inpriora_classification",
+      "regression": "graph_inpriora_regression",
+      "tensor_map": {
+        "classification": "tensor_map_inpriora_classification.json",
+        "regression": "tensor_map_inpriora_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "kumo-tabular-small",
+    "license": {
+      "id": "openmdw-1.1",
+      "commercial": true,
+      "redistributable": true,
+      "gate_setting": null,
+      "text_resource": "license_openmdw_1_1_nvidia.txt",
+      "attribution": "NVIDIA Kumo-Tabular (small; 27.5 M / 28.5 M parameters classifier / regressor). Code Apache-2.0 (NVIDIA/structured-data-models); weights OpenMDW-1.1, Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. Commercial use is permitted. If you distribute any portion of the Model Materials, retain a copy of the OpenMDW-1.1 agreement and NVIDIA's copyright and origin notices (both follow, as this extension carries them): https://huggingface.co/nvidia/Kumo-Tabular/blob/main/LICENSE. Checkpoints: HF nvidia/Kumo-Tabular v1.0.1 (small/)."
+    },
+    "weights": {
+      "classification": {
+        "repo": "nvidia/Kumo-Tabular",
+        "revision": "b2f5a9d6404e3574df6c30cc6ae66a30b8e4f06f",
+        "files": [
+          {
+            "path": "small/classification/model.ckpt",
+            "bytes": 109936978,
+            "url": "https://huggingface.co/nvidia/Kumo-Tabular/resolve/b2f5a9d6404e3574df6c30cc6ae66a30b8e4f06f/small/classifier.pt"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "nvidia/Kumo-Tabular",
+        "revision": "b2f5a9d6404e3574df6c30cc6ae66a30b8e4f06f",
+        "files": [
+          {
+            "path": "small/regression/model.ckpt",
+            "bytes": 113968523,
+            "url": "https://huggingface.co/nvidia/Kumo-Tabular/resolve/b2f5a9d6404e3574df6c30cc6ae66a30b8e4f06f/small/regressor.pt"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "kumo_tabular_v1_minimal",
+    "graph": {
+      "classification": "graph_kumo_small_classification",
+      "regression": "graph_kumo_small_regression",
+      "tensor_map": {
+        "classification": "tensor_map_kumo_small_classification.json",
+        "regression": "tensor_map_kumo_small_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "kumo-tabular-medium",
+    "license": {
+      "id": "openmdw-1.1",
+      "commercial": true,
+      "redistributable": true,
+      "gate_setting": null,
+      "text_resource": "license_openmdw_1_1_nvidia.txt",
+      "attribution": "NVIDIA Kumo-Tabular (medium; 61.5 M / 62.5 M parameters classifier / regressor). Code Apache-2.0 (NVIDIA/structured-data-models); weights OpenMDW-1.1, Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. Commercial use is permitted. If you distribute any portion of the Model Materials, retain a copy of the OpenMDW-1.1 agreement and NVIDIA's copyright and origin notices (both follow, as this extension carries them): https://huggingface.co/nvidia/Kumo-Tabular/blob/main/LICENSE. Checkpoints: HF nvidia/Kumo-Tabular v1.0.1 (medium/)."
+    },
+    "weights": {
+      "classification": {
+        "repo": "nvidia/Kumo-Tabular",
+        "revision": "b2f5a9d6404e3574df6c30cc6ae66a30b8e4f06f",
+        "files": [
+          {
+            "path": "medium/classification/model.ckpt",
+            "bytes": 246117940,
+            "url": "https://huggingface.co/nvidia/Kumo-Tabular/resolve/b2f5a9d6404e3574df6c30cc6ae66a30b8e4f06f/medium/classifier.pt"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "nvidia/Kumo-Tabular",
+        "revision": "b2f5a9d6404e3574df6c30cc6ae66a30b8e4f06f",
+        "files": [
+          {
+            "path": "medium/regression/model.ckpt",
+            "bytes": 250144651,
+            "url": "https://huggingface.co/nvidia/Kumo-Tabular/resolve/b2f5a9d6404e3574df6c30cc6ae66a30b8e4f06f/medium/regressor.pt"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "kumo_tabular_v1_minimal",
+    "graph": {
+      "classification": "graph_kumo_medium_classification",
+      "regression": "graph_kumo_medium_regression",
+      "tensor_map": {
+        "classification": "tensor_map_kumo_medium_classification.json",
+        "regression": "tensor_map_kumo_medium_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "kumo-tabular-large",
+    "license": {
+      "id": "openmdw-1.1",
+      "commercial": true,
+      "redistributable": true,
+      "gate_setting": null,
+      "text_resource": "license_openmdw_1_1_nvidia.txt",
+      "attribution": "NVIDIA Kumo-Tabular (large; 213.7 M / 215.7 M parameters classifier / regressor). Code Apache-2.0 (NVIDIA/structured-data-models); weights OpenMDW-1.1, Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. Commercial use is permitted. If you distribute any portion of the Model Materials, retain a copy of the OpenMDW-1.1 agreement and NVIDIA's copyright and origin notices (both follow, as this extension carries them): https://huggingface.co/nvidia/Kumo-Tabular/blob/main/LICENSE. Checkpoints: HF nvidia/Kumo-Tabular v1.0.1 (large/)."
+    },
+    "weights": {
+      "classification": {
+        "repo": "nvidia/Kumo-Tabular",
+        "revision": "b2f5a9d6404e3574df6c30cc6ae66a30b8e4f06f",
+        "files": [
+          {
+            "path": "large/classification/model.ckpt",
+            "bytes": 854850034,
+            "url": "https://huggingface.co/nvidia/Kumo-Tabular/resolve/b2f5a9d6404e3574df6c30cc6ae66a30b8e4f06f/large/classifier.pt"
+          }
+        ]
+      },
+      "regression": {
+        "repo": "nvidia/Kumo-Tabular",
+        "revision": "b2f5a9d6404e3574df6c30cc6ae66a30b8e4f06f",
+        "files": [
+          {
+            "path": "large/regression/model.ckpt",
+            "bytes": 862909259,
+            "url": "https://huggingface.co/nvidia/Kumo-Tabular/resolve/b2f5a9d6404e3574df6c30cc6ae66a30b8e4f06f/large/regressor.pt"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "kumo_tabular_v1_minimal",
+    "graph": {
+      "classification": "graph_kumo_large_classification",
+      "regression": "graph_kumo_large_regression",
+      "tensor_map": {
+        "classification": "tensor_map_kumo_large_classification.json",
+        "regression": "tensor_map_kumo_large_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
+    "id": "tabfm-v1",
+    "license": {
+      "id": "tabfm-non-commercial-v1.0",
+      "commercial": false,
+      "redistributable": false,
+      "gate_setting": "accept_hf_license"
+    },
+    "preprocessing_profile": "tabfm-v1",
+    "weights": {
+      "classification": {
+        "repo": "google/tabfm-1.0.0-pytorch",
+        "revision": "77cb9cc1b4fd3a9c77fbb9552c218200bb4dab83",
+        "files": [
+          {
+            "path": "classification/model.safetensors",
+            "bytes": 6557888408
+          }
+        ]
+      },
+      "regression": {
+        "repo": "google/tabfm-1.0.0-pytorch",
+        "revision": "77cb9cc1b4fd3a9c77fbb9552c218200bb4dab83",
+        "files": [
+          {
+            "path": "regression/model.safetensors",
+            "bytes": 6591243724
+          }
+        ]
+      }
+    },
+    "graph": {
+      "classification": "graph_classification",
+      "regression": "graph_regression"
+    }
+  }
+]

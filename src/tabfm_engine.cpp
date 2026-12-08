@@ -21,6 +21,7 @@
 //===----------------------------------------------------------------------===//
 
 #include "tabfm_predict.hpp"
+#include "tabfm_weights.hpp"
 #include "tabfm_preprocess.hpp"
 #include "tabfm_manifest.hpp"
 #include "tabfm_registry.hpp"
@@ -348,6 +349,17 @@ string ResolveWeightsPath(FileSystem &fs, const ModelManifest &manifest, const s
 			return candidate;
 		}
 	}
+	// Older installations may only have the original checkpoint. Restore locally,
+	// preserving the upstream cache identity; no source move causes a download.
+	if (file.fallback.format == "ckpt") {
+		for (auto &candidate : candidates) {
+			auto legacy = fs.JoinPath(DirName(candidate), StringUtil::Split(file.fallback.path, "/").back());
+			if (RestoreMirrorCache(fs, file, candidate, legacy,
+			                       ExpectedWeightsHeaderShaFor(manifest.model, task_name), manifest.tensor_map_path)) {
+				return candidate;
+			}
+		}
+	}
 	// Name the MODEL and the task separately — this used to interpolate the task
 	// into the "model '%s'" slot, so a missing tabpfn-v2-5 reported itself as
 	// model 'classification'.
@@ -428,6 +440,17 @@ void ResolveModelArtifacts(FileSystem &fs, const PredictContext &ctx, TabFMTask 
 	// to date before any of them looks: only tabfm_download used to, so a cache holding an older release's
 	// conversion was refused on every GPU with advice that could not help.
 	if (is_builtin) {
+		const auto &file = resolved.manifest.files.front();
+		if (file.fallback.format == "ckpt") {
+			const auto expected = ExpectedWeightsHeaderShaFor(resolved.manifest.model, task_name);
+			if (!expected.empty() && WeightsHeaderSha(fs, resolved.weights_path) != expected) {
+				auto legacy = fs.JoinPath(DirName(resolved.weights_path), StringUtil::Split(file.fallback.path, "/").back());
+				if (!RestoreMirrorCache(fs, file, resolved.weights_path, legacy, expected, resolved.manifest.tensor_map_path)) {
+					throw IOException("tabfm: stale mirrored weights; run CALL tabfm_download('%s', model := '%s') to restore the pinned artifact",
+					                  task_name, resolved.manifest.model);
+				}
+			}
+		}
 		const auto declared = StringUtil::Split(resolved.manifest.files.front().path, "/").back();
 		auto converted = RefreshConvertedWeights(fs, fs.JoinPath(DirName(resolved.weights_path), declared),
 		                                         ExpectedWeightsHeaderShaFor(resolved.manifest.model, task_name),

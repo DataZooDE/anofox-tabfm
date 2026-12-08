@@ -25,8 +25,8 @@ row and feature caps are the global `anofox_tabfm_max_rows` / `anofox_tabfm_max_
 | `tabdpt` | Layer 6 AI | classify, regress | `apache-2.0` | `true` | no | ~254 MB, one file for both tasks | TabDPT v1.2 |
 | `tabdpt-v1-3` | Layer 6 AI | classify, regress | `apache-2.0` | `true` | no | ~252 MB, one file for both tasks | TabDPT v1.3 |
 | `tabicl-v2` | Inria (soda-inria) | classify, regress | `bsd-3-clause` | `true` | no | ~110 MB / ~114 MB | the [context cache](#context-cache) model |
-| `orion-bix` | Lexsi Labs | classify | `mit` | `true` | no | ~315 MB | classify only |
-| `orion-msp` | Lexsi Labs | classify | `mit` | `true` | no | ~336 MB | classify only |
+| `orion-bix` | Lexsi Labs | classify | `mit` | `true` | no | ~108 MB | classify only |
+| `orion-msp` | Lexsi Labs | classify | `mit` | `true` | no | ~112 MB | classify only |
 | `nori-30m` | Synthefy | regress | `apache-2.0` | `true` | no | ~117 MB | regress only, so `tabfm_generate` refuses it and `tabfm_impute` fills numeric columns only; recommended at most 5,000 rows and 100 features |
 | `nori-1-5` | Synthefy | regress | `apache-2.0` | `true` | no | ~83 MB | Nori 1.5 ("Model v3"), ~20.8 M parameters; regress only, so `tabfm_generate` refuses it and `tabfm_impute` fills numeric columns only; a two-phase encoder; recommended at most 2,000 rows and 100 features (CPU: 2,000 x 20 takes 12 s and 1.3 GB, 1,000 x 100 takes 23 s and 1.6 GB) |
 | `inpriora` | Ant Group | classify, regress | `apache-2.0` | `true` | no | ~472 MB / ~485 MB | 118 M / 121 M parameters; recommended at most 5,000 rows and 100 features (CPU: 2,000 x 20 takes 6 s and 1.2 GB); upstream uses a softmax temperature of 1.0 where tabfm defaults to 0.9: `opts := MAP{'softmax_temperature': '1.0'}` gives its probabilities |
@@ -64,6 +64,49 @@ decode) is checked against each model's PyTorch reference ([docs/REAL_MODELS.md]
 registry** (`model :=`, `tabfm_list_models()`, `tabfm_register_model`) makes another model a data change,
 not new C++. For an air-gapped machine, pre-seed the cache directory.
 
+## Pinned model mirror
+
+The default sources for `mitra`, `mitra-v2`, `tabdpt`, `tabdpt-v1-3`, `orion-bix`,
+`orion-msp`, `tabicl-v2`, `nori-30m`, `nori-1-5` and all three `kumo-tabular-*` sizes
+are [datazoo/anofox-tabfm-models](https://huggingface.co/datazoo/anofox-tabfm-models).
+Each model has its own subfolder, source revisions, original-author attribution,
+LICENSE/NOTICE and file checksums. Licence gates and existing attribution remain
+unchanged; `tabfm_list_models().attribution` also identifies the mirror.
+
+Default files are already in the engine's compute format: unchanged safetensors
+remain byte-identical; checkpoint sources are converted ahead of time using the
+same native converter and tensor selection as the existing inference path.
+There is no first-use conversion for a successful mirror download. No quantized
+variant is a default or part of this mirror release. Orion-BiX downloads about
+108 MB instead of 315 MB; Orion-MSP about 112 MB instead of 336 MB.
+
+The extension pins an immutable mirror commit (`c84cb90`).
+A connection failure or 404 permits fallback; authentication, size or SHA-256
+failures do not. Both sources must produce the same verified artifact. For a
+checkpoint fallback, its own pinned hash is checked before conversion, then the
+converted file must match the mirror artifact's hash. The returned `url` identifies
+the source used. Partial or invalid files are not published.
+
+The cache stays under the **original upstream repo and revision**, so changing
+the source does not re-download existing weights. A matching converted-only
+cache works without the original checkpoint. The default mirror setting does
+not change sources for TabPFN (any version), Google TabFM, Causilo, LimiX, EXAONE,
+or Inpriora.
+
+For an offline staging mirror, set its root (containing model subfolders):
+
+```sql
+SET anofox_tabfm_model_base_url = 'file:///path/to/anofox-tabfm-models';
+CALL tabfm_download('classification', model := 'mitra');
+```
+
+An HTTPS override is the complete resolve base, including its immutable commit,
+for example `https://huggingface.co/datazoo/anofox-tabfm-models/resolve/<commit>`.
+`SET anofox_tabfm_model_base_url = '';` restores the bundled pin. A `file://`
+mirror needs no httpfs extension. Changing the base never changes expected hashes.
+Rebuild instructions and the exact per-model byte comparison are in
+[tools/mirror_models/README.md](../../tools/mirror_models/README.md).
+
 ## Managing weights
 
 Every lifecycle function takes the task first and `model :=` (or falls back to
@@ -71,7 +114,7 @@ Every lifecycle function takes the task first and `model :=` (or falls back to
 
 | Call | What it does |
 |---|---|
-| `CALL tabfm_download(task [, revision], model := '<id>')` | fetch the weights into the cache; one row per file (`file, url, bytes, status`). For `nori-30m`, `nori-1-5` and the Kumo models a second row (`url` NULL) is the `model.safetensors` it writes from the checkpoint for the GPU graphs: `converted`, or `cached` when already there. A missing or outdated converted file is also rewritten from the checkpoint the next time a predict or `tabfm_backends()` resolves the model, so a cache left by an older release is not refused on the GPU |
+| `CALL tabfm_download(task [, revision], model := '<id>')` | Fetch verified weights into the cache; one row per artifact (`file, url, bytes, status`). Mirrored models download ready safetensors. Existing upstream caches are reused, including converted-only caches; checkpoint-only caches are converted locally without a download. Unmirrored checkpoint models retain their existing conversion rows. |
 | `CALL tabfm_load(task, model := '<id>')` | check that the weights are downloaded and fail with the fix if not; the session itself is built on the first predict |
 | `CALL tabfm_unload([task], model := '<id>')` | free a loaded session (all of them without a task); memory returns to baseline |
 | `CALL tabfm_remove(task [, revision], model := '<id>')` | delete the weights from the cache |

@@ -1,5 +1,7 @@
 # Real tabular foundation models in `anofox_tabfm`
 
+Current download defaults for Mitra, TabDPT, Orion, TabICL v2, Nori and Kumo are preconverted safetensors from the [pinned mirror](api/02-models-and-weights.md#pinned-model-mirror). The upstream checkpoint and conversion descriptions below document provenance and fallback behavior. Existing upstream cache paths and numerical behavior are preserved.
+
 Status of onboarding real (non-fixture) tabular foundation models behind the
 extension's fixed ONNX engine contract.
 

@@ -118,6 +118,27 @@ vector<ManifestFile> ParseFileArray(yyjson_val *files_val, const string &path) {
 			Fail(path, "file \"" + file.path + "\": \"bytes\" must be non-negative");
 		}
 		file.bytes = UnsafeNumericCast<idx_t>(bytes);
+		file.sha256 = OptStr(entry, "sha256", "", path);
+		auto fallback = yyjson_obj_get(entry, "fallback");
+		if (fallback) {
+			if (!yyjson_is_obj(fallback)) { Fail(path, "fallback must be an object"); }
+			file.fallback.url = ReqStr(fallback, "url", path);
+			file.fallback.sha256 = ReqStr(fallback, "sha256", path);
+			file.fallback.path = ReqStr(fallback, "path", path);
+			file.fallback.format = ReqStr(fallback, "format", path);
+			auto n = OptInt(fallback, "bytes", 0);
+			if (n <= 0 || (file.fallback.format != "ckpt" && file.fallback.format != "safetensors")) {
+				Fail(path, "fallback requires positive bytes and format ckpt or safetensors");
+			}
+			file.fallback.bytes = NumericCast<idx_t>(n);
+		}
+		auto valid_hash = [](const string &hash) {
+			return hash.size() == 64 && hash.find_first_not_of("0123456789abcdef") == string::npos;
+		};
+		if ((!file.sha256.empty() && !valid_hash(file.sha256)) ||
+		    (fallback && (!valid_hash(file.sha256) || !valid_hash(file.fallback.sha256)))) {
+			Fail(path, "sha256 must contain 64 lowercase hexadecimal characters");
+		}
 		files.push_back(std::move(file));
 	}
 	return files;
