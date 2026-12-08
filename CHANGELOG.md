@@ -5,6 +5,21 @@ All notable changes to `anofox_tabfm` are documented here. The format follows
 
 ## [Unreleased]
 
+## [v2026.12.08] - 2026-12-08
+
+### Changed
+- **Permissively licensed models download from DataZoo's Hugging Face mirror** (#128). mitra, mitra-v2, tabdpt, tabdpt-v1-3, orion-bix,
+  orion-msp, tabicl-v2, nori-30m, nori-1-5 and kumo-tabular small/medium/large come as compute-format safetensors from
+  [`datazoo/anofox-tabfm-models`](https://huggingface.co/datazoo/anofox-tabfm-models) at a pinned commit. Orion needs no checkpoint
+  conversion at first use any more and downloads about a third of the bytes (Orion-BiX 315 to 108 MB, Orion-MSP 336 to 112 MB); the others
+  are the same bytes. A 404 or connection error falls back to the pinned upstream source; a size or SHA-256 mismatch never does. Existing
+  caches are reused. The new setting `anofox_tabfm_model_base_url` points elsewhere (an `https://` resolve base or a `file://` staging
+  directory). TabPFN, Google TabFM, Causilo, LimiX and EXAONE are not mirrored (licenses).
+
+### Fixed
+- **`INSTALL anofox_tabfm FROM community` serves a current build with the Kumo-Tabular models** (#114), and each release carries the
+  CPU extension binaries for every platform.
+
 ## [v2026.12.05] - 2026-12-03
 
 ### Fixed
