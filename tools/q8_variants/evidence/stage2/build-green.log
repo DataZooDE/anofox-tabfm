@@ -1,0 +1,179 @@
+Makefile:36: warning: overriding recipe for target 'test_release_internal'
+extension-ci-tools/makefiles/duckdb_extension.Makefile:203: warning: ignoring old recipe for target 'test_release_internal'
+Makefile:40: warning: overriding recipe for target 'test_debug_internal'
+extension-ci-tools/makefiles/duckdb_extension.Makefile:205: warning: ignoring old recipe for target 'test_debug_internal'
+Makefile:44: warning: overriding recipe for target 'test_reldebug_internal'
+extension-ci-tools/makefiles/duckdb_extension.Makefile:207: warning: ignoring old recipe for target 'test_reldebug_internal'
+mkdir -p build/release
+cmake -G "Ninja" -DFORCE_COLORED_OUTPUT=1 -DEXTENSION_STATIC_BUILD=1  -DDUCKDB_EXTENSION_CONFIGS='/home/jr/Projects/datazoo/anofox-tabfm-q8/extension_config.cmake'   -DOSX_BUILD_ARCH=   -DDUCKDB_EXPLICIT_PLATFORM='' -DCUSTOM_LINKER= -DOVERRIDE_GIT_DESCRIBE="" -DUNITTEST_ROOT_DIRECTORY="/home/jr/Projects/datazoo/anofox-tabfm-q8/" -DBENCHMARK_ROOT_DIRECTORY="/home/jr/Projects/datazoo/anofox-tabfm-q8/" -DENABLE_UNITTEST_CPP_TESTS=FALSE -DENABLE_EXTENSION_AUTOLOADING=0 -DENABLE_EXTENSION_AUTOINSTALL=0 -DBUILD_EXTENSION_TEST_DEPS=default -DCMAKE_TOOLCHAIN_FILE= -DVCPKG_BUILD=OFF  -DCMAKE_BUILD_TYPE=Release -S "./duckdb/" -B build/release
+-- git hash 069cc9f9b5, version v1.5.6, extension folder v1.5.6
+-- Build workers: compile=4 link_release=4 link_non_release=2
+-- Extensions will be deployed to: /home/jr/Projects/datazoo/anofox-tabfm-q8/build/release/repository
+-- Load extension 'anofox_tabfm' from '/home/jr/Projects/datazoo/anofox-tabfm-q8' @ 1ef95f8
+-- Load extension 'core_functions' from '/home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/extensions' @ v1.5.6
+-- Load extension 'parquet' from '/home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/extensions' @ v1.5.6
+-- Warning: ccache not found - consider installing it for faster compilation or disable this warning with GGML_CCACHE=OFF
+-- CMAKE_SYSTEM_PROCESSOR: x86_64
+-- GGML_SYSTEM_ARCH: x86
+-- Including CPU backend
+-- x86 detected
+-- Adding CPU backend variant ggml-cpu: -msse4.2;-mf16c;-mfma;-mbmi2;-mavx;-mavx2 GGML_SSE42;GGML_F16C;GGML_FMA;GGML_BMI2;GGML_AVX;GGML_AVX2
+-- ggml version: 1.0.0
+-- ggml commit:  d9fe7bff
+-- Extensions linked into DuckDB: [anofox_tabfm, core_functions, parquet]
+-- Tests loaded for extensions: [anofox_tabfm]
+-- Configuring done (1.9s)
+-- Generating done (0.4s)
+-- Build files have been written to: /home/jr/Projects/datazoo/anofox-tabfm-q8/build/release
+cmake --build build/release --config Release
+[1/11] Updating .cache/clangd (release)
+[2/11] Building CXX object extension/anofox_tabfm/CMakeFiles/anofox_tabfm_unittest_tests.dir/test/cpp/test_tabfm_registry.cpp.o
+[3/11] Building CXX object extension/anofox_tabfm/CMakeFiles/anofox_tabfm_loadable_extension.dir/src/tabfm_weights.cpp.o
+In file included from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/execution/operator/csv_scanner/encode/csv_encoder.hpp:14,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/execution/operator/csv_scanner/csv_file_handle.hpp:15,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/execution/operator/csv_scanner/csv_buffer.hpp:12,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/execution/operator/csv_scanner/csv_reader_options.hpp:11,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/common/serializer/deserializer.hpp:19,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/main/secret/secret.hpp:13,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/main/extension/extension_loader.hpp:14,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/src/include/tabfm_registration.hpp:4,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/src/tabfm_weights.cpp:1:
+/home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/main/client_context.hpp:66:7: warning: defining ‘duckdb::ClientContext’, which previously failed to be complete in a SFINAE context [-Wsfinae-incomplete=]
+   66 | class ClientContext : public enable_shared_from_this<ClientContext> {
+      |       ^~~~~~~~~~~~~
+In file included from /usr/include/c++/16/bits/shared_ptr_base.h:57,
+                 from /usr/include/c++/16/bits/shared_ptr.h:53,
+                 from /usr/include/c++/16/memory:82,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/common/constants.hpp:11,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/common/string_util.hpp:11,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/common/case_insensitive_map.hpp:14,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/src/include/tabfm_registration.hpp:3:
+/usr/include/c++/16/bits/refwrap.h:227:12: note: here.  Use ‘-Wsfinae-incomplete=2’ for a diagnostic at that point
+  227 |     struct _Reference_wrapper_base
+      |            ^~~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/table/column_segment.hpp:14,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/table/column_segment_tree.hpp:12,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/table/column_data.hpp:16,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/table_storage_info.hpp:13,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/index.hpp:14,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/data_table.hpp:14,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/optimizer/filter_combiner.hpp:18,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/common/hive_partitioning.hpp:13,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/common/multi_file/multi_file_options.hpp:12,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/execution/operator/csv_scanner/csv_reader_options.hpp:19:
+/home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/function/compression_function.hpp:37:7: warning: defining ‘duckdb::CompressionInfo’, which previously failed to be complete in a SFINAE context [-Wsfinae-incomplete=]
+   37 | class CompressionInfo {
+      |       ^~~~~~~~~~~~~~~
+/usr/include/c++/16/bits/refwrap.h:227:12: note: here.  Use ‘-Wsfinae-incomplete=2’ for a diagnostic at that point
+  227 |     struct _Reference_wrapper_base
+      |            ^~~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/table/table_index_list.hpp:12,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/table/data_table_info.hpp:11,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/data_table.hpp:17:
+/home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/execution/index/bound_index.hpp:60:7: warning: defining ‘duckdb::BoundIndex’, which previously failed to be complete in a SFINAE context [-Wsfinae-incomplete=]
+   60 | class BoundIndex : public Index {
+      |       ^~~~~~~~~~
+/usr/include/c++/16/bits/refwrap.h:227:12: note: here.  Use ‘-Wsfinae-incomplete=2’ for a diagnostic at that point
+  227 |     struct _Reference_wrapper_base
+      |            ^~~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/data_table.hpp:20:
+/home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/table/row_group_collection.hpp:46:7: warning: defining ‘duckdb::RowGroupCollection’, which previously failed to be complete in a SFINAE context [-Wsfinae-incomplete=]
+   46 | class RowGroupCollection {
+      |       ^~~~~~~~~~~~~~~~~~
+/usr/include/c++/16/bits/refwrap.h:227:12: note: here.  Use ‘-Wsfinae-incomplete=2’ for a diagnostic at that point
+  227 |     struct _Reference_wrapper_base
+      |            ^~~~~~~~~~~~~~~~~~~~~~~
+/home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/data_table.hpp:60:7: warning: defining ‘duckdb::DataTable’, which previously failed to be complete in a SFINAE context [-Wsfinae-incomplete=]
+   60 | class DataTable : public enable_shared_from_this<DataTable> {
+      |       ^~~~~~~~~
+/usr/include/c++/16/bits/refwrap.h:227:12: note: here.  Use ‘-Wsfinae-incomplete=2’ for a diagnostic at that point
+  227 |     struct _Reference_wrapper_base
+      |            ^~~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb.hpp:12,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb-compat/include/duckdb_compat.hpp:9,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/src/include/anofox_function_alias.hpp:11,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/src/tabfm_weights.cpp:2:
+/home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/main/database.hpp:40:7: warning: defining ‘duckdb::DatabaseInstance’, which previously failed to be complete in a SFINAE context [-Wsfinae-incomplete=]
+   40 | class DatabaseInstance : public enable_shared_from_this<DatabaseInstance> {
+      |       ^~~~~~~~~~~~~~~~
+/usr/include/c++/16/bits/refwrap.h:227:12: note: here.  Use ‘-Wsfinae-incomplete=2’ for a diagnostic at that point
+  227 |     struct _Reference_wrapper_base
+      |            ^~~~~~~~~~~~~~~~~~~~~~~
+[4/11] Building CXX object extension/anofox_tabfm/CMakeFiles/anofox_tabfm_extension.dir/src/tabfm_weights.cpp.o
+In file included from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/execution/operator/csv_scanner/encode/csv_encoder.hpp:14,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/execution/operator/csv_scanner/csv_file_handle.hpp:15,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/execution/operator/csv_scanner/csv_buffer.hpp:12,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/execution/operator/csv_scanner/csv_reader_options.hpp:11,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/common/serializer/deserializer.hpp:19,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/main/secret/secret.hpp:13,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/main/extension/extension_loader.hpp:14,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/src/include/tabfm_registration.hpp:4,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/src/tabfm_weights.cpp:1:
+/home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/main/client_context.hpp:66:7: warning: defining ‘duckdb::ClientContext’, which previously failed to be complete in a SFINAE context [-Wsfinae-incomplete=]
+   66 | class ClientContext : public enable_shared_from_this<ClientContext> {
+      |       ^~~~~~~~~~~~~
+In file included from /usr/include/c++/16/bits/shared_ptr_base.h:57,
+                 from /usr/include/c++/16/bits/shared_ptr.h:53,
+                 from /usr/include/c++/16/memory:82,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/common/constants.hpp:11,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/common/string_util.hpp:11,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/common/case_insensitive_map.hpp:14,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/src/include/tabfm_registration.hpp:3:
+/usr/include/c++/16/bits/refwrap.h:227:12: note: here.  Use ‘-Wsfinae-incomplete=2’ for a diagnostic at that point
+  227 |     struct _Reference_wrapper_base
+      |            ^~~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/table/column_segment.hpp:14,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/table/column_segment_tree.hpp:12,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/table/column_data.hpp:16,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/table_storage_info.hpp:13,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/index.hpp:14,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/data_table.hpp:14,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/optimizer/filter_combiner.hpp:18,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/common/hive_partitioning.hpp:13,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/common/multi_file/multi_file_options.hpp:12,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/execution/operator/csv_scanner/csv_reader_options.hpp:19:
+/home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/function/compression_function.hpp:37:7: warning: defining ‘duckdb::CompressionInfo’, which previously failed to be complete in a SFINAE context [-Wsfinae-incomplete=]
+   37 | class CompressionInfo {
+      |       ^~~~~~~~~~~~~~~
+/usr/include/c++/16/bits/refwrap.h:227:12: note: here.  Use ‘-Wsfinae-incomplete=2’ for a diagnostic at that point
+  227 |     struct _Reference_wrapper_base
+      |            ^~~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/table/table_index_list.hpp:12,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/table/data_table_info.hpp:11,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/data_table.hpp:17:
+/home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/execution/index/bound_index.hpp:60:7: warning: defining ‘duckdb::BoundIndex’, which previously failed to be complete in a SFINAE context [-Wsfinae-incomplete=]
+   60 | class BoundIndex : public Index {
+      |       ^~~~~~~~~~
+/usr/include/c++/16/bits/refwrap.h:227:12: note: here.  Use ‘-Wsfinae-incomplete=2’ for a diagnostic at that point
+  227 |     struct _Reference_wrapper_base
+      |            ^~~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/data_table.hpp:20:
+/home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/table/row_group_collection.hpp:46:7: warning: defining ‘duckdb::RowGroupCollection’, which previously failed to be complete in a SFINAE context [-Wsfinae-incomplete=]
+   46 | class RowGroupCollection {
+      |       ^~~~~~~~~~~~~~~~~~
+/usr/include/c++/16/bits/refwrap.h:227:12: note: here.  Use ‘-Wsfinae-incomplete=2’ for a diagnostic at that point
+  227 |     struct _Reference_wrapper_base
+      |            ^~~~~~~~~~~~~~~~~~~~~~~
+/home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/storage/data_table.hpp:60:7: warning: defining ‘duckdb::DataTable’, which previously failed to be complete in a SFINAE context [-Wsfinae-incomplete=]
+   60 | class DataTable : public enable_shared_from_this<DataTable> {
+      |       ^~~~~~~~~
+/usr/include/c++/16/bits/refwrap.h:227:12: note: here.  Use ‘-Wsfinae-incomplete=2’ for a diagnostic at that point
+  227 |     struct _Reference_wrapper_base
+      |            ^~~~~~~~~~~~~~~~~~~~~~~
+In file included from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb.hpp:12,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb-compat/include/duckdb_compat.hpp:9,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/src/include/anofox_function_alias.hpp:11,
+                 from /home/jr/Projects/datazoo/anofox-tabfm-q8/src/tabfm_weights.cpp:2:
+/home/jr/Projects/datazoo/anofox-tabfm-q8/duckdb/src/include/duckdb/main/database.hpp:40:7: warning: defining ‘duckdb::DatabaseInstance’, which previously failed to be complete in a SFINAE context [-Wsfinae-incomplete=]
+   40 | class DatabaseInstance : public enable_shared_from_this<DatabaseInstance> {
+      |       ^~~~~~~~~~~~~~~~
+/usr/include/c++/16/bits/refwrap.h:227:12: note: here.  Use ‘-Wsfinae-incomplete=2’ for a diagnostic at that point
+  227 |     struct _Reference_wrapper_base
+      |            ^~~~~~~~~~~~~~~~~~~~~~~
+[5/11] Linking CXX static library extension/anofox_tabfm/libanofox_tabfm_extension.a
+[6/11] Linking CXX shared library extension/anofox_tabfm/anofox_tabfm.duckdb_extension
+[7/11] repository
+[8/11] Linking CXX executable tools/plan_serializer
+[9/11] Linking CXX executable duckdb
+[10/11] Linking CXX shared library src/libduckdb.so
+[11/11] Linking CXX executable test/unittest

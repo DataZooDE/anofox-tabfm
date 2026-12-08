@@ -1,0 +1,7 @@
+Filters: test/sql/tabfm_q8_real.test
+
+[0/1] (0%): test/sql/tabfm_q8_real.test
+[1/1] (100%): test/sql/tabfm_q8_real.test
+===============================================================================
+All tests passed (21 assertions in 1 test case)
+

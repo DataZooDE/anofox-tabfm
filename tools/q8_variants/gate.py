@@ -184,6 +184,7 @@ def main():
     ap.add_argument('--cache', type=Path, default=Path.home()/'.cache/anofox-tabfm')
     ap.add_argument('--models', nargs='+', choices=MODELS, default=list(MODELS))
     ap.add_argument('--out', type=Path, default=ROOT/'build/q8-gates')
+    ap.add_argument('--candidate-root', type=Path, help='Register unshipped candidates from this verified staging tree')
     ap.add_argument('--resume', action='store_true', help='Verify and skip already captured oracles; never overwrite')
     args = ap.parse_args()
     if args.mode == 'generate':
@@ -203,6 +204,13 @@ def main():
         protocol_sha256=digest(FIXTURES/'protocol.json'), platform=platform.platform(),
         source_commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
         adapter_commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT/'vendor/anofox-ggml-adapter',text=True).strip())
+    if args.candidate_root:
+        candidate_manifest = args.candidate_root/'manifest.json'
+        staged = json.loads(candidate_manifest.read_text())
+        for name, info in staged['files'].items():
+            path = args.candidate_root/name
+            assert path.stat().st_size == info['bytes'] and digest(path) == info['sha256'], f'Staged artifact changed: {path}'
+        provenance['candidate_manifest_sha256'] = digest(candidate_manifest)
     write_json(args.out/'provenance.json', provenance)
     results = []
     for model in args.models:
@@ -242,7 +250,10 @@ def main():
                     for lane in order:
                         variant = model if lane == 'A' else model+'-q8'
                         dest = args.out/f'{key}-{pair}-{lane}.csv'
-                        metrics = run(args.duckdb,sql(case,task,variant,args.cache,dest),dest)
+                        registration = ''
+                        if lane == 'B' and args.candidate_root:
+                            registration = f"CALL tabfm_register_model(manifest := {literal((args.candidate_root/variant/'model.json').resolve())});"
+                        metrics = run(args.duckdb,registration+sql(case,task,variant,args.cache,dest),dest)
                         pred = predictions(dest,case,task)
                         if lane == 'A':
                             assert pred == oracle, f'fp32 changed from frozen oracle: {key}'

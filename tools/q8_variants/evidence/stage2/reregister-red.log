@@ -1,0 +1,24 @@
+Filters: q8 cache identity: re-registering*
+
+[0/1] (0%): q8 cache identity: re-registering a name cannot reuse the old fp32 session
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+unittest is a Catch v2.13.7 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+q8 cache identity: re-registering a name cannot reuse the old fp32 session
+-------------------------------------------------------------------------------
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_weights.cpp:956
+...............................................................................
+
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_weights.cpp:963: FAILED:
+  REQUIRE( result->HasError() )
+with expansion:
+  false
+
+
+[1/1] (100%): q8 cache identity: re-registering a name cannot reuse the old fp32 session
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 7 | 6 passed | 1 failed
+

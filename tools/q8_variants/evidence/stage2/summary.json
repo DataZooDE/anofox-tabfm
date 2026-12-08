@@ -1,0 +1,99 @@
+{
+  "tabdpt-q8": {
+    "fp32_bytes": 254098072,
+    "q8_bytes": 135949728,
+    "staged_bytes": 137242122,
+    "flips": 2,
+    "max_dprob": 0.09427721426473079,
+    "worst_rmse_delta_percent": 1.1367136541813296,
+    "shipped": false,
+    "reasons": [
+      "classification/linear: seconds",
+      "classification/interaction: quality",
+      "classification/interaction: seconds",
+      "classification/radial: seconds",
+      "regression/linear: quality",
+      "regression/interaction: quality",
+      "regression/radial: quality",
+      "missing osx_arm64 and windows_amd64 execution evidence"
+    ]
+  },
+  "tabdpt-v1-3-q8": {
+    "fp32_bytes": 252233296,
+    "q8_bytes": 134410112,
+    "staged_bytes": 135670329,
+    "flips": 1,
+    "max_dprob": 0.060659668376074505,
+    "worst_rmse_delta_percent": 1.4668046414322422,
+    "shipped": false,
+    "reasons": [
+      "classification/linear: seconds",
+      "classification/interaction: quality",
+      "classification/interaction: seconds",
+      "classification/radial: seconds",
+      "regression/linear: quality",
+      "regression/interaction: quality",
+      "regression/interaction: seconds",
+      "regression/radial: quality",
+      "regression/radial: seconds",
+      "missing osx_arm64 and windows_amd64 execution evidence"
+    ]
+  },
+  "orion-bix-q8": {
+    "fp32_bytes": 108241488,
+    "q8_bytes": 58234432,
+    "staged_bytes": 58802973,
+    "flips": 3,
+    "max_dprob": 0.07914222946181221,
+    "worst_rmse_delta_percent": null,
+    "shipped": false,
+    "reasons": [
+      "classification/interaction: quality",
+      "classification/interaction: seconds",
+      "missing osx_arm64 and windows_amd64 execution evidence"
+    ]
+  },
+  "mitra-q8": {
+    "fp32_bytes": 605401044,
+    "q8_bytes": 161909340,
+    "staged_bytes": 163064228,
+    "flips": 1,
+    "max_dprob": 0.025061339005382433,
+    "worst_rmse_delta_percent": 2.2328964196099106,
+    "shipped": false,
+    "reasons": [
+      "classification/linear: seconds",
+      "classification/interaction: seconds",
+      "classification/radial: quality",
+      "classification/radial: seconds",
+      "regression/linear: quality",
+      "regression/linear: seconds",
+      "regression/interaction: quality",
+      "regression/interaction: seconds",
+      "regression/radial: quality",
+      "regression/radial: seconds",
+      "missing osx_arm64 and windows_amd64 execution evidence"
+    ]
+  },
+  "kumo-tabular-large-q8": {
+    "fp32_bytes": 1717537116,
+    "q8_bytes": 925083060,
+    "staged_bytes": 929112107,
+    "flips": 0,
+    "max_dprob": 0.05571173185808964,
+    "worst_rmse_delta_percent": 0.6215213522104024,
+    "shipped": false,
+    "reasons": [
+      "classification/linear: seconds",
+      "classification/interaction: seconds",
+      "classification/radial: seconds",
+      "regression/linear: quality",
+      "regression/linear: seconds",
+      "regression/interaction: quality",
+      "regression/interaction: seconds",
+      "regression/radial: quality",
+      "regression/radial: seconds",
+      "missing osx_arm64 and windows_amd64 execution evidence"
+    ]
+  }
+}

@@ -1,0 +1,433 @@
+Filters: [tabfm],test/*
+
+[0/380] (0%): anofox_tabfm scaffold: DuckDB opens and answers
+[1/380] (0%): safetensors: valid F32 tensor parses
+[2/380] (0%): safetensors: multiple tensors with I64 and BF16
+[3/380] (0%): safetensors: __metadata__ is exposed
+[4/380] (1%): safetensors: empty tensor (zero-sized dim) is valid
+[5/380] (1%): safetensors: scalar tensor (rank 0) is valid
+[6/380] (1%): safetensors: overflowing shape product is rejected, not silently wrapped
+[7/380] (1%): safetensors: error paths
+[8/380] (2%): safetensors: bf16 -> f32 upcast is a 16-bit shift into the high half
+[9/380] (2%): safetensors: f32 arena materialization
+[10/380] (2%): safetensors: WS-A fixture file parses when present
+[11/380] (2%): q8 storage: packed metadata validates logical shape and byte layout
+[12/380] (3%): q8 manifest: reject unknown weight formats instead of silently treating them as fp32
+[13/380] (3%): q8 manifest: a packed declaration requires a pinned header digest
+[14/380] (3%): manifest: valid manifest round-trips
+[15/380] (3%): manifest: tensor_map may be a file path
+[16/380] (4%): manifest: defaults
+[17/380] (4%): manifest: URL resolution
+[18/380] (4%): manifest: validation errors
+[19/380] (5%): manifest: built-in TabFM v1 manifests
+[20/380] (5%): manifest: load from file
+[21/380] (5%): manifest: WS-A fixture manifest parses when present
+[22/380] (5%): tabfm_devices: every compute-capable KFD node is a rocm device, usable when the plugin carries its architecture
+[23/380] (6%): tabfm_devices: a rocm device is usable only when the ggml plugin ships kernels for its architecture
+[24/380] (6%): tabfm_devices: a CUDA card is usable when the plugin ships kernels for its compute capability
+[25/380] (6%): tabfm_devices: discovery always yields the usable cpu row
+[26/380] (6%): tabfm_devices: ResolveDevice semantics
+[27/380] (7%): tabfm_session: ValidateTabFMOutput enforces the [1,T,C] contract
+[28/380] (7%): tabfm_session: create session with injection and run
+[29/380] (7%): tabfm_session: missing injection maps to the weights-not-loaded error
+[30/380] (7%): tabfm_session: wrong-shape injection maps to the corrupted-checkpoint error
+[31/380] (8%): tabfm_state: a cached session is not reused for a different device
+[32/380] (8%): tabfm_state: load / snapshot / unload-while-in-use / refcount release
+[33/380] (8%): tabfm_state: re-register replaces and evicts the old model
+[34/380] (8%): tabfm_state: the context cache serves exact pairs on the CPU only
+[35/380] (9%): tabfm_state: UnloadAll evicts everything
+[36/380] (9%): tabfm_state: one model caches sessions per device, unload frees them all
+[37/380] (9%): tabfm_state: the session cap evicts oldest-first and spares the newcomer
+[38/380] (10%): tabfm_state: shared across connections via the ObjectCache
+[39/380] (10%): tabfm_session: fixture-model parity vs golden.json (WS-A, rtol 1e-4)
+[40/380] (10%): tabfm_session: an in-process session exists for the CPU only; a GPU device is served by its plugin
+[41/380] (10%): tabfm_devices: the device setting is normalized where dispatch reads it
+[42/380] (11%): model_spec: v1 manifest parses to a single-task spec
+[43/380] (11%): model_spec: v2 manifest parses to a multi-task spec
+[44/380] (11%): model_spec: unknown model id / missing fields error clearly
+[45/380] (11%): model_spec: v2 ext_graph is optional and carried per task
+[46/380] (12%): model_spec: SelectGpuGraph — model-provided wins, bundled needs its header match
+[47/380] (12%): model_spec: NoGpuGraphMessage names the model and the real fix, not ep_path
+[48/380] (12%): model_spec: IsExplicitGpuRequest — only the named device throws
+[49/380] (12%): model_spec: bundled GPU graph ids are model-qualified, tabfm-v1 keeps legacy names
+[50/380] (13%): model_spec: weights-header table is (model, task)-keyed
+[51/380] (13%): model_spec: the whole catalog has (model, task) header hashes for ext graphs
+[52/380] (13%): model_spec: RealTabPFN-2.5 shares 2.5's bundled graphs and header shas
+[53/380] (13%): model_spec: TabDPT's two tasks share a header sha and the plain stem
+[54/380] (14%): model_spec: catalog bundled ids use the resource stems, not the registry ids
+[55/380] (14%): model_spec: listing accepts a converted sibling for a missing .ckpt
+[56/380] (14%): model_spec: session precision key follows the device, not the code path
+[57/380] (15%): servability: a model-provided graph is servable regardless of the bundled one
+[58/380] (15%): servability: a bundled graph needs its header to match the weights
+[59/380] (15%): servability: stale converted weights name the fix, not a graph registration
+[60/380] (15%): servability: a read-only weights directory is its own reason, not 'no graph'
+[61/380] (16%): servability: a model without a usable GPU graph says which graph to register
+[62/380] (16%): servability: a precision the backend cannot run makes it unservable there
+[63/380] (16%): servability: each backend's real precision set
+[64/380] (16%): servability: a vanished device the user ASKED for must raise, never become CPU
+[65/380] (17%): servability: under 'auto' a vanished device falls to the CPU, which is what was asked for
+[66/380] (17%): model_spec: the served artifact is the converted sibling, tried first
+[67/380] (17%): model_spec: Mitra-v2 shares v1's classification GPU graphs, not its regression ones
+[68/380] (17%): model_spec: TabDPT v1.3 has its own stem and one header sha for both tasks
+[69/380] (18%): model_spec: TabPFN-3.5 and 3.5-Fast map to their own stems and header shas
+[70/380] (18%): model_spec: EXAONE Tabular and Nori-30M bundle ext graphs, keyed to the weights they were built against
+[71/380] (18%): model_spec: Nori 1.5 has its own stem, so it is never handed Nori-30M's graphs, and pins its converted-weights header
+[72/380] (18%): model_spec: LimiX-2 has its own stem and header, never LimiX-2M's
+[73/380] (19%): model_spec: Causilo 1.5 has its own stem and headers, never 1.0's
+[74/380] (19%): model_spec: Inpriora uses its id as the stem and pins the released safetensors' headers
+[75/380] (19%): model_spec: Kumo-Tabular sizes map to their own stems and pin their converted-weights headers
+[76/380] (20%): servability: a graph using ops the backend does not implement is not servable there
+[77/380] (20%): servability: a graph the backend runs wrongly is refused with the reason
+[78/380] (20%): model_spec: Causilo bundles ext graphs, keyed to the pinned checkpoint
+[79/380] (20%): servability: no bundled graph is refused on CUDA or ROCm by name
+[80/380] (21%): q8 model spec: v2 task artifacts cannot omit the packed header pin
+[81/380] (21%): q8 variants: rejected candidates remain opt-in and absent from built-ins
+[82/380] (21%): registry: the built-in catalog is always present
+[83/380] (21%): registry: a single SQL-registered model is the implicit default
+[84/380] (22%): registry: several registered models → selection is explicit
+[85/380] (22%): registry: a registered id shadows a built-in of the same id
+[86/380] (22%): registry: RealTabPFN-2.5 is a sibling entry that cannot clobber 2.5's cache
+[87/380] (22%): registry: TabDPT is commercially clean and shares one file across tasks
+[88/380] (23%): registry: Orion-MSP is classify-only alongside its Orion-BiX sibling
+[89/380] (23%): registry: LimiX-2M ships built in, commercial under the Stable AI licence, gated, pinned to the release it was exported from
+[90/380] (23%): registry: Causilo ships built in, non-commercial and gated, pinned to the release it was exported from
+[91/380] (23%): registry: Mitra-v2 is a new entry beside mitra, its classifier reusing v1's graph
+[92/380] (24%): registry: TabDPT v1.3 is a new entry in tabdpt's repo that cannot clobber v1.2's cache
+[93/380] (24%): registry: Nori-30M ships built in, Apache-2.0 and ungated, REGRESSION ONLY, read natively from nori.pt
+[94/380] (24%): registry: Nori 1.5 ships built in next to Nori-30M, Apache-2.0 and ungated, REGRESSION ONLY, read natively from nori.pt
+[95/380] (25%): registry: LimiX-2 ships built in next to LimiX-2M, non-commercial and gated, one checkpoint for both tasks
+[96/380] (25%): registry: Causilo 1.5 ships built in next to 1.0, non-commercial and gated
+[97/380] (25%): registry: Inpriora ships built in, Apache-2.0 and ungated, both tasks, one checkpoint each
+[98/380] (25%): registry: EXAONE Tabular ships built in, non-commercial (EXAONE NC 1.2) and gated, one checkpoint per task
+[99/380] (26%): registry: Kumo-Tabular ships built in at three sizes, commercial and ungated under OpenMDW-1.1, pinned to v1.0.1
+[100/380] (26%): registry: every built-in pins its weights to a Hugging Face commit, with the byte count it serves
+[101/380] (26%): registry: the models whose context outputs are not fitted values ask for a second pass
+[102/380] (26%): registry: every other built-in already produces usable fitted values and pays no second pass
+[103/380] (27%): model spec: a v2 manifest can declare fitted_second_pass, and a typo names the fix
+[104/380] (27%): tabfm_ckpt: native torch .ckpt reader recovers the state_dict
+[105/380] (27%): tabfm_ckpt: non-zip buffer is rejected
+[106/380] (27%): tabfm_ckpt: an ema_state_dict checkpoint (Nori) yields the EMA weights
+[107/380] (28%): tabfm_ckpt: a checkpoint converts to the converter's safetensors, byte for byte
+[108/380] (28%): tabfm_ckpt: the converted header is computable without writing the file
+[109/380] (28%): tabfm_ckpt: a strided view is read in index order, as torch reads it
+[110/380] (28%): tabfm_ckpt: lists beside the state_dict (APPEND, APPENDS) are read past
+[111/380] (29%): tabfm_ckpt: tensor-map aliases rename checkpoint keys
+[112/380] (29%): preprocess: NaN numeric feature is imputed like NULL (never poisons stats)
+[113/380] (29%): preprocess: profile id and task inference
+[114/380] (30%): preprocess: mixed_types golden parity
+[115/380] (30%): preprocess: constant_and_rare golden parity
+[116/380] (30%): preprocess: regression_dates golden parity
+[117/380] (30%): target value: NULL and NaN are MISSING, in every type that can be NULL
+[118/380] (31%): target value: Infinity is INFINITE for floats and for temporal types
+[119/380] (31%): target value: the float32 range boundary for a double model target
+[120/380] (31%): target value: ordinary values, zeros, subnormals, other types and STRINGS are USABLE
+[121/380] (31%): target value: which kinds are errors for a model target
+[122/380] (32%): target value: a finite timestamp far outside the microsecond range is USABLE, not an error
+[123/380] (32%): target value: UHUGEINT is the one integer type that can exceed float32
+[124/380] (32%): preprocess: a NaN target is a QUERY row, the same batch as NULL, in every branch
+[125/380] (32%): preprocess: a table whose targets are ALL missing has no context, whichever marker is used
+[126/380] (33%): preprocess: an Infinity target is an error naming the column, the category, the count and the row
+[127/380] (33%): preprocess: a finite target beyond float32 is an error for REGRESSION only
+[128/380] (33%): preprocess: with several invalid rows the error reports the count and the FIRST row, 1-based
+[129/380] (33%): preprocess: UHUGEINT maximum as a regression target is an error, as a class label it is fine
+[130/380] (34%): preprocess: DATE infinity as a classification target is an error, not the class 'infinity'
+[131/380] (34%): preprocess: the strings 'nan' and 'inf' remain legitimate labels
+[132/380] (34%): preprocess feature: a double beyond float32 is mean-imputed, exactly like NULL
+[133/380] (35%): preprocess feature: UHUGEINT beyond float32 is imputed too
+[134/380] (35%): preprocess feature: a date or timestamp infinity is imputed like NULL, never expanded
+[135/380] (35%): preprocess target scaling: MINMAX maps the train targets to [0, 1] and inverts exactly
+[136/380] (35%): preprocess target scaling: MINMAX handles negative targets, an offset and a constant target
+[137/380] (36%): preprocess target scaling: STANDARD stays the default and RAW ignores the choice
+[138/380] (36%): random: seeded determinism and divergence
+[139/380] (36%): random: NextDouble stays in [0,1) and spans the range
+[140/380] (36%): random: NextBelow is half-open and covers every value
+[141/380] (37%): random: NextDouble(lo,hi) respects bounds and degenerate spans
+[142/380] (37%): random: SampleRange draws without replacement
+[143/380] (37%): random: WeightedChoice tracks its weights
+[144/380] (37%): ensemble: member configs n_estimators=1
+[145/380] (38%): ensemble: member configs n_estimators=4 invariants
+[146/380] (38%): ensemble: member configs are deterministic per seed
+[147/380] (38%): ensemble: members are distinct when the permutation space is small
+[148/380] (38%): ensemble: apply / inverse transforms
+[149/380] (39%): ensemble: temperature softmax (golden)
+[150/380] (39%): ensemble: NNLS classification blend (golden)
+[151/380] (39%): ensemble: NNLS regression blend (golden)
+[152/380] (40%): generate: quantile edges tile the observed range
+[153/380] (40%): generate: ties collapse instead of producing empty bins
+[154/380] (40%): generate: degenerate columns have no edges
+[155/380] (40%): generate: BinOf covers every value including the extremes
+[156/380] (41%): generate: ExpandBin stays inside its bin
+[157/380] (41%): generate: ExpandBin rounds integer columns instead of truncating
+[158/380] (41%): generate: ExpandBin keeps integers within a wide bin
+[159/380] (41%): generate: ExpandBin follows the bin's shape, not its span
+[160/380] (42%): generate: a wide gap is a bin edge, so no bin holds both sides
+[161/380] (42%): generate: nothing is drawn inside a gap
+[162/380] (42%): generate: the bin budget is shared across the clusters a gap separates
+[163/380] (42%): generate: a lone outlier does not take a bin of its own, and is not bridged to
+[164/380] (43%): generate: evenly spread data keeps its plain quantile bins
+[165/380] (43%): generate: numeric columns plan as continuous
+[166/380] (43%): generate: string columns plan as categorical with counts
+[167/380] (43%): generate: booleans are categorical, not continuous
+[168/380] (44%): generate: NULLs are counted, never modelled
+[169/380] (44%): generate: single-valued and all-NULL columns are constant
+[170/380] (44%): generate: high-cardinality categoricals are unsupported, with a reason
+[171/380] (45%): generate: temporal columns are unsupported targets
+[172/380] (45%): generate: bins are capped at the engine's class limit
+[173/380] (45%): generate: categorical marginal follows the observed shares
+[174/380] (45%): generate: continuous marginal stays in the observed range
+[175/380] (46%): generate: constant columns draw their constant
+[176/380] (46%): generate: encoding a target is a lossless round trip
+[177/380] (46%): generate: continuous targets encode to their bin index
+[178/380] (46%): generate: integer categorical decodes back to INTEGER
+[179/380] (47%): generate: point estimates are clamped to the observed range
+[180/380] (47%): generate: sampling follows the model's probabilities
+[181/380] (47%): generate: sampling is keyed, not positional
+[182/380] (47%): generate: sampling falls back to the argmax without a distribution
+[183/380] (48%): generate: continuous fallback expands the bin, not the index
+[184/380] (48%): generate: continuous sampling expands the sampled bin
+[185/380] (48%): generate: sampling is deterministic per seed
+[186/380] (48%): tabfm_bundled_resources: graphs are embedded byte-exact
+[187/380] (49%): tabfm_bundled_resources: tensor maps are embedded and parse
+[188/380] (49%): tabfm_bundled_resources: unknown ids and paths do not match
+[189/380] (49%): tabfm_bundled_resources: bundled graph is a valid weight-free ONNX graph
+[190/380] (50%): tabfm_bundled_resources: GPU models bundle the ext graph the GPU plugins read
+[191/380] (50%): tabfm_weights: HTTP 401 maps to an actionable remediation
+[192/380] (50%): tabfm_weights: HTTP 403 also maps, and mentions license acceptance
+[193/380] (50%): tabfm_weights: non-auth failures are not rewritten
+[194/380] (51%): tabfm_weights: a non-HuggingFace host still gets the secret hint
+[195/380] (51%): tabfm_weights: an unset ep_path resolves to the directory downloads land in
+[196/380] (51%): tabfm_weights: a set ep_path overrides the default and is ~-expanded
+[197/380] (51%): tabfm_weights: ep_path resolution never yields an empty directory
+[198/380] (52%): tabfm_weights: a stale model.safetensors beside a .ckpt is reconverted before its header is judged
+[199/380] (52%): tabfm_weights: a missing converted file is written from the checkpoint
+[200/380] (52%): tabfm_weights: a checkpoint that cannot produce the pinned header leaves the stale file alone
+[201/380] (52%): tabfm_weights: a declared safetensors or a model without a pinned header is not touched
+[202/380] (53%): tabfm_weights: concurrent refreshes of one stale file publish one complete conversion
+[203/380] (53%): tabfm_weights: a cache that will not take the converted file reports the write error, not the Python step
+[204/380] (53%): tabfm_weights: the converted file sits beside the checkpoint whichever separator the path uses
+[205/380] (53%): tabfm_weights: an older GPU plugin is replaced by the release's, and kept when that fails
+[206/380] (54%): tabfm_weights: an installed plugin that does not match its saved checksum is deleted, not updated
+[207/380] (54%): tabfm mirror: eligible builtins request pinned compute artifacts first
+[208/380] (54%): tabfm mirror: excluded catalog sources and license gates stay unchanged
+[209/380] (55%): tabfm mirror: attribution output retains authors and adds the mirror
+[210/380] (55%): tabfm mirror: file URL base serves byte identical ready to infer weights
+[211/380] (55%): tabfm mirror: unavailable mirror falls back once to pinned upstream
+[212/380] (55%): tabfm mirror: same size corruption is fatal and never falls back
+[213/380] (56%): tabfm mirror: fallback is checked against the same expected digest
+[214/380] (56%): tabfm mirror: old upstream cache and converted-only cache avoid all fetches
+[215/380] (56%): tabfm mirror: preconverted artifact never opens or converts an upstream checkpoint
+[216/380] (56%): tabfm mirror: checkpoint fallback must produce exactly the pinned compute bytes
+[217/380] (57%): tabfm mirror: a corrupted fallback checkpoint is refused before conversion
+[218/380] (57%): tabfm mirror: auth errors are not treated as an unavailable mirror
+[219/380] (57%): tabfm mirror: a legacy checkpoint cache is converted without fetching again
+[220/380] (57%): tabfm mirror: default compute artifacts retain the existing upstream cache locations
+[221/380] (58%): tabfm mirror: converted fallback must also match the final artifact digest
+[222/380] (58%): q8 injection: tiny offline packed checkpoint runs through SQL
+[223/380] (58%): q8 cache identity: fp32 bytes never satisfy a packed manifest
+[224/380] (58%): q8 cache identity: packed bytes never satisfy an fp32 manifest
+[225/380] (59%): q8 control: original fp32 tiny checkpoint executes
+[226/380] (59%): q8 cache identity: re-registering a name cannot reuse the old fp32 session
+[227/380] (59%): plugin_backend: loads a plugin and round-trips a forward pass
+[228/380] (60%): plugin_backend: a backend that refuses to initialise reports why
+[229/380] (60%): plugin_backend: a missing library names the fix
+[230/380] (60%): plugin_backend: a library that is not a plugin is refused
+[231/380] (60%): plugin_backend: a graph input tabfm does not feed is refused before create
+[232/380] (61%): plugin_backend: an ABI mismatch is refused before anything is read
+[233/380] (61%): plugin_artifacts: filenames follow each platform's convention
+[234/380] (61%): plugin_artifacts: an explicit cuda or rocm request without the ggml plugin names the file and the way to get it
+[235/380] (61%): plugin_artifacts: tabfm_download_runtime('cuda') fetches only the self-contained ggml plugin, no ONNX Runtime wheel
+[236/380] (62%): plugin_artifacts: the published platform for each backend is the only one accepted
+[237/380] (62%): plugin_artifacts: Windows CUDA is refused before the download, not after
+[238/380] (62%): plugin_artifacts: an unavailable backend points at the one that works there
+[239/380] (62%): plugin_artifacts: linux arm64 gets no GPU plugin, and is told so
+[240/380] (63%): plugin_artifacts: an unknown backend is rejected by name
+[241/380] (63%): plugin_artifacts: release asset urls are built from the single pinned tag
+[242/380] (63%): plugin_artifacts: this host resolves to a platform it knows
+[243/380] (63%): plugin_artifacts: the sidecar asset is named for the backend's base name
+[244/380] (64%): plugin_artifacts: a digest is matched by FILENAME, not by position
+[245/380] (64%): plugin_artifacts: a sidecar that does not mention the file vouches for nothing
+[246/380] (64%): plugin_artifacts: sidecar parsing tolerates the formats sha256sum emits
+[247/380] (65%): mlx ops: the extension's op list is the plugin's handler table
+[248/380] (65%): mlx ops: which bundled ext graphs MLX can run
+[249/380] (65%): mlx ops: TabPFN-3.5 ext graphs keep logits first
+[250/380] (65%): mlx ops: no bundled graph is refused as known wrong
+[251/380] (66%): owned registry: a copy of the owner does not free what was registered under it while another copy lives
+[252/380] (66%): owned registry: what no state freed goes when the last copy of the owner does
+[253/380] (66%): cpu_budget: cgroup v2 cpu.max
+[254/380] (66%): cpu_budget: cgroup v1 cpu.cfs_quota_us
+[255/380] (67%): cpu_budget: combining two limits
+[256/380] (67%): cpu_budget: locating our own cgroup
+[257/380] (67%): cpu_budget: UsableCoreCount is always usable
+[258/380] (67%): cpu_budget: UsableCoreCount follows the affinity mask
+[259/380] (68%): mitra row attention scratch is linear through 4000 rowsmitra_attention T=1000 activation_bytes=55689216 flash_ops=0
+mitra_attention T=2000 activation_bytes=110985216 flash_ops=0
+mitra_attention T=4000 activation_bytes=221577216 flash_ops=0
+
+[260/380] (68%): tabfm_accuracy: golden value 2/3 matches sklearn
+[261/380] (68%): tabfm_accuracy: NULL rows skipped
+[262/380] (68%): tabfm_accuracy: all-NULL input returns NULL
+[263/380] (69%): tabfm_accuracy: alias parity with anofox_tabfm_accuracy
+[264/380] (69%): tabfm_f1: missing avg throws named exception
+[265/380] (69%): tabfm_f1: macro/weighted/micro on 3-class fixture match sklearn
+[266/380] (70%): tabfm_roc_auc: tie handling matches sklearn rank-sum (OvR)
+[267/380] (70%): tabfm_roc_auc: OvO matches sklearn
+[268/380] (70%): tabfm_roc_auc: missing avg throws named exception
+[269/380] (70%): tabfm_log_loss: clipped p=0 never returns infinity
+[270/380] (71%): tabfm_log_loss: golden value matches sklearn on 3-row proba fixture
+[271/380] (71%): tabfm_rmse: golden value matches sklearn root_mean_squared_error
+[272/380] (71%): tabfm_rmse: NULL skip and empty input returns NULL
+[273/380] (71%): tabfm_mae: golden value matches sklearn mean_absolute_error
+[274/380] (72%): tabfm_r2: golden value and constant-target edge cases
+[275/380] (72%): tabfm_mape: zero-actual skip and golden value
+[276/380] (72%): tabfm_medae: golden value and even-N mean-of-middles
+[277/380] (72%): tabfm_fold_assign: fold ids are in [0, k-1]
+[278/380] (73%): tabfm_fold_assign: deterministic — two runs agree
+[279/380] (73%): tabfm_fold_assign: seed-sensitive — different seeds differ
+[280/380] (73%): tabfm_fold_assign: formula matches (hash(id,seed)%k)::INTEGER
+[281/380] (73%): tabfm_cross_validate: k=2 returns 3 rows (2 fold + 1 aggregate)
+[282/380] (74%): tabfm_cross_validate: aggregate row has non-NULL mean and std
+[283/380] (74%): tabfm_cross_validate: per-fold accuracy in [0,1]
+[284/380] (74%): tabfm_cross_validate: CV-04 safe quoting of target with double-quote
+[285/380] (75%): tabfm_cross_validate: NON-NEGOTIABLE leakage-detecting golden test
+[286/380] (75%): context cache: the bundled tabicl-v2 pair is compiled in and exact
+[287/380] (75%): context cache: the pair contract
+[288/380] (75%): context cache: concurrent connections share one cache safely
+[289/380] (76%): context cache: sightings window
+[290/380] (76%): context cache: a context is kept on its second sighting
+[291/380] (76%): ggml lowering: every op in every bundled CPU graph is classified
+[292/380] (76%): ggml lowering: every row of the shared table says how
+[293/380] (77%): ggml lowering: implemented ops are a subset of the classified ones
+[294/380] (77%): ggml lowering: the custom-kernel set is pinned
+[295/380] (77%): ggml lowering: ops whose ggml namesake has different semantics are not marked native
+[296/380] (77%): ggml_graphs: every bundled CPU graph lowers and runs on ggml
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+unittest is a Catch v2.13.7 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+ggml_graphs: every bundled CPU graph lowers and runs on ggml
+-------------------------------------------------------------------------------
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_ggml_graphs.cpp:85
+...............................................................................
+
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_ggml_graphs.cpp:171: warning:
+  graph classification took 6.93725 s
+
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_ggml_graphs.cpp:171: warning:
+  graph regression took 5.84872 s
+
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_ggml_graphs.cpp:257: warning:
+  graph tabdpt13_classification: 320 of 320 logits not finite (320 NaN)
+
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_ggml_graphs.cpp:257: warning:
+  graph tabdpt13_regression: 20 of 20 logits not finite (20 NaN)
+
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_ggml_graphs.cpp:257: warning:
+  graph tabdpt_classification: 320 of 320 logits not finite (320 NaN)
+
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_ggml_graphs.cpp:257: warning:
+  graph tabdpt_regression: 20 of 20 logits not finite (20 NaN)
+
+
+[297/380] (78%): shape_eval: every sampled tensor of the Nori 1.5 graph has ORT's shape, and every integer one its values
+[298/380] (78%): shape_eval: census of Nori 1.5 tensors above four dimensions-------------------------------------------------------------------------------
+shape_eval: census of Nori 1.5 tensors above four dimensions
+-------------------------------------------------------------------------------
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_shape_eval.cpp:208
+...............................................................................
+
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_shape_eval.cpp:230: warning:
+  float tensors 6524, rank>4: 425 (max rank 6), more than 4 non-1 dims: 78 (max
+  5)
+
+
+[299/380] (78%): test/sql/tabfm_accelerate.test
+[300/380] (78%): test/sql/tabfm_causilo.test
+[301/380] (79%): test/sql/tabfm_mlx_real_models.test
+[302/380] (79%): test/sql/tabfm_register.test
+[303/380] (79%): test/sql/tabfm_context_cache_admission.test
+[304/380] (80%): test/sql/tabfm_rocm_real_models.test
+[305/380] (80%): test/sql/tabfm_agg_state_cleanup.test
+[306/380] (80%): test/sql/tabfm_kumo_tabular.test
+[307/380] (80%): test/sql/tabfm_tabpfn26.test
+[308/380] (81%): test/sql/tabfm_limix.test
+[309/380] (81%): test/sql/tabfm_gpu_use_cases.test
+[310/380] (81%): test/sql/tabfm_fitted_values.test
+[311/380] (81%): test/sql/tabfm_devices.test
+[312/380] (82%): test/sql/tabfm_orion_msp.test
+[313/380] (82%): test/sql/tabfm_multimodel.test
+[314/380] (82%): test/sql/tabfm_anofox_contract.test
+[315/380] (82%): test/sql/tabfm_gpu_registered_model.test
+[316/380] (83%): test/sql/tabfm_tabpfn25.test
+[317/380] (83%): test/sql/tabfm_tabdpt13.test
+[318/380] (83%): test/sql/tabfm_real_models.test
+[319/380] (83%): test/sql/tabfm_nonfinite_metrics.test
+[320/380] (84%): test/sql/tabfm_examples.test
+[321/380] (84%): test/sql/tabfm_feature_mismatch.test
+[322/380] (84%): test/sql/tabfm_tabpfn35.test
+[323/380] (85%): test/sql/tabfm_exaone.test
+[324/380] (85%): test/sql/tabfm_tabdpt.test
+[325/380] (85%): test/sql/tabfm_registry_meta.test
+[326/380] (85%): test/sql/tabfm_cobatch.test
+[327/380] (86%): test/sql/tabfm_rocm_causilo.test
+[328/380] (86%): test/sql/tabfm_nori.test
+[329/380] (86%): test/sql/tabfm_generate_multimodel.test
+[330/380] (86%): test/sql/tabfm_classify.test
+[331/380] (87%): test/sql/tabfm_keep_columns.test
+[332/380] (87%): test/sql/tabfm_regress.test
+[333/380] (87%): test/sql/tabfm_fresh_download_convert.test
+[334/380] (87%): test/sql/tabfm_v1_1.test
+[335/380] (88%): test/sql/tabfm_tabicl.test
+[336/380] (88%): test/sql/tabfm_scoring.test
+[337/380] (88%): test/sql/tabfm_fresh_download_safetensors.test
+[338/380] (88%): test/sql/tabfm_fresh_download.test
+[339/380] (89%): test/sql/telemetry.test
+[340/380] (89%): test/sql/tabfm_multimodel_v2.test
+[341/380] (89%): test/sql/tabfm_feature_types.test
+[342/380] (90%): test/sql/tabfm_license.test
+[343/380] (90%): test/sql/tabfm_causilo15.test
+[344/380] (90%): test/sql/tabfm_limix2.test
+[345/380] (90%): test/sql/tabfm_gpu_graphs.test
+[346/380] (91%): test/sql/tabfm_tabpfn3.test
+[347/380] (91%): test/sql/tabfm_generate.test
+[348/380] (91%): test/sql/tabfm_context_cache_real.test
+[349/380] (91%): test/sql/tabfm_orion_bix.test
+[350/380] (92%): test/sql/tabfm_function_docs.test
+[351/380] (92%): test/sql/tabfm_feature_selection.test
+[352/380] (92%): test/sql/tabfm_stale_converted_weights.test
+[353/380] (92%): test/sql/tabfm_crossval.test
+[354/380] (93%): test/sql/tabfm_impute.test
+[355/380] (93%): test/sql/tabfm_nonfinite_targets.test
+[356/380] (93%): test/sql/tabfm_tabpfn.test
+[357/380] (93%): test/sql/tabfm_metrics_regression.test
+[358/380] (94%): test/sql/tabfm_contract.test
+[359/380] (94%): test/sql/tabfm_q8_packed.test
+[360/380] (94%): test/sql/tabfm_q8_real.test
+[361/380] (95%): test/sql/tabfm_download_runtime.test
+[362/380] (95%): test/sql/tabfm_mitra_v2.test
+[363/380] (95%): test/sql/tabfm_mitra.test
+[364/380] (95%): test/sql/tabfm_tabpfn25_real.test
+[365/380] (96%): test/sql/tabfm_max_memory.test
+[366/380] (96%): test/sql/tabfm_gpu_precompile.test
+[367/380] (96%): test/sql/tabfm_inpriora.test
+[368/380] (96%): test/sql/tabfm_lifecycle.test
+[369/380] (97%): test/sql/tabfm_model_arg.test
+[370/380] (97%): test/sql/settings.test
+[371/380] (97%): test/sql/tabfm_metrics_classification.test
+[372/380] (97%): test/sql/tabfm_context_cache_kv.test
+[373/380] (98%): test/sql/tabfm_backends.test
+[374/380] (98%): test/sql/tabfm_generate_errors.test
+[375/380] (98%): test/sql/tabfm_weights.test
+[376/380] (98%): test/sql/tabfm_nori15.test
+[377/380] (99%): test/sql/feedback.test
+[378/380] (99%): test/sql/tabfm_context_cache.test
+[379/380] (99%): test/sql/tabfm_auto_device.test
+[380/380] (100%): test/sql/tabfm_auto_device.test
+=============================================================================
+All tests passed (12 skipped tests, 118207 assertions in 368 test cases)
+
+Skipped tests for the following reasons:
+require-env TABFM_GPU_DEVICE: 1
+require-env TABFM_Q8_REAL_WEIGHTS: 1
+require-env TABFM_REAL_WEIGHTS: 10
+

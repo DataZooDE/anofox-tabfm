@@ -1,0 +1,15 @@
+Filters: [q8_variants]~[registry],[q8_storage],test/sql/tabfm_q8_packed.test
+
+[0/9] (0%): q8 storage: packed metadata validates logical shape and byte layout
+[1/9] (11%): q8 manifest: reject unknown weight formats instead of silently treating them as fp32
+[2/9] (22%): q8 manifest: a packed declaration requires a pinned header digest
+[3/9] (33%): q8 model spec: v2 task artifacts cannot omit the packed header pin
+[4/9] (44%): q8 injection: tiny offline packed checkpoint runs through SQL
+[5/9] (55%): q8 cache identity: fp32 bytes never satisfy a packed manifest
+[6/9] (66%): q8 cache identity: packed bytes never satisfy an fp32 manifest
+[7/9] (77%): q8 cache identity: re-registering a name cannot reuse the old fp32 session
+[8/9] (88%): test/sql/tabfm_q8_packed.test
+[9/9] (100%): test/sql/tabfm_q8_packed.test
+===============================================================================
+All tests passed (96 assertions in 9 test cases)
+
