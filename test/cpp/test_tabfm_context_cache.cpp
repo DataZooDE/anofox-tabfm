@@ -16,6 +16,7 @@
 #include "tabfm_state.hpp"
 #include "tabfm_ggml.hpp"
 #include "tabfm_predict.hpp"
+#include "tabfm_session.hpp"
 
 #include <atomic>
 #include <fstream>
@@ -23,6 +24,12 @@
 #include <map>
 #include <thread>
 #include <utility>
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <iomanip>
+#include <sstream>
+#include <set>
 
 using namespace duckdb;
 using namespace duckdb::anofox;
@@ -397,16 +404,17 @@ TEST_CASE("context cache: a context is kept on its second sighting", "[tabfm][co
 		REQUIRE(fx.Encodes() == 2);
 		REQUIRE(fx.Counters()[2] == 1);
 	}
-	SECTION("row order is part of the key: the same rows reordered are another context") {
+	SECTION("canonical support order: the same rows reordered hit the admitted context") {
 		REQUIRE(KvFixture::Answer(fx.setup, 0, "") == ref);
 		REQUIRE(KvFixture::Answer(fx.setup, 0, "") == ref);
 		REQUIRE(fx.Counters()[0] == 1);
 		REQUIRE(KvFixture::AnswerFor(fx.setup, 0, "(SELECT * FROM s0 ORDER BY f1 DESC, f2, f3, id)") == ref);
 		auto c = fx.Counters();
-		REQUIRE(c[2] == 0); // a miss, and a first sighting: not kept
-		REQUIRE(c[3] == 3);
-		REQUIRE(c[4] == 2);
+		REQUIRE(c[2] == 1);
+		REQUIRE(c[3] == 2);
+		REQUIRE(c[4] == 1);
 		REQUIRE(c[0] == 1);
+		REQUIRE(fx.Encodes() == 2);
 	}
 	SECTION("'first' keeps a context at once") {
 		fx.Q("SET anofox_tabfm_context_cache_admit = 'first'");
@@ -440,5 +448,283 @@ TEST_CASE("context cache: a context is kept on its second sighting", "[tabfm][co
 		REQUIRE(c[4] == static_cast<int64_t>(CONTEXT_SIGHTING_WINDOW + 3));
 		REQUIRE(KvFixture::Answer(fx.setup, 0, "") == ref);
 		REQUIRE(fx.Counters()[0] == 1);
+	}
+}
+
+// Phase 3: exercise the engine, including preprocessing and decode, with a
+// non-degenerate order-sensitive graph. No proposed sorting API is mocked here.
+TEST_CASE("context cache: canonical encoded order and caller fitted order", "[tabfm][context_cache][context_order]") {
+	DuckDB db(nullptr);
+	Connection con(db);
+	auto q = [&](const string &sql) { return KvFixture::Q(con, sql); };
+	q("LOAD anofox_tabfm");
+	q("CALL tabfm_register_model(id := 'orderfx', base_dir := '" + ThisDir() +
+	  "/../fixtures/context_order', classification_graph := 'graph_order_classification.onnx', "
+	  "classification_weights := 'model.safetensors', tensor_map := 'tensor_map_order_classification.json', "
+	  "license := 'mit', commercial := true, weights_repo := 'local:orderfx', weights_revision := '1', "
+	  "preprocessing_profile := 'tabicl_v2_raw', max_rows := 4096, max_features := 3, max_classes := 3)");
+	// Numeric lexicographic order, then original target; equal rows have equal
+	// predictions and retain their original positions. Negative values catch a
+	// bytewise/little-endian comparator. Features tie at the minimum: label breaks it.
+	const vector<vector<Value>> canonical = {
+	    {Value::DOUBLE(-2), Value::DOUBLE(1), Value::DOUBLE(1), Value("a")},
+	    {Value::DOUBLE(-2), Value::DOUBLE(1), Value::DOUBLE(1), Value("z")},
+	    {Value::DOUBLE(-1), Value::DOUBLE(-2), Value::DOUBLE(2), Value("m")},
+	    {Value::DOUBLE(-0.0), Value::DOUBLE(3), Value::DOUBLE(-1), Value("z")},
+	    {Value::DOUBLE(0), Value::DOUBLE(3), Value::DOUBLE(-1), Value("z")},
+	    {Value::DOUBLE(2), Value::DOUBLE(-1), Value::DOUBLE(3), Value("a")},
+	    {Value::DOUBLE(-3), Value::DOUBLE(2), Value::DOUBLE(1), Value(LogicalType::VARCHAR)},
+	    {Value::DOUBLE(4), Value::DOUBLE(1), Value::DOUBLE(-2), Value(LogicalTypeId::VARCHAR)}};
+	const auto row_type = LogicalType::STRUCT({{"f1", LogicalType::DOUBLE}, {"f2", LogicalType::DOUBLE},
+	                                          {"f3", LogicalType::DOUBLE}, {"label", LogicalType::VARCHAR}});
+	const string target = "label";
+	TabFMPredictOptions opts;
+	opts.model = "orderfx";
+	opts.detail = true;
+	opts.query_batch = 1;
+	PredictContext ctx;
+	ctx.db = db.instance.get();
+	ctx.device = "cpu";
+	auto predict = [&](const vector<vector<Value>> &rows) {
+		return GetPredictEngine().Predict({rows, row_type, 3, LogicalType::VARCHAR, target, opts, ctx});
+	};
+	const auto expected = predict(canonical); // cache off, already in the specified canonical order
+	// Independent oracle: the first encoded support row MUST be (-2,1,1,'a'),
+	// giving bias (-.25,.25,.5). This pins numeric lexicographic/target ordering;
+	// comparing two engine calls alone could bless a platform-specific hash order.
+	for (idx_t r = 0; r < canonical.size(); r++) {
+		vector<double> logits = {canonical[r][0].GetValue<double>() - 0.25,
+		                         canonical[r][1].GetValue<double>() + 0.25,
+		                         canonical[r][2].GetValue<double>() + 0.5};
+		const double top = *std::max_element(logits.begin(), logits.end());
+		double sum = 0;
+		for (auto v : logits) sum += std::exp((v - top) / opts.softmax_temperature);
+		CHECK(expected.yhat_score[r].GetValue<double>() == Approx(1 / sum).epsilon(1e-12));
+	}
+	REQUIRE(expected.yhat_score[0] != expected.yhat_score[2]); // inverse permutation check is meaningful
+	const vector<vector<idx_t>> permutations = {{5, 4, 3, 2, 1, 0, 7, 6}, {1, 7, 3, 5, 0, 6, 4, 2},
+	                                          {0, 1, 2, 3, 4, 5, 6, 7}};
+	for (auto threads : {1, 8}) {
+		for (auto cache : {false, true}) {
+			DYNAMIC_SECTION("threads=" << threads << " cache=" << cache) {
+				ctx.threads = threads;
+				ctx.context_cache = cache;
+				for (auto &order : permutations) {
+					vector<vector<Value>> rows;
+					for (auto i : order) rows.push_back(canonical[i]);
+					auto got = predict(rows);
+					REQUIRE(got.yhat.size() == order.size());
+					for (idx_t i = 0; i < order.size(); i++) {
+						INFO("source row " << i << " canonical row " << order[i]);
+						CHECK(got.yhat[i] == expected.yhat[order[i]]);
+						CHECK(got.yhat_score[i] == expected.yhat_score[order[i]]);
+						CHECK(got.proba[i] == expected.proba[order[i]]);
+					}
+				}
+				if (cache) {
+					auto c = q("SELECT context_entries, context_hits, context_misses, context_first_seen "
+					           "FROM tabfm_models() WHERE model='orderfx' AND loaded AND context_cache");
+					REQUIRE(c->RowCount() == 1);
+					CHECK(duckdb_compat::ResultValue(*c, 0, 0).GetValue<int64_t>() == 1);
+					CHECK(duckdb_compat::ResultValue(*c, 1, 0).GetValue<int64_t>() == 1);
+					CHECK(duckdb_compat::ResultValue(*c, 2, 0).GetValue<int64_t>() == 2);
+					CHECK(duckdb_compat::ResultValue(*c, 3, 0).GetValue<int64_t>() == 1);
+				}
+			}
+		}
+	}
+}
+
+namespace {
+
+// These are the release's entire Phase 4 scope. Orion has classification only.
+void RequireBundledPair(const string &stem, const string &task) {
+	const string suffix = stem + "_" + task;
+	const auto combined = ParseBundled("graph_" + suffix);
+	std::set<string> names;
+	for (auto &init : combined.initializers) names.insert(init.name);
+	for (auto half : {"prepare", "query"}) {
+		const string graph_id = string("graph_") + half + "_" + suffix;
+		const string map_id = string("tensor_map_") + half + "_" + suffix + ".json";
+		auto graph = GetBundledResource(graph_id), map = GetBundledResource(map_id);
+		INFO(graph_id);
+		REQUIRE(graph.data != nullptr);
+		REQUIRE(map.data != nullptr);
+		CHECK(string(graph.data, graph.size) == ReadDiskFile(ThisDir() + "/../../resources/" + graph_id + ".onnx"));
+		CHECK(string(map.data, map.size) == ReadDiskFile(ThisDir() + "/../../resources/" + map_id));
+		// Checkpoint-backed names must be preserved, so existing mirrored files
+		// can be injected unchanged. Inline constants need not occur in combined.
+		for (auto &init : ParseBundled(graph_id).initializers) {
+			if (init.location == ::anofox::onnxread::DataLocation::EXTERNAL) {
+				INFO("external initializer " << init.name);
+				CHECK(names.count(init.name) == 1);
+			}
+		}
+	}
+	auto prep = ParseBundled("graph_prepare_" + suffix), query = ParseBundled("graph_query_" + suffix);
+	CHECK(ContextCachePairProblem(ToVec(prep.inputs), ToVec(prep.outputs), ToVec(query.inputs),
+	                              ToVec(query.outputs), ToVec(combined.inputs)).empty());
+}
+
+shared_ptr<LoadedModel> LoadedContextModel(DuckDB &db, const string &id, bool split) {
+	auto state = TabFMState::Get(*db.instance);
+	for (auto &key : state->LoadedKeys()) {
+		if (key.rfind(id + ":", 0) != 0) continue;
+		for (auto &model : state->SnapshotsFor(key)) {
+			if (model->split_context == split) return model;
+		}
+	}
+	return nullptr;
+}
+
+// Float text with max_digits10 round-trips the pre-change ggml output exactly.
+// Capture is explicit and writes only predictions, never weight bytes.
+void CheckOrCaptureCombined(const string &name, const TabFMRunOutput &out, bool regression) {
+	const char *capture = std::getenv("TABFM_CONTEXT_CAPTURE");
+	const string path = (capture ? string(capture) : ThisDir() + "/../fixtures/context_cache_baselines") + "/" + name + ".txt";
+	if (capture) {
+		std::ofstream file(path);
+		REQUIRE(file.good());
+		file << out.shape[1] << " " << out.shape[2] << "\n" << std::setprecision(9);
+		for (auto v : out.logits) file << v << "\n";
+		return;
+	}
+	std::ifstream file(path);
+	REQUIRE(file.good());
+	int64_t rows, classes;
+	file >> rows >> classes;
+	REQUIRE(rows == out.shape[1]);
+	REQUIRE(classes == out.shape[2]);
+	for (auto got : out.logits) {
+		float expected;
+		REQUIRE(static_cast<bool>(file >> expected));
+		REQUIRE(std::isfinite(got));
+		CHECK(std::abs(got - expected) <= (regression ? 1e-4 * std::max(1e-12f, std::abs(expected)) : 1e-4));
+	}
+	string extra;
+	REQUIRE_FALSE(static_cast<bool>(file >> extra));
+}
+
+void CompareContextOutputs(const TabFMRunOutput &base, const TabFMRunOutput &got, bool regression) {
+	REQUIRE(got.shape == base.shape);
+	REQUIRE(got.logits.size() == base.logits.size());
+	double max_diff = 0;
+	for (idx_t i = 0; i < base.logits.size(); i++) {
+		REQUIRE(std::isfinite(got.logits[i]));
+		double d = std::abs(double(got.logits[i]) - base.logits[i]);
+		if (regression) d /= std::max(1e-12, std::abs(double(base.logits[i])));
+		max_diff = std::max(max_diff, d);
+	}
+	INFO("max " << (regression ? "relative regression" : "absolute logit") << " difference " << max_diff);
+	CHECK(max_diff <= 1e-4);
+	if (!regression) {
+		const idx_t c = base.shape.back();
+		for (idx_t r = 0; r < idx_t(base.shape[1]); r++) {
+			auto argmax = [&](const TabFMRunOutput &o) {
+				return std::max_element(o.logits.begin() + r * c, o.logits.begin() + r * c + 3) - o.logits.begin() - r * c;
+			};
+			CHECK(argmax(base) == argmax(got));
+		}
+	}
+}
+
+void RealContextPair(const string &id, const string &task) {
+	REQUIRE(std::getenv("TABFM_REAL_WEIGHTS") != nullptr); // explicit opt-in, never a silent skip
+	DuckDB db(nullptr);
+	Connection con(db);
+	auto q = [&](const string &sql) { return KvFixture::Q(con, sql); };
+	q("LOAD anofox_tabfm");
+	q("SET anofox_tabfm_device='cpu'");
+	q("SET anofox_tabfm_threads=4");
+	q("SET anofox_tabfm_context_cache=false");
+	q("CALL tabfm_gpu_precompile('" + task + "', model := '" + id + "')");
+	auto off = LoadedContextModel(db, id, false);
+	REQUIRE(off != nullptr);
+	const bool regression = task == "regression";
+	for (auto shape : {vector<int64_t>{12, 5, 4}, vector<int64_t>{33, 9, 7}}) {
+		const auto s = shape[0], n = shape[1], h = shape[2], t = s + n;
+		DYNAMIC_SECTION(id << " " << task << " S/Q/H=" << s << "/" << n << "/" << h) {
+			vector<float> x(t * h), y(t, -100);
+			// Dyadic features/targets avoid platform libm/random-generator differences.
+			// Feature zero is increasing: already canonical, including with cache off.
+			for (int64_t r = 0; r < t; r++) {
+				for (int64_t f = 0; f < h; f++)
+					x[r * h + f] = f == 0 ? float(r) / 32 : float((r * (2 * f + 3) + f * 7) % 31 - 15) / 8;
+				if (r < s) y[r] = regression ? 40 + float((r * 7) % 19) / 4 : float(r % 3);
+			}
+			bool cat_mask[7] = {};
+			TabFMRunInput input;
+			input.cat_mask = cat_mask;
+			input.x = x.data(); input.y = y.data(); input.t = t; input.h = h; input.d = h; input.train_size = s;
+			input.context_cache_bytes = 256000000;
+			input.context_cache_admit_first = false;
+			auto base = reinterpret_cast<TabFMBackend *>(off->session.get())->Run(input);
+			const string fixture = id + "_" + task + "_" + std::to_string(s) + "_" + std::to_string(n) + "_" + std::to_string(h);
+			CheckOrCaptureCombined(fixture, base, regression);
+			if (std::getenv("TABFM_CONTEXT_CAPTURE")) continue;
+
+			q("SET anofox_tabfm_context_cache=true");
+			q("CALL tabfm_gpu_precompile('" + task + "', model := '" + id + "')");
+			auto split = LoadedContextModel(db, id, true);
+			REQUIRE(split != nullptr); // fails today: fallback must never masquerade as a pair
+			REQUIRE(split->context_stats != nullptr);
+			auto &stats = *split->context_stats;
+			auto *backend = reinterpret_cast<TabFMBackend *>(split->session.get());
+			// n=5/9, batch=2 => multiple query passes and a final one-row batch.
+			for (idx_t call = 0; call < 3; call++) {
+				auto got = backend->RunBatched(input, 2);
+				CompareContextOutputs(base, got, regression); // context_logits included
+				CHECK(stats.encodes.load() == std::min<idx_t>(call + 1, 2));
+				CHECK(stats.misses.load() == std::min<idx_t>(call + 1, 2));
+				CHECK(stats.hits.load() == (call == 2 ? 1 : 0));
+				CHECK(stats.entries.load() == (call == 0 ? 0 : 1));
+			}
+			auto whole = backend->Run(input);
+			CompareContextOutputs(base, whole, regression);
+			CHECK(stats.encodes.load() == 2);
+			// A label permutation must move QUERY answers; otherwise parity is vacuous.
+			std::rotate(y.begin(), y.begin() + 1, y.begin() + s);
+			auto control = backend->Run(input);
+			double moved = 0;
+			for (idx_t i = s * base.shape.back(); i < base.logits.size(); i++)
+				moved = std::max(moved, std::abs(double(control.logits[i]) - base.logits[i]));
+			CHECK(moved > 1e-5);
+			CHECK(stats.encodes.load() == 3);
+		}
+	}
+}
+
+} // namespace
+
+TEST_CASE("context cache: bundled orion pairs", "[tabfm][context_cache][context_phase4][orion]") {
+	for (auto stem : {"orion_bix", "orion_msp"}) {
+		DYNAMIC_SECTION(stem) { RequireBundledPair(stem, "classification"); }
+	}
+}
+TEST_CASE("context cache: bundled kumo pairs", "[tabfm][context_cache][context_phase4][kumo]") {
+	for (auto stem : {"kumo_small", "kumo_medium", "kumo_large"}) {
+		for (auto task : {"classification", "regression"}) {
+			DYNAMIC_SECTION(stem << " " << task) { RequireBundledPair(stem, task); }
+		}
+	}
+}
+TEST_CASE("context cache: bundled tabdpt pairs", "[tabfm][context_cache][context_phase4][tabdpt]") {
+	for (auto stem : {"tabdpt", "tabdpt13"}) {
+		for (auto task : {"classification", "regression"}) {
+			DYNAMIC_SECTION(stem << " " << task) { RequireBundledPair(stem, task); }
+		}
+	}
+}
+
+// Hidden from the weight-free suite. CI and local runs explicitly select this
+// tag and set TABFM_REAL_WEIGHTS=1. A selected missing model is a failure.
+TEST_CASE("context cache: real phase4 pairs and one prepare per batched call", "[.][context_cache_real][context_phase4_real]") {
+	const char *selected = std::getenv("TABFM_CONTEXT_MODEL");
+	for (auto id : {"orion-bix", "orion-msp", "kumo-tabular-small", "kumo-tabular-medium", "kumo-tabular-large", "tabdpt", "tabdpt-v1-3"}) {
+		if (selected && string(selected) != id) continue;
+		for (auto task : {"classification", "regression"}) {
+			if (string(id).rfind("orion-", 0) == 0 && string(task) == "regression") continue;
+			DYNAMIC_SECTION(id << " " << task) { RealContextPair(id, task); }
+		}
 	}
 }

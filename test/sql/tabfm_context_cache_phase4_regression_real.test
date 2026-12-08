@@ -1,0 +1,67 @@
+# name: test/sql/tabfm_context_cache_phase4_regression_real.test
+# description: #37 real regression pair, scaling, fitted-row restore, and batched admission.
+# group: [anofox_tabfm]
+
+require anofox_tabfm
+
+require-env TABFM_REAL_WEIGHTS
+
+require-env TABFM_CONTEXT_MODEL
+
+statement ok
+SET anofox_tabfm_device='cpu'
+
+statement ok
+SET threads=8
+
+statement ok
+SET anofox_tabfm_threads=4
+
+statement ok
+CREATE TABLE t AS SELECT i/64.0 f1, ((i*7)%31)/8.0 f2, ((i*11)%23)/8.0 f3,
+  CASE WHEN i<64 THEN 40 + ((i*7)%19)/4.0 END AS target FROM range(73) r(i);
+
+statement ok
+SET anofox_tabfm_context_cache=false
+
+statement ok
+CREATE TABLE off_result AS SELECT f1,yhat,is_training FROM tabfm_regress(
+  '(SELECT * FROM t ORDER BY f1)', 'target', model := '${TABFM_CONTEXT_MODEL}');
+
+statement ok
+SET anofox_tabfm_context_cache=true
+
+foreach name first_call second_call warm_call
+
+statement ok
+CREATE TABLE ${name} AS SELECT f1,yhat,is_training FROM tabfm_regress(
+  '(SELECT * FROM t ORDER BY CASE WHEN ''${name}'' = ''second_call'' THEN -f1 ELSE f1 END)', 'target', model := '${TABFM_CONTEXT_MODEL}', opts := MAP{'query_batch':'4'});
+
+query III
+SELECT count(*), count(*) FILTER (WHERE b.yhat IS NULL OR NOT isfinite(b.yhat)
+  OR abs(a.yhat-b.yhat)/greatest(abs(a.yhat),1e-12)>1e-4),
+  count(*) FILTER (WHERE a.is_training IS DISTINCT FROM b.is_training)
+FROM off_result a JOIN ${name} b USING(f1)
+----
+73	0	0
+
+endloop
+
+statement ok
+CREATE TABLE cache_counts AS SELECT context_entries,context_hits,context_misses,context_first_seen FROM tabfm_models()
+WHERE model='${TABFM_CONTEXT_MODEL}' AND task='regression' AND loaded AND context_cache;
+
+statement ok
+CREATE TABLE perm AS SELECT * REPLACE (CASE WHEN target IS NOT NULL THEN 40+(((f1*64)::INT*11+3)%19)/4.0 END AS target) FROM t;
+
+query I
+SELECT max(abs(a.yhat-b.yhat)) > 1e-5 FROM warm_call a JOIN (
+  SELECT f1,yhat FROM tabfm_regress('perm','target',model := '${TABFM_CONTEXT_MODEL}')) b USING(f1)
+WHERE NOT a.is_training
+----
+true
+
+query IIII
+SELECT * FROM cache_counts
+----
+1	1	2	1
