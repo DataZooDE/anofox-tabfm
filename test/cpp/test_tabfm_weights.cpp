@@ -122,6 +122,9 @@ TEST_CASE("tabfm_weights: ep_path resolution never yields an empty directory",
 // registration that could not help. RefreshConvertedWeights runs first on those paths now.
 //===----------------------------------------------------------------------===//
 
+//! What Connection::Query returns: MaterializedQueryResult before DuckDB 2.0, a different type after.
+using QueryResultPtr = decltype(std::declval<duckdb::Connection &>().Query(duckdb::string()));
+
 namespace {
 namespace stdfs = std::filesystem;
 
@@ -505,7 +508,7 @@ struct MirrorHarness {
 		std::error_code ec;
 		stdfs::remove_all(root, ec);
 	}
-	unique_ptr<MaterializedQueryResult> Ok(const string &sql) {
+	QueryResultPtr Ok(const string &sql) {
 		auto result = con.Query(sql);
 		INFO(sql);
 		INFO((result->HasError() ? result->GetError() : "query succeeded"));
@@ -543,14 +546,15 @@ struct MirrorHarness {
 		 "tensor_map":{"classification":")" + fixture_dir + R"(/tensor_map_mitra_classification.json"}}})";
 		TabFMState::Get(*con.context)->RegisterModelSpec(ParseModelSpec(json));
 	}
-	unique_ptr<MaterializedQueryResult> Download() {
+	QueryResultPtr Download() {
 		return con.Query("SELECT * FROM tabfm_download('classification', model := 'mirror-fixture')");
 	}
-	void AssertPublished(MaterializedQueryResult &result, const string &payload) {
+	template <class RESULT>
+	void AssertPublished(RESULT &result, const string &payload) {
 		INFO((result.HasError() ? result.GetError() : "query succeeded"));
 		REQUIRE(!result.HasError());
 		REQUIRE(result.RowCount() == 1);
-		CHECK(duckdb_compat::ResultValue(result, 0, 0).ToString() == CachePath().string());
+		CHECK(stdfs::path(duckdb_compat::ResultValue(result, 0, 0).ToString()) == CachePath());
 		CHECK(SlurpFile(CachePath()) == payload);
 		CHECK(!stdfs::exists(CachePath("model.ckpt")));
 		CHECK(!AnyPartFile(CachePath().parent_path()));
@@ -743,7 +747,7 @@ TEST_CASE("tabfm mirror: old upstream cache and converted-only cache avoid all f
 			CHECK(stdfs::last_write_time(h.CachePath()) == timestamp);
 			auto models = h.Ok("SELECT path FROM tabfm_models() WHERE model = 'mirror-fixture'");
 			REQUIRE(models->RowCount() == 1);
-			CHECK(duckdb_compat::ResultValue(*models, 0, 0).ToString() == h.CachePath().string());
+			CHECK(stdfs::path(duckdb_compat::ResultValue(*models, 0, 0).ToString()) == h.CachePath());
 		}
 	}
 }
