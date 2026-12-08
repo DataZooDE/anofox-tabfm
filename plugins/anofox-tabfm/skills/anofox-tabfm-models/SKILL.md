@@ -51,9 +51,7 @@ converted-only files, are reused; a checkpoint-only cache converts locally.
 
 For local staging, set `anofox_tabfm_model_base_url` to
 `file:///path/to/anofox-tabfm-models`; for HTTPS, use a resolve base containing an
-immutable commit. Empty restores the bundled pin. The pre-upload
-`TODO_HF_MIRROR_REVISION` placeholder intentionally uses upstream fallback until
-the orchestrator pins the upload. Do not select `main` or bypass checksum errors.
+immutable commit. Empty restores the bundled pin. Do not select `main` or bypass checksum errors.
 No quantized variants ship in this stage. TabPFN, Google TabFM, Causilo, LimiX,
 EXAONE and Inpriora retain their existing sources. See the
 [mirror documentation](../../../../docs/api/02-models-and-weights.md#pinned-model-mirror).

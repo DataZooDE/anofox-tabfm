@@ -80,8 +80,7 @@ There is no first-use conversion for a successful mirror download. No quantized
 variant is a default or part of this mirror release. Orion-BiX downloads about
 108 MB instead of 315 MB; Orion-MSP about 112 MB instead of 336 MB.
 
-The extension pins an immutable mirror commit. Before upload, the explicit
-`TODO_HF_MIRROR_REVISION` placeholder falls back to pinned upstream sources.
+The extension pins an immutable mirror commit (`c84cb90`).
 A connection failure or 404 permits fallback; authentication, size or SHA-256
 failures do not. Both sources must produce the same verified artifact. For a
 checkpoint fallback, its own pinned hash is checked before conversion, then the

@@ -2,8 +2,8 @@
 #pragma once
 #include "tabfm_model_spec.hpp"
 namespace duckdb { namespace anofox {
-// TODO: replace with the immutable commit after the orchestrator uploads staging.
-inline constexpr const char *HF_MODEL_MIRROR_REVISION = "TODO_HF_MIRROR_REVISION";
+// The published datazoo/anofox-tabfm-models commit; never a moving branch.
+inline constexpr const char *HF_MODEL_MIRROR_REVISION = "c84cb90e5e6821a10e756d96968944c71744f78b";
 inline void ApplyModelMirror(vector<ModelSpec> &specs) {
 	for (auto &spec : specs) { if (spec.id != "kumo-tabular-large") { continue; }
 		spec.license.attribution += "\nMirror: https://huggingface.co/datazoo/anofox-tabfm-models";
