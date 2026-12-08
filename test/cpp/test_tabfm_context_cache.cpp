@@ -602,11 +602,15 @@ void CheckOrCaptureCombined(const string &name, const TabFMRunOutput &out, bool 
 	file >> rows >> classes;
 	REQUIRE(rows == out.shape[1]);
 	REQUIRE(classes == out.shape[2]);
+	// The files were captured on one CPU; another SIMD width reorders fp32 sums.
+	// Kumo's deep stacks drift up to 8.2e-4 across GitHub runners, so it gets a
+	// wider cross-machine bound. The same-machine split/combined gate stays strict.
+	const double tol = name.rfind("kumo-", 0) == 0 ? 2e-3 : 1e-4;
 	for (auto got : out.logits) {
 		float expected;
 		REQUIRE(static_cast<bool>(file >> expected));
 		REQUIRE(std::isfinite(got));
-		CHECK(std::abs(got - expected) <= (regression ? 1e-4 * std::max(1e-12f, std::abs(expected)) : 1e-4));
+		CHECK(std::abs(got - expected) <= (regression ? tol * std::max(1e-12f, std::abs(expected)) : tol));
 	}
 	string extra;
 	REQUIRE_FALSE(static_cast<bool>(file >> extra));
