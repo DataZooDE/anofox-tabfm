@@ -867,3 +867,34 @@ TEST_CASE("preprocess target scaling: STANDARD stays the default and RAW ignores
 	REQUIRE(raw.y[2] == Approx(40.0));
 	// classification has no target scaling at all
 }
+
+TEST_CASE("preprocess: canonical regression zero targets have one key representation", "[tabfm][preprocess][context_order]") {
+	vector<LogicalType> types = {LogicalType::DOUBLE, LogicalType::DOUBLE};
+	std::vector<std::vector<Value>> rows = {
+	    {VDouble(1), VDouble(-0.0)}, {VDouble(1), VDouble(0.0)},
+	    {VDouble(2), VDouble(2)}, {VDouble(3), VNullDouble()}};
+	auto data = MakeCollection(types, rows);
+	vector<PreprocessColumnSpec> cols = {
+	    {"x", LogicalType::DOUBLE, false, true}, {"target", LogicalType::DOUBLE, true, false}};
+	auto batch = PreprocessBatch(*data, cols, PreprocessTask::REGRESSION, false, TargetScaling::STANDARD, true);
+	REQUIRE(batch.y[0] == 0.0);
+	REQUIRE(batch.y[1] == 0.0);
+	CHECK_FALSE(std::signbit(batch.y[0]));
+	CHECK_FALSE(std::signbit(batch.y[1]));
+}
+
+TEST_CASE("preprocess: canonical order makes missing-value means deterministic", "[tabfm][preprocess][context_order]") {
+	vector<LogicalType> types = {LogicalType::DOUBLE, LogicalType::DOUBLE};
+	std::vector<std::vector<Value>> rows = {
+	    {VDouble(1e20), VDouble(1)}, {VDouble(-1e20), VDouble(1)},
+	    {VDouble(1), VDouble(1)}, {VNullDouble(), VDouble(1)}, {VDouble(2), VNullDouble()}};
+	vector<PreprocessColumnSpec> cols = {
+	    {"x", LogicalType::DOUBLE, false, true}, {"target", LogicalType::DOUBLE, true, false}};
+	auto data = MakeCollection(types, rows);
+	auto a = PreprocessBatch(*data, cols, PreprocessTask::REGRESSION, false, TargetScaling::STANDARD, true);
+	std::swap(rows[1], rows[2]);
+	data = MakeCollection(types, rows);
+	auto b = PreprocessBatch(*data, cols, PreprocessTask::REGRESSION, false, TargetScaling::STANDARD, true);
+	CHECK(a.x == b.x);
+	CHECK(a.y == b.y);
+}

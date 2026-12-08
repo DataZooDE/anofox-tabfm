@@ -39,7 +39,7 @@ std::unique_ptr<GgmlSessionState> CreateGgmlSessionState(::anofox::onnxread::Gra
 
 TabFMRunOutput GgmlRun(const GgmlSessionState &state, const TabFMRunInput &input);
 TabFMPreparedContext GgmlRunPrepare(const GgmlSessionState &state, const float *x, const float *y, int64_t s, int64_t h,
-                                    const vector<string> &wanted);
+                                    const vector<string> &wanted, const bool *cat_mask = nullptr, int64_t d = -1);
 TabFMRunOutput GgmlRunQuery(const GgmlSessionState &state, const float *x, int64_t q, int64_t h, const float *y, int64_t s,
                             const TabFMPreparedContext &context);
 

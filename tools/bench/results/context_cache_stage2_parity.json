@@ -1,0 +1,402 @@
+[
+  {
+    "model": "tabicl-v2",
+    "task": "classification",
+    "shape": [
+      64,
+      16,
+      10
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "tabicl-v2",
+    "task": "classification",
+    "shape": [
+      375,
+      16,
+      10
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "tabicl-v2",
+    "task": "regression",
+    "shape": [
+      64,
+      16,
+      10
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "tabicl-v2",
+    "task": "regression",
+    "shape": [
+      375,
+      16,
+      10
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "orion-bix",
+    "task": "classification",
+    "shape": [
+      12,
+      5,
+      4
+    ],
+    "max_diff": 9.53674316e-07
+  },
+  {
+    "model": "orion-bix",
+    "task": "classification",
+    "shape": [
+      33,
+      9,
+      7
+    ],
+    "max_diff": 9.53674316e-07
+  },
+  {
+    "model": "orion-bix",
+    "task": "classification",
+    "shape": [
+      375,
+      16,
+      10
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "orion-msp",
+    "task": "classification",
+    "shape": [
+      12,
+      5,
+      4
+    ],
+    "max_diff": 2.86102295e-06
+  },
+  {
+    "model": "orion-msp",
+    "task": "classification",
+    "shape": [
+      33,
+      9,
+      7
+    ],
+    "max_diff": 1.90734863e-06
+  },
+  {
+    "model": "orion-msp",
+    "task": "classification",
+    "shape": [
+      375,
+      16,
+      10
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "kumo-tabular-small",
+    "task": "classification",
+    "shape": [
+      12,
+      5,
+      4
+    ],
+    "max_diff": 4.529953e-06
+  },
+  {
+    "model": "kumo-tabular-small",
+    "task": "classification",
+    "shape": [
+      33,
+      9,
+      7
+    ],
+    "max_diff": 7.62939453e-06
+  },
+  {
+    "model": "kumo-tabular-small",
+    "task": "classification",
+    "shape": [
+      375,
+      16,
+      10
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "kumo-tabular-small",
+    "task": "regression",
+    "shape": [
+      12,
+      5,
+      4
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "kumo-tabular-small",
+    "task": "regression",
+    "shape": [
+      33,
+      9,
+      7
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "kumo-tabular-small",
+    "task": "regression",
+    "shape": [
+      375,
+      16,
+      10
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "kumo-tabular-medium",
+    "task": "classification",
+    "shape": [
+      12,
+      5,
+      4
+    ],
+    "max_diff": 3.81469727e-06
+  },
+  {
+    "model": "kumo-tabular-medium",
+    "task": "classification",
+    "shape": [
+      33,
+      9,
+      7
+    ],
+    "max_diff": 1.14440918e-05
+  },
+  {
+    "model": "kumo-tabular-medium",
+    "task": "classification",
+    "shape": [
+      375,
+      16,
+      10
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "kumo-tabular-medium",
+    "task": "regression",
+    "shape": [
+      12,
+      5,
+      4
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "kumo-tabular-medium",
+    "task": "regression",
+    "shape": [
+      33,
+      9,
+      7
+    ],
+    "max_diff": 7.84827834e-08
+  },
+  {
+    "model": "kumo-tabular-medium",
+    "task": "regression",
+    "shape": [
+      375,
+      16,
+      10
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "kumo-tabular-large",
+    "task": "classification",
+    "shape": [
+      12,
+      5,
+      4
+    ],
+    "max_diff": 3.09944153e-06
+  },
+  {
+    "model": "kumo-tabular-large",
+    "task": "classification",
+    "shape": [
+      33,
+      9,
+      7
+    ],
+    "max_diff": 5.36441803e-06
+  },
+  {
+    "model": "kumo-tabular-large",
+    "task": "classification",
+    "shape": [
+      375,
+      16,
+      10
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "kumo-tabular-large",
+    "task": "regression",
+    "shape": [
+      12,
+      5,
+      4
+    ],
+    "max_diff": 1.18867959e-07
+  },
+  {
+    "model": "kumo-tabular-large",
+    "task": "regression",
+    "shape": [
+      33,
+      9,
+      7
+    ],
+    "max_diff": 1.79543034e-07
+  },
+  {
+    "model": "kumo-tabular-large",
+    "task": "regression",
+    "shape": [
+      375,
+      16,
+      10
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "tabdpt",
+    "task": "classification",
+    "shape": [
+      12,
+      5,
+      4
+    ],
+    "max_diff": 4.76837158e-07
+  },
+  {
+    "model": "tabdpt",
+    "task": "classification",
+    "shape": [
+      33,
+      9,
+      7
+    ],
+    "max_diff": 4.76837158e-06
+  },
+  {
+    "model": "tabdpt",
+    "task": "classification",
+    "shape": [
+      375,
+      16,
+      10
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "tabdpt",
+    "task": "regression",
+    "shape": [
+      12,
+      5,
+      4
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "tabdpt",
+    "task": "regression",
+    "shape": [
+      33,
+      9,
+      7
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "tabdpt",
+    "task": "regression",
+    "shape": [
+      375,
+      16,
+      10
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "tabdpt-v1-3",
+    "task": "classification",
+    "shape": [
+      12,
+      5,
+      4
+    ],
+    "max_diff": 7.62939453e-06
+  },
+  {
+    "model": "tabdpt-v1-3",
+    "task": "classification",
+    "shape": [
+      33,
+      9,
+      7
+    ],
+    "max_diff": 4.76837158e-06
+  },
+  {
+    "model": "tabdpt-v1-3",
+    "task": "classification",
+    "shape": [
+      375,
+      16,
+      10
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "tabdpt-v1-3",
+    "task": "regression",
+    "shape": [
+      12,
+      5,
+      4
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "tabdpt-v1-3",
+    "task": "regression",
+    "shape": [
+      33,
+      9,
+      7
+    ],
+    "max_diff": 0.0
+  },
+  {
+    "model": "tabdpt-v1-3",
+    "task": "regression",
+    "shape": [
+      375,
+      16,
+      10
+    ],
+    "max_diff": 0.0
+  }
+]

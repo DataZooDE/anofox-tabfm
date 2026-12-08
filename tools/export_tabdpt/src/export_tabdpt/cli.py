@@ -52,6 +52,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--skip-parity", action="store_true")
+    ap.add_argument("--split-context", action="store_true")
     ap.add_argument("--weights",
                     help="published safetensors; when given, configs.real() is "
                          "checked against its embedded cfg metadata")
@@ -77,6 +78,9 @@ def main(argv=None) -> int:
         # 160 tensors, which only a name/shape comparison sees.
         configs.assert_state_dict_matches_checkpoint(model, args.weights)
         print(f"[export_tabdpt] state_dict signature matches {args.weights}", flush=True)
+    if args.split_context:
+        from .split import export_pair
+        return export_pair(model, cfg, out, args.task, slug, export)
     wrapper = build_wrapper(model, args.task)
     n_params = sum(p.numel() for p in model.parameters())
     print(f"[export_tabdpt] {n_params:,} params, n_out={model.n_out}, "

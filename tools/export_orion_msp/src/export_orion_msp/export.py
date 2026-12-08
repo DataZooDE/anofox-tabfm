@@ -115,6 +115,23 @@ def _is_inline_constant(name: str) -> bool:
     return name.endswith(INLINE_CONSTANT_SUFFIXES)
 
 
+def _normalize_link_constant(model):
+    # Split wrappers can lift the same seeded code table under a generic name.
+    # Verify all its bytes before renaming; never whitelist arbitrary lifted weights.
+    from .orion_msp_patches import _random_link_scores
+    reference = _random_link_scores().cpu().numpy()
+    for init in model.graph.initializer:
+        if "lifted_tensor" not in init.name:
+            continue
+        if np.array_equal(onnx.numpy_helper.to_array(init), reference):
+            old = init.name
+            init.name = "_LINK_SCORES"
+            for node in model.graph.node:
+                for i, name in enumerate(node.input):
+                    if name == old:
+                        node.input[i] = init.name
+
+
 def build_tensor_map(model_proto: onnx.ModelProto, state_dict: dict,
                      key_prefix: str = CKPT_KEY_PREFIX) -> dict:
     """ONNX initializer name -> checkpoint-namespace safetensors key.
@@ -159,6 +176,7 @@ def build_tensor_map(model_proto: onnx.ModelProto, state_dict: dict,
 def postprocess(graph_path: pathlib.Path, state_dict: dict) -> dict:
     """Steps 2-4: strip metadata, externalize checkpoint initializers, build map."""
     model_proto = onnx.load(str(graph_path), load_external_data=True)
+    _normalize_link_constant(model_proto)
     del model_proto.metadata_props[:]
     model_proto.doc_string = ""
     model_proto.graph.doc_string = ""

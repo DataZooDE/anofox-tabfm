@@ -31,6 +31,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--skip-parity", action="store_true")
+    ap.add_argument("--split-context", action="store_true", help="export prepare/query graphs using unchanged weights")
     args = ap.parse_args(argv)
 
     cfg = configs.get(args.config)
@@ -44,6 +45,10 @@ def main(argv=None) -> int:
     model = build_model(cfg.model_kwargs, seed=args.seed)
     n_params = sum(p.numel() for p in model.parameters())
     print(f"[export_orion_bix] {n_params:,} params ({time.time()-t0:.1f}s)", flush=True)
+
+    if args.split_context:
+        from export_orion_bix.split import export_pair
+        return export_pair(model, cfg, out, "orion_bix", export)
 
     t0 = time.time()
     wrapper = export.export_graph(model, graph_path, dim_rows=cfg.dim_rows,

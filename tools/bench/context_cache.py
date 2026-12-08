@@ -7,6 +7,7 @@ The existing bench runner owns child resource accounting and CLI execution.
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import statistics
@@ -49,7 +50,8 @@ def sql_for(model, task, s, q, h, mode, batch, threads, setup, purpose):
 def measure(args, model, task, shape, mode, round_no, purpose):
     s, q, h = shape
     sql, phases = sql_for(model, task, s, q, h, mode, args.query_batch, args.threads, args.setup_sql, purpose)
-    out, err, ok = bench.run_sql(args.duckdb, sql, args.timeout)
+    binary = args.combined_duckdb if mode == "off" and args.combined_duckdb else args.duckdb
+    out, err, ok = bench.run_sql(binary, sql, args.timeout)
     timers = TIMER.findall(out + "\n" + err)
     served = re.search(r"served=([^,\s]+),split=(\d+),hits=(\d+),misses=(\d+)", out)
     expected = (0, 0, 0) if mode == "off" else (1, 0, 1) if mode == "first" else (1, 1, 2)
@@ -67,6 +69,7 @@ def measure(args, model, task, shape, mode, round_no, purpose):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--duckdb", default="build/release/duckdb")
+    p.add_argument("--combined-duckdb", help="Optional pre-change binary for the off arm (including one-call RSS)")
     p.add_argument("--models", default=",".join(MODELS[1:]))
     p.add_argument("--tasks", default="classification,regression")
     p.add_argument("--shapes", default="64:16:10,375:16:10,1000:128:10", help="S:Q:H triples")
@@ -86,8 +89,10 @@ def main():
     tasks = args.tasks.split(",")
     if set(tasks) - {"classification", "regression"}: p.error("unknown task")
     print(json.dumps({"kind": "protocol", "binary_sha256": hashlib.sha256(Path(args.duckdb).read_bytes()).hexdigest(),
+                      "combined_binary_sha256": hashlib.sha256(Path(args.combined_duckdb or args.duckdb).read_bytes()).hexdigest(),
                       "protocol": "cold-process AB/BA/AB; medians; separate single-call RSS pairs",
                       "first_call_includes": "weight/session construction and inference",
+                      "cpu_affinity": sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None,
                       "argv": sys.argv[1:]}), flush=True)
     success = True
     for model in models:

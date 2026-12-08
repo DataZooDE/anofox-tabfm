@@ -129,7 +129,7 @@ ones otherwise), the `keep` columns, the target column (`NULL` on scored rows), 
 | `seed` | integer | `42` | RNG seed |
 | `output_mode` | `compact`, `detail` | `detail` for classify | `compact` drops `proba` |
 | `softmax_temperature` | positive number | `0.9` | temperature on the class probabilities |
-| `query_batch` | positive integer | all at once | score the test rows N per forward pass. Every pass re-runs the whole context (except `tabfm_classify`/`tabfm_regress` with `tabicl-v2` on the CPU, which encodes it once), so it multiplies compute by about ceil(test rows / N): use it only against an out-of-memory, with the largest N that fits |
+| `query_batch` | positive integer | all at once | score the test rows N per forward pass. Every pass re-runs the whole context (except `tabfm_classify`/`tabfm_regress` with an exact context pair on the CPU, which encodes it once), so it multiplies compute by about ceil(test rows / N): use it only against an out-of-memory, with the largest N that fits |
 | `task` | `auto`, `classification`, `regression` | set by the function | leave it to `tabfm_classify` / `tabfm_regress` |
 | `n_estimators` | `1` | `1` | ensembles are not available yet; above 1 is an error |
 | `context_rows` | integer | `''` | accepted, no effect today |
@@ -158,20 +158,20 @@ distinct segment values) rather than writing it by hand, and materialise a filte
   Attention cost grows faster than the rows: `mitra` on the CPU peaks at about 1 GB with 1,000 context rows
   at 15 features, 2 GB at 2,000 and 5.5 GB at 4,000, while `anofox_tabfm_max_rows` allows 10,000.
   `opts := MAP{'query_batch': 'N'}` scores the test rows in batches with the same answers, but re-runs the
-  whole context per batch (except `tabicl-v2` on the CPU): a last resort against an OOM, not a speed-up
+  whole context per batch (except models with an exact context pair on the CPU): a last resort against an OOM, not a speed-up
   (`mitra`, 1,000 + 1,000 rows: 2.4x the CPU time at `query_batch` 250, 5.2x at 100).
   `SET anofox_tabfm_max_memory = '16GB'` refuses a call when the process is already that large, or when a
   pass of exactly the same rows x features was measured to cross it; a shape not seen before is unguarded,
   so it cannot stop the first large call of a new size from being OOM-killed.
 - **More rows than the guardrail:** `SET anofox_tabfm_max_rows = 20000;` (and check the model's recommended
   `max_rows`), or sample the context: `'(SELECT * FROM big USING SAMPLE 5000 ROWS (reservoir, 42))'`.
-- **Scoring against the same training table again and again** is fastest with `tabicl-v2` on the CPU: its
-  encoded context is cached and reused from the third identical call on (details in the models skill).
+- **Scoring against the same training table again and again** can reuse the context on the CPU with `tabicl-v2`,
+  Orion BiX/MSP, Kumo small/medium/large, and TabDPT/v1.3. The encoded context is cached and reused from the third identical call on (details in the models skill).
   A GPU runs without the cache, so with a GPU plugin installed pin `SET anofox_tabfm_device = 'cpu';` for
-  this pattern. The cache key is the support rows in order, and a plain table or filter scanned on several
-  threads comes back in a new order each call and never hits (measured: 0 hits in 5 calls; with
-  `ORDER BY` a key, hits from the third call, 20x faster). Always `ORDER BY` the context, and confirm
-  hits with `SELECT model, context_hits, context_misses FROM tabfm_models() WHERE loaded;`.
+  this pattern. Support rows are sorted by encoded features, then target, on both cache-on and
+  cache-off calls. Unordered parallel scans of the same encoded context can hit; fitted values
+  return in caller order. First-appearance categorical feature codes can still change with a shuffle.
+  Confirm hits with `SELECT model, context_hits, context_misses FROM tabfm_models() WHERE loaded;`.
 
 ```sql
 SELECT customer_id, yhat

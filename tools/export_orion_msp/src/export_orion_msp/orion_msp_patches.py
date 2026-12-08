@@ -207,6 +207,17 @@ def apply() -> None:
 
     interaction._build_block_sparse_mask = frozen_block_sparse_mask
 
+    # Keep PMA's token count symbolic. int(math.ceil(SymInt / group)) can
+    # specialize to the trace width in split exports even when H is dynamic.
+    # Integer ceiling is identical for positive feature counts at every width.
+    def group_per_scale(self, feats, d, group_size):
+        if self.group_mode == "contiguous":
+            return interaction._group_features_avg(feats, d, group=group_size)[0]
+        group = max(1, group_size)
+        return self.pma(feats, d, K=(feats.shape[2] + group - 1) // group)
+
+    interaction.RowInteraction._group_per_scale = group_per_scale
+
     # Materialise the table NOW, outside any trace. It is cached lazily on first
     # use, and first use would otherwise land inside torch.export -- where the
     # `generator=` argument to torch.rand is not a traceable value and the export

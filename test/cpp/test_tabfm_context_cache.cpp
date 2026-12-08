@@ -28,6 +28,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iomanip>
+#include <iostream>
 #include <sstream>
 #include <set>
 
@@ -100,6 +101,12 @@ TEST_CASE("context cache: the pair contract", "[tabfm][context_cache]") {
 	const vector<string> qry_in = {"x", "hidden_0", "icl_k_0", "icl_v_0"};
 	const vector<string> logits = {"logits", "val_4"};
 	REQUIRE(ContextCachePairProblem(xy, prep_out, qry_in, logits, xy) == "");
+	SECTION("Kumo auxiliaries are explicit prepare inputs; support shape supplies train_size") {
+		const vector<string> combined = {"x", "y", "cat_mask", "d", "train_size"};
+		REQUIRE(ContextCachePairProblem({"x", "y", "cat_mask", "d"}, prep_out, qry_in, logits, combined).empty());
+		REQUIRE_FALSE(ContextCachePairProblem({"x", "y", "cat_mask"}, prep_out, qry_in, logits, combined).empty());
+		REQUIRE_FALSE(ContextCachePairProblem({"x", "y", "d"}, prep_out, qry_in, logits, combined).empty());
+	}
 	// a query graph that also reads y is fine
 	REQUIRE(ContextCachePairProblem(xy, prep_out, {"x", "y", "hidden_0"}, logits, xy) == "");
 
@@ -605,7 +612,7 @@ void CheckOrCaptureCombined(const string &name, const TabFMRunOutput &out, bool 
 	REQUIRE_FALSE(static_cast<bool>(file >> extra));
 }
 
-void CompareContextOutputs(const TabFMRunOutput &base, const TabFMRunOutput &got, bool regression) {
+double CompareContextOutputs(const TabFMRunOutput &base, const TabFMRunOutput &got, bool regression) {
 	REQUIRE(got.shape == base.shape);
 	REQUIRE(got.logits.size() == base.logits.size());
 	double max_diff = 0;
@@ -626,6 +633,7 @@ void CompareContextOutputs(const TabFMRunOutput &base, const TabFMRunOutput &got
 			CHECK(argmax(base) == argmax(got));
 		}
 	}
+	return max_diff;
 }
 
 void RealContextPair(const string &id, const string &task) {
@@ -641,7 +649,11 @@ void RealContextPair(const string &id, const string &task) {
 	auto off = LoadedContextModel(db, id, false);
 	REQUIRE(off != nullptr);
 	const bool regression = task == "regression";
-	for (auto shape : {vector<int64_t>{12, 5, 4}, vector<int64_t>{33, 9, 7}}) {
+	// TabICL's Phase 3 timing shapes supplement its existing real SQL gate.
+	const vector<vector<int64_t>> shapes = id == "tabicl-v2"
+	    ? vector<vector<int64_t>>{{64, 16, 10}, {375, 16, 10}}
+	    : vector<vector<int64_t>>{{12, 5, 4}, {33, 9, 7}, {375, 16, 10}};
+	for (auto shape : shapes) {
 		const auto s = shape[0], n = shape[1], h = shape[2], t = s + n;
 		DYNAMIC_SECTION(id << " " << task << " S/Q/H=" << s << "/" << n << "/" << h) {
 			vector<float> x(t * h), y(t, -100);
@@ -652,7 +664,7 @@ void RealContextPair(const string &id, const string &task) {
 					x[r * h + f] = f == 0 ? float(r) / 32 : float((r * (2 * f + 3) + f * 7) % 31 - 15) / 8;
 				if (r < s) y[r] = regression ? 40 + float((r * 7) % 19) / 4 : float(r % 3);
 			}
-			bool cat_mask[7] = {};
+			bool cat_mask[10] = {};
 			TabFMRunInput input;
 			input.cat_mask = cat_mask;
 			input.x = x.data(); input.y = y.data(); input.t = t; input.h = h; input.d = h; input.train_size = s;
@@ -660,7 +672,9 @@ void RealContextPair(const string &id, const string &task) {
 			input.context_cache_admit_first = false;
 			auto base = reinterpret_cast<TabFMBackend *>(off->session.get())->Run(input);
 			const string fixture = id + "_" + task + "_" + std::to_string(s) + "_" + std::to_string(n) + "_" + std::to_string(h);
-			CheckOrCaptureCombined(fixture, base, regression);
+			// Stage 1's two frozen fixtures remain untouched. Also gate the larger
+			// timing shape against the unchanged bundled combined graph directly.
+			if (s == 12 || s == 33) CheckOrCaptureCombined(fixture, base, regression);
 			if (std::getenv("TABFM_CONTEXT_CAPTURE")) continue;
 
 			q("SET anofox_tabfm_context_cache=true");
@@ -671,16 +685,19 @@ void RealContextPair(const string &id, const string &task) {
 			auto &stats = *split->context_stats;
 			auto *backend = reinterpret_cast<TabFMBackend *>(split->session.get());
 			// n=5/9, batch=2 => multiple query passes and a final one-row batch.
+			double max_diff = 0;
 			for (idx_t call = 0; call < 3; call++) {
 				auto got = backend->RunBatched(input, 2);
-				CompareContextOutputs(base, got, regression); // context_logits included
+				max_diff = std::max(max_diff, CompareContextOutputs(base, got, regression)); // context_logits included
 				CHECK(stats.encodes.load() == std::min<idx_t>(call + 1, 2));
 				CHECK(stats.misses.load() == std::min<idx_t>(call + 1, 2));
 				CHECK(stats.hits.load() == (call == 2 ? 1 : 0));
 				CHECK(stats.entries.load() == (call == 0 ? 0 : 1));
 			}
 			auto whole = backend->Run(input);
-			CompareContextOutputs(base, whole, regression);
+			max_diff = std::max(max_diff, CompareContextOutputs(base, whole, regression));
+			std::cout << "context parity " << fixture << " max_" << (regression ? "relative" : "absolute")
+			          << "=" << std::setprecision(9) << max_diff << std::endl;
 			CHECK(stats.encodes.load() == 2);
 			// A label permutation must move QUERY answers; otherwise parity is vacuous.
 			std::rotate(y.begin(), y.begin() + 1, y.begin() + s);
@@ -690,6 +707,26 @@ void RealContextPair(const string &id, const string &task) {
 				moved = std::max(moved, std::abs(double(control.logits[i]) - base.logits[i]));
 			CHECK(moved > 1e-5);
 			CHECK(stats.encodes.load() == 3);
+			if (id.rfind("kumo-", 0) == 0) {
+				// These values are independent of x/y: changing either must prepare
+				// again and agree with the unchanged combined five-input graph.
+				std::rotate(y.begin(), y.begin() + s - 1, y.begin() + s);
+				input.context_cache_admit_first = true;
+				for (idx_t variant = 0; variant < 2; variant++) {
+					cat_mask[0] = variant == 0;
+					input.d = variant == 0 ? h : h - 1;
+					auto expected = reinterpret_cast<TabFMBackend *>(off->session.get())->Run(input);
+					auto got = backend->RunBatched(input, 2);
+					CompareContextOutputs(expected, got, regression);
+					CHECK(stats.encodes.load() == 4 + variant);
+					CompareContextOutputs(expected, backend->Run(input), regression);
+					CHECK(stats.encodes.load() == 4 + variant);
+					double changed = 0;
+					for (idx_t i = s * base.shape.back(); i < base.logits.size(); i++)
+						changed = std::max(changed, std::abs(double(expected.logits[i]) - base.logits[i]));
+					CHECK(changed > 1e-5);
+				}
+			}
 		}
 	}
 }
@@ -720,7 +757,7 @@ TEST_CASE("context cache: bundled tabdpt pairs", "[tabfm][context_cache][context
 // tag and set TABFM_REAL_WEIGHTS=1. A selected missing model is a failure.
 TEST_CASE("context cache: real phase4 pairs and one prepare per batched call", "[.][context_cache_real][context_phase4_real]") {
 	const char *selected = std::getenv("TABFM_CONTEXT_MODEL");
-	for (auto id : {"orion-bix", "orion-msp", "kumo-tabular-small", "kumo-tabular-medium", "kumo-tabular-large", "tabdpt", "tabdpt-v1-3"}) {
+	for (auto id : {"tabicl-v2", "orion-bix", "orion-msp", "kumo-tabular-small", "kumo-tabular-medium", "kumo-tabular-large", "tabdpt", "tabdpt-v1-3"}) {
 		if (selected && string(selected) != id) continue;
 		for (auto task : {"classification", "regression"}) {
 			if (string(id).rfind("orion-", 0) == 0 && string(task) == "regression") continue;

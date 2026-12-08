@@ -119,3 +119,29 @@ passes. The `context_cache_real.yml` CI matrix selects each model explicitly;
 regression uses `tabfm_context_cache_phase4_regression_real.test` for non-Orion
 models. Missing weights or missing split sessions fail an explicitly selected
 real-model test. Default CI also checks every bundled pair without real weights.
+
+For Stage 2's before/after RSS gate, preserve the pre-change binary and pass
+`--combined-duckdb /path/to/pre-change/duckdb` to `context_cache.py`. Only the off arm
+uses it; the on/first arms use `--duckdb`. The protocol record hashes both binaries.
+This preserves the same alternating cold-process order for latency and separate
+single-call RSS, while keeping the original combined graph as the benchmark.
+
+Measure the intentional canonical-order shift separately from pair error:
+
+```sh
+DATAZOO_DISABLE_TELEMETRY=1 taskset -c 0-3 uv run --offline --no-project python tools/bench/context_cache_sort.py \
+  --before /tmp/combined-duckdb --after /tmp/split-duckdb \
+  --models orion-bix,orion-msp,kumo-tabular-small,kumo-tabular-medium,kumo-tabular-large,tabdpt,tabdpt-v1-3
+```
+
+Both arms disable the cache. This compares every fitted and query row by its
+caller ID, reports classification flips/log-probability shifts and regression
+shifts in target standard deviations, and performs no weight downloads.
+
+
+The Stage 2 evidence is retained under `results/`: `context_cache_stage2.jsonl`
+contains samples, protocols and pilots; select summary rows with `used_for_gate`
+for the final table. `context_cache_stage2_parity.json` records raw pair errors,
+and `context_cache_stage2_sort.jsonl` records the separate cache-off sort shift.
+RSS's legacy `peak_rss_gb` field is **GiB**, rounded to three decimals. The protocol
+records binary hashes and CPU affinity; each A/B pair uses the same affinity.
