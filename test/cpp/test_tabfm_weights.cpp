@@ -952,3 +952,14 @@ TEST_CASE("q8 control: original fp32 tiny checkpoint executes", "[tabfm][weights
 	CHECK(duckdb_compat::ResultValue(*result, 0, 1).GetValue<int64_t>() == 5);
 	CHECK(duckdb_compat::ResultValue(*result, 1, 0) != duckdb_compat::ResultValue(*result, 1, 1));
 }
+
+TEST_CASE("q8 cache identity: re-registering a name cannot reuse the old fp32 session", "[tabfm][weights][q8_variants]") {
+    Q8TinyHarness h("f32", "f32");
+    REQUIRE(!h.Predict()->HasError());
+    auto spec = LoadModelSpecFile(stdfs::absolute("test/fixtures/q8_variants/tiny/q8_0-f32.json").generic_string());
+    spec.id = "tiny-f32-f32";
+    TabFMState::Get(*h.con.context)->RegisterModelSpec(spec);
+    auto result = h.Predict();
+    REQUIRE(result->HasError());
+    CHECK(result->GetError().find("header") != string::npos);
+}

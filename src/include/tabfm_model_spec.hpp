@@ -55,6 +55,8 @@ struct ModelLicense {
 struct ModelTaskArtifacts {
 	string repo;
 	string revision = "main";
+	string weight_format = "f32";
+	string weights_header_sha256;
 	vector<ManifestFile> files;
 	//! Bundled graph id or an on-disk .onnx path (resolved relative to manifest).
 	string graph;

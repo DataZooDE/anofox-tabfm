@@ -32,7 +32,7 @@
 namespace duckdb {
 namespace anofox {
 
-enum class SafetensorsDtype : uint8_t { F32 = 0, BF16 = 1, I64 = 2 };
+enum class SafetensorsDtype : uint8_t { F32 = 0, BF16 = 1, I64 = 2, U8 = 3 };
 
 //! Size in bytes of one element of the given dtype.
 idx_t SafetensorsDtypeSize(SafetensorsDtype dtype);
@@ -86,7 +86,15 @@ struct SafetensorsView {
 //! shape, out-of-bounds or overlapping data_offsets, and byte sizes that do
 //! not match product(shape) * dtype size.
 SafetensorsView ParseSafetensors(const_data_ptr_t buffer, idx_t buffer_size,
-                                 const string &source = "safetensors buffer");
+                                 const string &source = "safetensors buffer", bool allow_packed = false);
+
+//! Validate packed metadata and expose logical shape without expanding packed bytes.
+struct PackedTensorLayout {
+	vector<int64_t> shape;
+	bool transposed = false;
+	bool packed = false;
+};
+PackedTensorLayout ReadPackedTensorLayout(const SafetensorsView &view, const string &name);
 
 //! BF16 -> F32 upcast: the 16 bf16 bits become the high half of the f32 bits.
 inline float Bf16ToF32(uint16_t bits) {

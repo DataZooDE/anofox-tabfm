@@ -35,9 +35,18 @@ string Task(const TabFMSessionConfig &config) {
 WeightLookup MakeLookup(const GgmlSessionState &state) {
 	return [&state](const string &name, const std::vector<int64_t> &dims) -> ExternalWeight {
 		const auto it = state.weights.find(name);
-		if (it == state.weights.end() || it->second.dtype != TabFMTensorDtype::F32 ||
+		if (it == state.weights.end() || (it->second.dtype != TabFMTensorDtype::F32 && it->second.dtype != TabFMTensorDtype::Q8_0) ||
 		    it->second.shape != vector<int64_t>(dims.begin(), dims.end())) {
 			return ExternalWeight();
+		}
+		if (it->second.dtype == TabFMTensorDtype::Q8_0) {
+			ExternalWeight packed;
+			packed.count = ElementCount(dims);
+			packed.weight_type = ::anofox::ggml_adapter::WeightType::Q8_0;
+			packed.bytes = static_cast<const uint8_t *>(it->second.data);
+			packed.byte_size = it->second.size_bytes;
+			packed.transposed = it->second.transposed;
+			return packed;
 		}
 		return {static_cast<const float *>(it->second.data), static_cast<size_t>(it->second.size_bytes / sizeof(float))};
 	};
@@ -128,8 +137,12 @@ std::unique_ptr<GgmlSessionState> CreateGgmlSessionState(::anofox::onnxread::Gra
 			                            "'); (downloading them first if needed: CALL tabfm_download('" + task + "');).");
 		}
 		const auto &w = it->second;
-		if (w.dtype != TabFMTensorDtype::F32 || w.shape != vector<int64_t>(t.dims.begin(), t.dims.end()) ||
-		    w.size_bytes != ElementCount(w.shape) * sizeof(float)) {
+		const bool packed = w.dtype == TabFMTensorDtype::Q8_0;
+		const size_t count = ElementCount(w.shape);
+		const bool valid_packed = packed && w.shape.size() == 2 && count % 32 == 0 &&
+		                          w.shape[w.transposed ? 0 : 1] % 32 == 0 && w.size_bytes == count / 32 * 34;
+		if (w.shape != vector<int64_t>(t.dims.begin(), t.dims.end()) ||
+		    (packed ? !valid_packed : (w.dtype != TabFMTensorDtype::F32 || w.size_bytes != count * sizeof(float)))) {
 			throw IOException("anofox_tabfm: the checkpoint for '" + task + "' is corrupted or does not match the bundled model graph (tensor '" +
 			                  t.name + "') — remove and re-download it: CALL tabfm_remove('" + task + "'); CALL tabfm_download('" + task + "');");
 		}

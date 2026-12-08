@@ -28,6 +28,8 @@ using namespace duckdb_yyjson; // NOLINT
 
 idx_t SafetensorsDtypeSize(SafetensorsDtype dtype) {
 	switch (dtype) {
+	case SafetensorsDtype::U8:
+		return 1;
 	case SafetensorsDtype::F32:
 		return 4;
 	case SafetensorsDtype::BF16:
@@ -41,6 +43,8 @@ idx_t SafetensorsDtypeSize(SafetensorsDtype dtype) {
 
 const char *SafetensorsDtypeName(SafetensorsDtype dtype) {
 	switch (dtype) {
+	case SafetensorsDtype::U8:
+		return "U8";
 	case SafetensorsDtype::F32:
 		return "F32";
 	case SafetensorsDtype::BF16:
@@ -78,7 +82,8 @@ struct YyjsonDoc {
 	yyjson_doc *doc;
 };
 
-SafetensorsDtype ParseDtype(const string &dtype, const string &source, const string &tensor_name) {
+SafetensorsDtype ParseDtype(const string &dtype, const string &source, const string &tensor_name, bool allow_packed) {
+	if (dtype == "U8" && allow_packed) { return SafetensorsDtype::U8; }
 	if (dtype == "F32") {
 		return SafetensorsDtype::F32;
 	}
@@ -119,7 +124,7 @@ string ShapeToString(const vector<int64_t> &shape) {
 
 } // anonymous namespace
 
-SafetensorsView ParseSafetensors(const_data_ptr_t buffer, idx_t buffer_size, const string &source) {
+SafetensorsView ParseSafetensors(const_data_ptr_t buffer, idx_t buffer_size, const string &source, bool allow_packed) {
 	if (buffer_size < sizeof(uint64_t)) {
 		throw InvalidInputException("Safetensors '%s' is truncated: %llu bytes cannot hold the 8-byte "
 		                            "little-endian header length",
@@ -195,7 +200,7 @@ SafetensorsView ParseSafetensors(const_data_ptr_t buffer, idx_t buffer_size, con
 			throw InvalidInputException("Safetensors '%s': tensor '%s' is missing the \"dtype\" string", source,
 			                            name);
 		}
-		info.dtype = ParseDtype(yyjson_get_str(dtype_val), source, name);
+		info.dtype = ParseDtype(yyjson_get_str(dtype_val), source, name, allow_packed);
 
 		auto shape_val = yyjson_obj_get(val, "shape");
 		if (!shape_val || !yyjson_is_arr(shape_val)) {
@@ -275,6 +280,52 @@ SafetensorsView ParseSafetensors(const_data_ptr_t buffer, idx_t buffer_size, con
 	}
 
 	return view;
+}
+
+PackedTensorLayout ReadPackedTensorLayout(const SafetensorsView &view, const string &name) {
+	const auto &tensor = view.Get(name);
+	auto metadata = view.metadata.find("tensor:" + name);
+	if (metadata == view.metadata.end()) {
+		throw InvalidInputException("tabfm: packed weights header lacks tensor metadata for '%s'", name);
+	}
+	YyjsonDoc doc(yyjson_read(metadata->second.data(), metadata->second.size(), 0));
+	auto root = doc.doc ? yyjson_doc_get_root(doc.doc) : nullptr;
+	auto shape = root ? yyjson_obj_get(root, "logical_shape") : nullptr;
+	auto kind = root ? yyjson_obj_get(root, "ggml_type") : nullptr;
+	auto transpose = root ? yyjson_obj_get(root, "transposed") : nullptr;
+	if (!yyjson_is_obj(root) || !yyjson_is_arr(shape) || !yyjson_is_str(kind) || !yyjson_is_bool(transpose)) {
+		throw InvalidInputException("tabfm: invalid packed weights header metadata for '%s'", name);
+	}
+	PackedTensorLayout layout;
+	layout.transposed = yyjson_get_bool(transpose);
+	const string type = yyjson_get_str(kind);
+	layout.packed = type == "q8_0";
+	idx_t count = 1;
+	for (idx_t i = 0; i < yyjson_arr_size(shape); ++i) {
+		auto dim = GetNonNegativeInt(yyjson_arr_get(shape, i), view.source, name, "logical_shape");
+		if (dim == 0 || dim > static_cast<idx_t>(NumericLimits<int64_t>::Maximum()) ||
+		    count > NumericLimits<idx_t>::Maximum() / dim) {
+			throw InvalidInputException("tabfm: packed weights header shape overflow for '%s'", name);
+		}
+		layout.shape.push_back(static_cast<int64_t>(dim));
+		count *= dim;
+	}
+	bool valid;
+	if (layout.packed) {
+		valid = layout.shape.size() == 2 && count % 32 == 0 &&
+		        layout.shape[layout.transposed ? 0 : 1] % 32 == 0 &&
+		        count / 32 <= NumericLimits<idx_t>::Maximum() / 34 &&
+		        tensor.dtype == SafetensorsDtype::U8 && tensor.nbytes == count / 32 * 34 &&
+		        tensor.shape == vector<int64_t> {static_cast<int64_t>(tensor.nbytes)};
+	} else {
+		valid = type == "f32" && !layout.transposed && tensor.dtype == SafetensorsDtype::F32 &&
+		        tensor.shape == layout.shape && count <= NumericLimits<idx_t>::Maximum() / 4 &&
+		        tensor.nbytes == count * 4 && reinterpret_cast<uintptr_t>(tensor.data) % alignof(float) == 0;
+	}
+	if (!valid) {
+		throw InvalidInputException("tabfm: packed weights header layout/size mismatch for '%s'; re-export the checkpoint", name);
+	}
+	return layout;
 }
 
 const MaterializedTensor &F32Arena::Get(const string &name) const {

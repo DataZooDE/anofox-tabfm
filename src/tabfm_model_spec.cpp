@@ -292,6 +292,9 @@ void ParseV1(yyjson_val *root, ModelSpec &spec, const string &path) {
 	ModelTaskArtifacts art;
 	art.repo = OptStr(root, "repo", "", path);
 	art.revision = OptStr(root, "revision", "main", path);
+	art.weight_format = OptStr(root, "weight_format", "f32", path);
+	art.weights_header_sha256 = OptStr(root, "weights_header_sha256", "", path);
+	ValidateWeightFormat(art.weight_format, art.weights_header_sha256, path);
 	art.files = ParseFileArray(yyjson_obj_get(root, "files"), path);
 	// graph + preprocessing_profile are optional here (a download/weights-only
 	// manifest need not carry them); the engine validates the graph when it needs
@@ -359,6 +362,9 @@ void ParseV2(yyjson_val *root, ModelSpec &spec, const string &path) {
 		ModelTaskArtifacts art;
 		art.repo = OptStr(wval, "repo", "", path);
 		art.revision = OptStr(wval, "revision", "main", path);
+		art.weight_format = OptStr(wval, "weight_format", "f32", path);
+		art.weights_header_sha256 = OptStr(wval, "weights_header_sha256", "", path);
+		ValidateWeightFormat(art.weight_format, art.weights_header_sha256, path);
 		art.files = ParseFileArray(yyjson_obj_get(wval, "files"), path);
 		art.preprocessing_profile = spec.preprocessing_profile; // model-wide
 		if (graph && yyjson_is_obj(graph)) {

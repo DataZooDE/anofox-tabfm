@@ -171,13 +171,25 @@ mutex &TabFMState::DeviceMutex(const string &device_id) {
 	return *entry->second;
 }
 
+void TabFMState::EvictModelSessionsLocked(const string &id) {
+	for (auto it = models.begin(); it != models.end();) {
+		const bool match = it->first.rfind(id + ":classification@", 0) == 0 ||
+		                   it->first.rfind(id + ":regression@", 0) == 0;
+		if (!match) { ++it; continue; }
+		for (auto &session : it->second) { session.second->evicted = true; }
+		it = models.erase(it); // in-flight snapshots retain their own storage
+	}
+}
+
 void TabFMState::RegisterModelSpec(const ModelSpec &spec) {
 	lock_guard<mutex> guard(lock);
+	EvictModelSessionsLocked(spec.id);
 	registered_specs[spec.id] = spec;
 }
 
 bool TabFMState::UnregisterModelSpec(const string &id) {
 	lock_guard<mutex> guard(lock);
+	EvictModelSessionsLocked(id);
 	return registered_specs.erase(id) > 0;
 }
 
