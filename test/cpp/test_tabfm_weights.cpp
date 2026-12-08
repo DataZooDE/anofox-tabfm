@@ -878,3 +878,77 @@ TEST_CASE("tabfm mirror: converted fallback must also match the final artifact d
 	CHECK(StringUtil::Lower(result->GetError()).find("sha256") != string::npos);
 	CHECK(!stdfs::exists(h.CachePath()));
 }
+
+namespace {
+struct Q8TinyHarness {
+	DuckDB db {nullptr};
+	Connection con {db};
+	Q8TinyHarness(const string &expected, const string &actual) {
+		Ok("LOAD anofox_tabfm");
+		Ok("SET anofox_tabfm_device='cpu'");
+		Ok("SET anofox_tabfm_threads=1");
+		Ok("SET anofox_tabfm_context_cache=false");
+		TabFMState::Get(*con.context)->RegisterModelSpec(LoadModelSpecFile(
+		    stdfs::absolute("test/fixtures/q8_variants/tiny/" + expected + "-" + actual + ".json").generic_string()));
+		string columns;
+		for (int i = 0; i < 32; ++i) {
+			columns += ", (CASE WHEN i % 2 = 0 THEN -1.0 ELSE 1.0 END)::DOUBLE AS x" + std::to_string(i);
+		}
+		Ok("CREATE TABLE q8_tiny AS SELECT i AS row_id" + columns +
+		   ", CASE WHEN i < 4 THEN CASE WHEN i % 2 = 0 THEN 'a' ELSE 'b' END END AS label FROM range(6) t(i)");
+	}
+	void Ok(const string &sql) {
+		auto result = con.Query(sql);
+		INFO((result->HasError() ? result->GetError() : sql));
+		REQUIRE(!result->HasError());
+	}
+	unique_ptr<MaterializedQueryResult> Predict() {
+		return con.Query("SELECT row_id,yhat,yhat_score FROM tabfm_classify('q8_tiny','label',keep := ['row_id'],"
+		                 " opts := MAP{'context_values':'false'}) WHERE NOT is_training ORDER BY row_id");
+	}
+};
+}
+
+TEST_CASE("q8 injection: tiny offline packed checkpoint runs through SQL", "[tabfm][weights][q8_variants]") {
+	Q8TinyHarness baseline("f32", "f32");
+	auto a = baseline.Predict();
+	INFO((a->HasError() ? a->GetError() : "fp32 control succeeded"));
+	REQUIRE(!a->HasError());
+	REQUIRE(a->RowCount() == 2);
+	Q8TinyHarness packed("q8_0", "q8_0");
+	auto b = packed.Predict();
+	INFO((b->HasError() ? b->GetError() : "packed injection succeeded"));
+	REQUIRE(!b->HasError());
+	REQUIRE(b->RowCount() == 2);
+	for (idx_t row = 0; row < 2; ++row) {
+		CHECK(duckdb_compat::ResultValue(*b, 0, row) == duckdb_compat::ResultValue(*a, 0, row));
+		CHECK(duckdb_compat::ResultValue(*b, 1, row) == duckdb_compat::ResultValue(*a, 1, row));
+		CHECK(duckdb_compat::ResultValue(*b, 2, row).GetValue<double>() ==
+		      Approx(duckdb_compat::ResultValue(*a, 2, row).GetValue<double>()).margin(.002));
+	}
+}
+
+TEST_CASE("q8 cache identity: fp32 bytes never satisfy a packed manifest", "[tabfm][weights][q8_variants]") {
+	Q8TinyHarness h("q8_0", "f32");
+	auto result = h.Predict();
+	REQUIRE(result->HasError());
+	CHECK(result->GetError().find("header") != string::npos);
+}
+
+TEST_CASE("q8 cache identity: packed bytes never satisfy an fp32 manifest", "[tabfm][weights][q8_variants]") {
+	Q8TinyHarness h("f32", "q8_0");
+	auto result = h.Predict();
+	REQUIRE(result->HasError());
+	CHECK(result->GetError().find("header") != string::npos);
+}
+
+TEST_CASE("q8 control: original fp32 tiny checkpoint executes", "[tabfm][weights][q8_control]") {
+	Q8TinyHarness h("f32", "f32");
+	auto result = h.Predict();
+	INFO((result->HasError() ? result->GetError() : "fp32 control succeeded"));
+	REQUIRE(!result->HasError());
+	REQUIRE(result->RowCount() == 2);
+	CHECK(duckdb_compat::ResultValue(*result, 0, 0).GetValue<int64_t>() == 4);
+	CHECK(duckdb_compat::ResultValue(*result, 0, 1).GetValue<int64_t>() == 5);
+	CHECK(duckdb_compat::ResultValue(*result, 1, 0) != duckdb_compat::ResultValue(*result, 1, 1));
+}

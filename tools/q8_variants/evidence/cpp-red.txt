@@ -1,0 +1,197 @@
+Filters: [q8_variants]
+
+[0/7] (0%): q8 manifest: reject unknown weight formats instead of silently treating them as fp32
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+unittest is a Catch v2.13.7 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+q8 manifest: reject unknown weight formats instead of silently treating them as
+             fp32
+-------------------------------------------------------------------------------
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_manifest.cpp:20
+...............................................................................
+
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_manifest.cpp:22: FAILED:
+  REQUIRE_THROWS_WITH( ParseModelManifest(R"({
+	  "model":"tabdpt-q8", "task":"classification", "repo":"fixture/q8",
+	  "files":[{"path":"model.safetensors", "bytes":100}],
+	  "graph":"g", "preprocessing_profile":"tabdpt", "license":"apache-2.0",
+	  "weight_format":"q8_typo", "weights_header_sha256":"bad"
+	})"), Contains("weight_format") )
+because no exception was thrown where one was expected:
+
+
+[1/7] (14%): q8 manifest: a packed declaration requires a pinned header digest-------------------------------------------------------------------------------
+q8 manifest: a packed declaration requires a pinned header digest
+-------------------------------------------------------------------------------
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_manifest.cpp:30
+...............................................................................
+
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_manifest.cpp:32: FAILED:
+  REQUIRE_THROWS_WITH( ParseModelManifest(R"({
+	  "model":"tabdpt-q8", "task":"classification", "repo":"fixture/q8",
+	  "files":[{"path":"model.safetensors", "bytes":100}],
+	  "graph":"g", "preprocessing_profile":"tabdpt", "license":"apache-2.0",
+	  "weight_format":"q8_0"
+	})"), Contains("weights_header_sha256") )
+because no exception was thrown where one was expected:
+
+
+[2/7] (28%): q8 model spec: v2 task artifacts cannot omit the packed header pin-------------------------------------------------------------------------------
+q8 model spec: v2 task artifacts cannot omit the packed header pin
+-------------------------------------------------------------------------------
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_model_spec.cpp:881
+...............................................................................
+
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_model_spec.cpp:882: FAILED:
+  REQUIRE_THROWS_WITH( ParseModelSpec(R"({
+	  "schema_version":2, "id":"tabdpt-q8", "family":"icl-transformer",
+	  "license":{"id":"apache-2.0","commercial":true,"redistributable":true},
+	  "preprocessing_profile":"tabdpt_v1_raw", "capabilities":["classify"],
+	  "weights":{"classification":{"repo":"fixture/q8","revision":"fixture-v1",
+	    "weight_format":"q8_0", "files":[{"path":"model.safetensors","bytes":100}]}},
+	  "graph":{"classification":"graph.onnx"}
+	})"), Catch::Matchers::Contains("weights_header_sha256") )
+because no exception was thrown where one was expected:
+
+
+[3/7] (42%): q8 variants: candidate names are explicit and preserve their base contract-------------------------------------------------------------------------------
+q8 variants: candidate names are explicit and preserve their base contract
+  tabdpt
+-------------------------------------------------------------------------------
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_registry.cpp:22
+...............................................................................
+
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_registry.cpp:22: FAILED:
+  {Unknown expression after the reported line}
+due to unexpected exception with message:
+  {"exception_type":"Invalid Input","exception_message":"tabfm: unknown model
+  'tabdpt-q8'. Registered: causilo, causilo-1-5, exaone-tabular, inpriora,
+  kumo-tabular-large, kumo-tabular-medium, kumo-tabular-small, limix-2, limix-
+  2m, mitra, mitra-v2, nori-1-5, nori-30m, orion-bix, orion-msp, tabdpt,
+  tabdpt-v1-3, tabfm-v1, tabfm-v1-1, tabicl-v2, tabpfn-v2, tabpfn-v2-5, tabpfn-
+  v2-5-real, tabpfn-v2-6, tabpfn-v3, tabpfn-v3-5, tabpfn-v3-5-fast. See
+  tabfm_list_models()."}
+
+-------------------------------------------------------------------------------
+q8 variants: candidate names are explicit and preserve their base contract
+  tabdpt-v1-3
+-------------------------------------------------------------------------------
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_registry.cpp:22
+...............................................................................
+
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_registry.cpp:22: FAILED:
+  {Unknown expression after the reported line}
+due to unexpected exception with message:
+  {"exception_type":"Invalid Input","exception_message":"tabfm: unknown model
+  'tabdpt-v1-3-q8'. Registered: causilo, causilo-1-5, exaone-tabular, inpriora,
+  kumo-tabular-large, kumo-tabular-medium, kumo-tabular-small, limix-2, limix-
+  2m, mitra, mitra-v2, nori-1-5, nori-30m, orion-bix, orion-msp, tabdpt,
+  tabdpt-v1-3, tabfm-v1, tabfm-v1-1, tabicl-v2, tabpfn-v2, tabpfn-v2-5, tabpfn-
+  v2-5-real, tabpfn-v2-6, tabpfn-v3, tabpfn-v3-5, tabpfn-v3-5-fast. See
+  tabfm_list_models()."}
+
+-------------------------------------------------------------------------------
+q8 variants: candidate names are explicit and preserve their base contract
+  orion-bix
+-------------------------------------------------------------------------------
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_registry.cpp:22
+...............................................................................
+
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_registry.cpp:22: FAILED:
+  {Unknown expression after the reported line}
+due to unexpected exception with message:
+  {"exception_type":"Invalid Input","exception_message":"tabfm: unknown model
+  'orion-bix-q8'. Registered: causilo, causilo-1-5, exaone-tabular, inpriora,
+  kumo-tabular-large, kumo-tabular-medium, kumo-tabular-small, limix-2, limix-
+  2m, mitra, mitra-v2, nori-1-5, nori-30m, orion-bix, orion-msp, tabdpt,
+  tabdpt-v1-3, tabfm-v1, tabfm-v1-1, tabicl-v2, tabpfn-v2, tabpfn-v2-5, tabpfn-
+  v2-5-real, tabpfn-v2-6, tabpfn-v3, tabpfn-v3-5, tabpfn-v3-5-fast. See
+  tabfm_list_models()."}
+
+-------------------------------------------------------------------------------
+q8 variants: candidate names are explicit and preserve their base contract
+  mitra
+-------------------------------------------------------------------------------
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_registry.cpp:22
+...............................................................................
+
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_registry.cpp:22: FAILED:
+  {Unknown expression after the reported line}
+due to unexpected exception with message:
+  {"exception_type":"Invalid Input","exception_message":"tabfm: unknown model
+  'mitra-q8'. Registered: causilo, causilo-1-5, exaone-tabular, inpriora, kumo-
+  tabular-large, kumo-tabular-medium, kumo-tabular-small, limix-2, limix-2m,
+  mitra, mitra-v2, nori-1-5, nori-30m, orion-bix, orion-msp, tabdpt, tabdpt-v1-
+  3, tabfm-v1, tabfm-v1-1, tabicl-v2, tabpfn-v2, tabpfn-v2-5, tabpfn-v2-5-real,
+  tabpfn-v2-6, tabpfn-v3, tabpfn-v3-5, tabpfn-v3-5-fast. See tabfm_list_models
+  ()."}
+
+-------------------------------------------------------------------------------
+q8 variants: candidate names are explicit and preserve their base contract
+  kumo-tabular-large
+-------------------------------------------------------------------------------
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_registry.cpp:22
+...............................................................................
+
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_registry.cpp:22: FAILED:
+  {Unknown expression after the reported line}
+due to unexpected exception with message:
+  {"exception_type":"Invalid Input","exception_message":"tabfm: unknown model
+  'kumo-tabular-large-q8'. Registered: causilo, causilo-1-5, exaone-tabular,
+  inpriora, kumo-tabular-large, kumo-tabular-medium, kumo-tabular-small, limix-
+  2, limix-2m, mitra, mitra-v2, nori-1-5, nori-30m, orion-bix, orion-msp,
+  tabdpt, tabdpt-v1-3, tabfm-v1, tabfm-v1-1, tabicl-v2, tabpfn-v2, tabpfn-v2-5,
+  tabpfn-v2-5-real, tabpfn-v2-6, tabpfn-v3, tabpfn-v3-5, tabpfn-v3-5-fast. See
+  tabfm_list_models()."}
+
+
+[4/7] (57%): q8 injection: tiny offline packed checkpoint runs through SQL-------------------------------------------------------------------------------
+q8 injection: tiny offline packed checkpoint runs through SQL
+-------------------------------------------------------------------------------
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_weights.cpp:912
+...............................................................................
+
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_weights.cpp:921: FAILED:
+  REQUIRE( !b->HasError() )
+with expansion:
+  false
+with messages:
+  fp32 control succeeded
+  Invalid Input Error: Safetensors '/home/jr/Projects/datazoo/anofox-tabfm-q8/
+  test/fixtures/q8_variants/tiny/q8_0/model.safetensors': unsupported dtype
+  'U8' for tensor 'w'; supported dtypes: F32, BF16, I64
+
+
+[5/7] (71%): q8 cache identity: fp32 bytes never satisfy a packed manifest-------------------------------------------------------------------------------
+q8 cache identity: fp32 bytes never satisfy a packed manifest
+-------------------------------------------------------------------------------
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_weights.cpp:931
+...............................................................................
+
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_weights.cpp:934: FAILED:
+  REQUIRE( result->HasError() )
+with expansion:
+  false
+
+
+[6/7] (85%): q8 cache identity: packed bytes never satisfy an fp32 manifest-------------------------------------------------------------------------------
+q8 cache identity: packed bytes never satisfy an fp32 manifest
+-------------------------------------------------------------------------------
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_weights.cpp:938
+...............................................................................
+
+/home/jr/Projects/datazoo/anofox-tabfm-q8/test/cpp/test_tabfm_weights.cpp:942: FAILED:
+  CHECK( result->GetError().find("header") != string::npos )
+with expansion:
+  18446744073709551615 (0xffffffffffffffff)
+  !=
+  18446744073709551615 (0xffffffffffffffff)
+
+
+[7/7] (100%): q8 cache identity: packed bytes never satisfy an fp32 manifest
+===============================================================================
+test cases:  7 |  0 passed |  7 failed
+assertions: 40 | 29 passed | 11 failed
+

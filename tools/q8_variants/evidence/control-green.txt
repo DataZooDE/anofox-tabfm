@@ -1,0 +1,7 @@
+Filters: [q8_control]
+
+[0/1] (0%): q8 control: original fp32 tiny checkpoint executes
+[1/1] (100%): q8 control: original fp32 tiny checkpoint executes
+===============================================================================
+All tests passed (10 assertions in 1 test case)
+

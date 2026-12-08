@@ -17,6 +17,26 @@ using namespace duckdb;
 using namespace duckdb::anofox;
 using Catch::Matchers::Contains;
 
+TEST_CASE("q8 manifest: reject unknown weight formats instead of silently treating them as fp32",
+          "[tabfm][manifest][q8_variants]") {
+	REQUIRE_THROWS_WITH(ParseModelManifest(R"({
+	  "model":"tabdpt-q8", "task":"classification", "repo":"fixture/q8",
+	  "files":[{"path":"model.safetensors", "bytes":100}],
+	  "graph":"g", "preprocessing_profile":"tabdpt", "license":"apache-2.0",
+	  "weight_format":"q8_typo", "weights_header_sha256":"bad"
+	})"), Contains("weight_format"));
+}
+
+TEST_CASE("q8 manifest: a packed declaration requires a pinned header digest",
+          "[tabfm][manifest][q8_variants]") {
+	REQUIRE_THROWS_WITH(ParseModelManifest(R"({
+	  "model":"tabdpt-q8", "task":"classification", "repo":"fixture/q8",
+	  "files":[{"path":"model.safetensors", "bytes":100}],
+	  "graph":"g", "preprocessing_profile":"tabdpt", "license":"apache-2.0",
+	  "weight_format":"q8_0"
+	})"), Contains("weights_header_sha256"));
+}
+
 namespace {
 
 const char *kValidManifest = R"({

@@ -1,0 +1,9 @@
+test_any_label_flip_fails_even_when_accuracy_could_improve (test_gate.GateTests.test_any_label_flip_fails_even_when_accuracy_could_improve) ... ok
+test_committed_holdout_is_complete_and_separate (test_gate.GateTests.test_committed_holdout_is_complete_and_separate) ... ok
+test_regression_uses_truth_and_relative_rmse (test_gate.GateTests.test_regression_uses_truth_and_relative_rmse) ... ok
+test_sql_does_not_expose_query_targets (test_gate.GateTests.test_sql_does_not_expose_query_targets) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.008s
+
+OK

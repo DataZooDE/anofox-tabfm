@@ -1,0 +1,43 @@
+Filters: test/sql/tabfm_q8_real.test
+
+[0/1] (0%): test/sql/tabfm_q8_real.test
+1. test/sql/tabfm_q8_real.test:20
+================================================================================
+Wrong result in query! (test/sql/tabfm_q8_real.test:20)!
+================================================================================
+SELECT count(*) FROM tabfm_list_models() WHERE model IN
+('tabdpt-q8','tabdpt-v1-3-q8','orion-bix-q8','mitra-q8','kumo-tabular-large-q8');
+================================================================================
+Mismatch on row 1, column count_star()(index 1)
+0 <> 5
+================================================================================
+Expected result:
+================================================================================
+5
+
+================================================================================
+Actual result:
+================================================================================
+0
+
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+unittest is a Catch v2.13.7 host application.
+Run with -? for options
+
+-------------------------------------------------------------------------------
+test/sql/tabfm_q8_real.test
+-------------------------------------------------------------------------------
+/home/jr/Projects/datazoo/anofox-tabfm-q8/build/release/test/sqlite/../../../../duckdb/test/sqlite/test_sqllogictest.cpp:212
+...............................................................................
+
+test/sql/tabfm_q8_real.test:20: FAILED:
+explicitly with message:
+  0
+
+
+[1/1] (100%): test/sql/tabfm_q8_real.test
+===============================================================================
+test cases: 1 | 1 failed
+assertions: 4 | 3 passed | 1 failed
+
