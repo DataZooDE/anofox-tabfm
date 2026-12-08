@@ -1,9 +1,10 @@
 # Opt-in q8_0 variants
 
-Stage 1 contract, 2026-12-08. Production starts at `db59957` on
-`feat/q8-variants`; the adapter already supplies q8_0. This stage changes tests,
-fixtures and tools only. Stage 2 begins after the orchestrator commits Stage 1.
-No model has passed the shipping gates yet.
+Contract frozen in Stage 1, 2026-12-08, committed by the orchestrator as
+`1ef95f8`. The original fp32 production baseline is `db59957`; its captured
+outputs remain immutable. Stage 2 implements the packed loader and offline
+candidate exporter. The acceptance results and shipping decision are recorded
+in [the Stage 2 report](../tools/q8_variants/evidence/stage2/REPORT.md).
 
 ## Names and registry
 
@@ -21,6 +22,11 @@ The initial red registry test enumerates every candidate. Stage 2 replaces this
 candidate list with the measured shipping allowlist, and asserts rejected IDs
 remain unknown, linking each exclusion to the recorded gate failure. Removing a
 candidate is not permission to weaken any threshold.
+
+Unapproved candidates are evaluated through
+`CALL tabfm_register_model(manifest := '<candidate>/model.json')` in a fresh
+process. Registration does not add a built-in or change any other process's
+default. Its overhead is included in the candidate's measured SQL process.
 
 ## Manifest and cache identity
 
@@ -217,8 +223,9 @@ uv run --no-project python tools/q8_variants/gate.py generate
 DATAZOO_DISABLE_TELEMETRY=1 GEN=ninja make release
 DATAZOO_DISABLE_TELEMETRY=1 taskset -c 0-3 build/release/test/unittest --test-dir . '[q8_variants]'
 DATAZOO_DISABLE_TELEMETRY=1 TABFM_Q8_REAL_WEIGHTS=1 uv run --no-project python tools/q8_variants/gate.py capture
-# Stage 2 only, with packed files preseeded in their independent cache:
-DATAZOO_DISABLE_TELEMETRY=1 TABFM_Q8_REAL_WEIGHTS=1 uv run --no-project python tools/q8_variants/gate.py compare
+# Stage 2: pack verified local sources, then register unshipped candidates:
+DATAZOO_DISABLE_TELEMETRY=1 uv run --offline tools/q8_variants/pack.py
+DATAZOO_DISABLE_TELEMETRY=1 TABFM_Q8_REAL_WEIGHTS=1 uv run --offline --no-project python tools/q8_variants/gate.py compare --candidate-root hf-staging/anofox-tabfm-models --out build/q8-stage2-gates
 ```
 
 The tiny tests run in ordinary CI on all platforms. The real-weight SQL smoke
@@ -227,3 +234,29 @@ harness. Stage 1 records red failures in `.codex-commits.md` and stops. Stage 2
 must keep existing C++/SQL tests green, update README/API/models skill/changelog,
 pass the doc snippet checker, and stop with the per-variant gate table. Neither
 stage commits, changes submodule metadata, or uploads files.
+
+## Stage 2 implementation notes
+
+`tools/q8_variants/pack.py` verifies cached source hashes, folds static matrix
+transposes and calls the adapter's offline q8_0 helper. It externalizes eligible
+matrix weights as U8 bytes with pinned logical-shape metadata, retaining F32
+for other float initializers and inline storage for non-float constants.
+F32 tensors precede U8 storage to preserve alignment. A scalar-rank exporter
+bug was detected by the first real SQL load before any candidate predictions;
+the corrected contiguous conversion preserves rank zero and has a regression
+test. No policy or holdout changes were made in response to quality results.
+
+The session passes packed bytes directly to `ExternalWeight::Q8_0`. On Apple,
+the adapter's `weight->type == GGML_TYPE_F32` Accelerate guard sends packed
+matmuls through ggml. Native execution on each required platform is a separate
+gate; this code inspection does not count as macOS or Windows evidence.
+Explicit GPU requests for packed manifests fail with a CPU-setting instruction.
+
+Re-registering or unregistering an id evicts its sessions; a same-name fp32
+session cannot satisfy a new packed manifest. This has separate red/green
+regression evidence in the Stage 2 checkpoint.
+
+The packer's `REVISION = 'PENDING_Q8_UPLOAD'` is deliberately unresolved, as are
+candidate manifest revisions. The existing published fp32 mirror revision is
+unchanged. Staging includes source LICENSE files, original cards and derivative
+NOTICE files. Only an explicit passing upload inventory authorizes publication.

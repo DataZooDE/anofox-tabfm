@@ -5,6 +5,17 @@ All notable changes to `anofox_tabfm` are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Validated q8_0 checkpoint loading on CPU, independent packed header identities,
+  and local manifest registration with `tabfm_register_model(manifest := ...)`.
+  Offline candidate packing and frozen held-out SQL gates are documented in
+  `docs/Q8_VARIANTS.md`. All five candidates failed the shipping gates; no q8
+  built-in is added. Model defaults are unchanged.
+
+### Fixed
+- Re-registering a model id evicts its old sessions, so a replacement manifest
+  cannot bypass weight-header validation through a cached session.
+
 ## [v2026.12.08] - 2026-12-08
 
 ### Changed

@@ -1,7 +1,8 @@
 # name: test/sql/tabfm_q8_real.test
 # description: opt-in real-weight q8 SQL smoke; full held-out gates use tools/q8_variants/gate.py.
-# No downloads. Preseed the independent q8 mirror cache. Stage 2 narrows this
-# candidate list to the passing allowlist and tests rejected IDs separately.
+# No downloads. Requires locally staged candidate artifacts from pack.py.
+# All candidates are rejected from built-ins; this smoke exercises explicit
+# local registration only. Numerical/performance decisions are in the full gate.
 # group: [anofox_tabfm]
 
 require anofox_tabfm
@@ -21,7 +22,22 @@ query I
 SELECT count(*) FROM tabfm_list_models() WHERE model IN
 ('tabdpt-q8','tabdpt-v1-3-q8','orion-bix-q8','mitra-q8','kumo-tabular-large-q8')
 ----
-5
+0
+
+statement ok
+CALL tabfm_register_model(manifest := 'hf-staging/anofox-tabfm-models/tabdpt-q8/model.json')
+
+statement ok
+CALL tabfm_register_model(manifest := 'hf-staging/anofox-tabfm-models/tabdpt-v1-3-q8/model.json')
+
+statement ok
+CALL tabfm_register_model(manifest := 'hf-staging/anofox-tabfm-models/orion-bix-q8/model.json')
+
+statement ok
+CALL tabfm_register_model(manifest := 'hf-staging/anofox-tabfm-models/mitra-q8/model.json')
+
+statement ok
+CALL tabfm_register_model(manifest := 'hf-staging/anofox-tabfm-models/kumo-tabular-large-q8/model.json')
 
 statement ok
 CREATE TABLE q8_ctx AS SELECT row_id,x0,x1,x2,x3,label FROM
@@ -34,34 +50,34 @@ read_csv_auto('test/fixtures/q8_variants/radial.csv') WHERE row_id >= 1024
 query II
 SELECT count(*), count(*) FILTER (WHERE yhat IS NULL OR NOT isfinite(yhat_score))
 FROM tabfm_classify('q8_ctx','label',test := 'q8_qry',model := 'tabdpt-q8',
-features := ['x0','x1','x2','x3'],keep := ['row_id'],opts := MAP{'context_values':'false','query_batch':'128'})
+features := ['x0','x1','x2','x3'],keep := ['row_id'],opts := MAP{'context_values':'false','query_batch':'128','context_rows':'0','n_estimators':'1','seed':'42'})
 ----
 128	0
 
 query II
 SELECT count(*), count(*) FILTER (WHERE yhat IS NULL OR NOT isfinite(yhat_score))
 FROM tabfm_classify('q8_ctx','label',test := 'q8_qry',model := 'tabdpt-v1-3-q8',
-features := ['x0','x1','x2','x3'],keep := ['row_id'],opts := MAP{'context_values':'false','query_batch':'128'})
+features := ['x0','x1','x2','x3'],keep := ['row_id'],opts := MAP{'context_values':'false','query_batch':'128','context_rows':'0','n_estimators':'1','seed':'42'})
 ----
 128	0
 
 query II
 SELECT count(*), count(*) FILTER (WHERE yhat IS NULL OR NOT isfinite(yhat_score))
 FROM tabfm_classify('q8_ctx','label',test := 'q8_qry',model := 'orion-bix-q8',
-features := ['x0','x1','x2','x3'],keep := ['row_id'],opts := MAP{'context_values':'false','query_batch':'128'})
+features := ['x0','x1','x2','x3'],keep := ['row_id'],opts := MAP{'context_values':'false','query_batch':'128','context_rows':'0','n_estimators':'1','seed':'42'})
 ----
 128	0
 
 query II
 SELECT count(*), count(*) FILTER (WHERE yhat IS NULL OR NOT isfinite(yhat_score))
 FROM tabfm_classify('q8_ctx','label',test := 'q8_qry',model := 'mitra-q8',
-features := ['x0','x1','x2','x3'],keep := ['row_id'],opts := MAP{'context_values':'false','query_batch':'128'})
+features := ['x0','x1','x2','x3'],keep := ['row_id'],opts := MAP{'context_values':'false','query_batch':'128','context_rows':'0','n_estimators':'1','seed':'42'})
 ----
 128	0
 
 query II
 SELECT count(*), count(*) FILTER (WHERE yhat IS NULL OR NOT isfinite(yhat_score))
 FROM tabfm_classify('q8_ctx','label',test := 'q8_qry',model := 'kumo-tabular-large-q8',
-features := ['x0','x1','x2','x3'],keep := ['row_id'],opts := MAP{'context_values':'false','query_batch':'128'})
+features := ['x0','x1','x2','x3'],keep := ['row_id'],opts := MAP{'context_values':'false','query_batch':'128','context_rows':'0','n_estimators':'1','seed':'42'})
 ----
 128	0

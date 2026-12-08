@@ -1,6 +1,6 @@
 # q8 variant gates
 
-Stage 1 tools and frozen fixtures for [the design](../../docs/Q8_VARIANTS.md).
+Offline packing, frozen fixtures and gates for [the design](../../docs/Q8_VARIANTS.md).
 Use `uv run` for Python. No tool here downloads weights or uploads artifacts.
 
 ```sh
@@ -10,8 +10,12 @@ uv run tools/q8_variants/make_tiny.py
 uv run --no-project python -m unittest discover -s tools/q8_variants -p test_gate.py -v
 # Original production sources must be clean; committed test changes are fine:
 TABFM_Q8_REAL_WEIGHTS=1 DATAZOO_DISABLE_TELEMETRY=1 uv run --no-project python tools/q8_variants/gate.py capture
-# Stage 2, after independent packed cache files exist:
-TABFM_Q8_REAL_WEIGHTS=1 DATAZOO_DISABLE_TELEMETRY=1 uv run --no-project python tools/q8_variants/gate.py compare
+# Stage 2: pack verified cached weights and copy pinned local license documents:
+DATAZOO_DISABLE_TELEMETRY=1 uv run --offline tools/q8_variants/pack.py
+uv run --offline tools/q8_variants/test_pack.py
+# Candidate registration avoids exposing unapproved names in the built-in registry:
+TABFM_Q8_REAL_WEIGHTS=1 DATAZOO_DISABLE_TELEMETRY=1 uv run --offline --no-project python tools/q8_variants/gate.py compare --candidate-root hf-staging/anofox-tabfm-models --out build/q8-stage2-gates
+uv run --offline --no-project python tools/q8_variants/report.py
 ```
 
 `capture --resume` verifies existing output hashes, source hashes, protocol and
@@ -39,4 +43,16 @@ Stage 1 is complete: [recorded evidence](evidence/stage1.json) covers seven red
 C++ cases, the red opt-in SQL/harness runs, 100 passing related C++ cases, four
 passing harness tests, and all 27 original fp32 captures. See
 [the orchestrator checkpoint](../../.codex-commits.md) for exact commands and the
-build environment. Stop here until the orchestrator commits Stage 1.
+build environment. The orchestrator committed Stage 1 as `1ef95f8`.
+
+`pack.py` keeps non-matrix tensors in F32, folds static transposes, and uses the
+adapter's q8_0 encoder for eligible MatMul/Gemm weights. Scalar rank is preserved.
+All source weights and license documents must already exist locally with the
+pinned hashes. `--out` permits an independent reproducibility run; compare every
+file listed in the resulting manifests. No runtime quantization is performed.
+
+The root staging manifest marks every entry as an unapproved candidate and
+retains `PENDING_Q8_UPLOAD` until the orchestrator's pin commit. Files existing
+in staging do not imply upload approval. Publication requires all gates,
+including macOS arm64 and Windows amd64 execution evidence. Candidate latency
+includes the manifest-registration call before the same SQL prediction workload.

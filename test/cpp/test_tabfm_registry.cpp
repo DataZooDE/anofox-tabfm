@@ -15,37 +15,19 @@ using namespace duckdb;
 using namespace duckdb::anofox;
 using Catch::Matchers::Contains;
 
-TEST_CASE("q8 variants: candidate names are explicit and preserve their base contract", "[tabfm][registry][q8_variants]") {
+TEST_CASE("q8 variants: rejected candidates remain opt-in and absent from built-ins", "[tabfm][registry][q8_variants]") {
+	// Measured exclusions: tools/q8_variants/evidence/stage2/REPORT.md.
+	// All five fail a Linux gate; macOS/Windows execution evidence is also missing.
 	const auto registry = ModelRegistry::Build();
 	CHECK(registry.ImplicitDefault().empty());
 	for (const string base : {"tabdpt", "tabdpt-v1-3", "orion-bix", "mitra", "kumo-tabular-large"}) {
 		DYNAMIC_SECTION(base) {
-			const auto &original = registry.Get(base);
-			const auto &packed = registry.Get(base + "-q8");
 			CHECK(registry.Resolve(base, "").id == base);
-			CHECK(registry.Resolve(base + "-q8", base).id == base + "-q8");
-			CHECK(packed.license.id == original.license.id);
-			CHECK(packed.license.commercial);
-			CHECK(packed.license.redistributable);
-			CHECK(packed.preprocessing_profile == original.preprocessing_profile);
-			CHECK(packed.capabilities == original.capabilities);
-			CHECK(packed.fitted_second_pass == original.fitted_second_pass);
-			CHECK(packed.tasks.size() == original.tasks.size());
-			for (const auto &task : original.tasks) {
-				const auto &artifact = packed.tasks.at(task.first);
-				CHECK(artifact.repo == "datazoo/anofox-tabfm-models");
-				CHECK(artifact.revision != "main");
-				REQUIRE(!artifact.files.empty());
-				for (const auto &file : artifact.files) {
-					CHECK(file.path.find(base + "-q8/") == 0);
-					CHECK(file.sha256.size() == 64);
-					CHECK(file.bytes > 0);
-					CHECK(file.fallback.url.empty()); // fp32 is never a fallback for a packed identity
-				}
-				const string task_name = TabFMTaskName(task.first);
-				const auto packed_header = ExpectedWeightsHeaderShaFor(packed.id, task_name);
-				CHECK(packed_header.size() == 64);
-				CHECK(packed_header != ExpectedWeightsHeaderShaFor(base, task_name));
+			CHECK_THROWS_AS(registry.Get(base + "-q8"), InvalidInputException);
+			CHECK_THROWS_AS(registry.Resolve(base + "-q8", base), InvalidInputException);
+			for (const auto &task : registry.Get(base).tasks) {
+				CHECK(task.second.weight_format == "f32");
+				CHECK(ExpectedWeightsHeaderShaFor(base + "-q8", TabFMTaskName(task.first)).empty());
 			}
 		}
 	}
