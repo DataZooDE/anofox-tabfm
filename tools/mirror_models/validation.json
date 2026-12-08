@@ -1,0 +1,905 @@
+{
+  "date": "2026-12-08",
+  "baseline": "preserved pre-mirror-routing CLI at build/reference/duckdb",
+  "baseline_sha256": "bb6f8acfa0d2dfe379d9f841749e57f6687f7d3b00c1ba24e0cb676a2dd15511",
+  "mirror_sha256": "2e0f8494e68155990aa74f4d4ba46663a9bd405b6d288dcd75b16afe5cd24443",
+  "functional_status": "passed",
+  "performance_status": "not_signed_off",
+  "performance_limitation": "Some observed RSS and latency values exceed baseline. Order controls and same-cache runs show substantial timing variation. Equal rounded heap peaks do not establish the strict RSS/latency requirement; repeat controlled performance validation before treating Stage 2 as fully accepted.",
+  "sample": {
+    "rows": 200,
+    "context_rows": 150,
+    "query_rows": 50,
+    "engine_threads": 2,
+    "duckdb_threads": 2,
+    "affinity": "0-3",
+    "cache_filesystem": "ext4, temporary cache beside existing source cache"
+  },
+  "tests": {
+    "cpp": {
+      "cases": 288,
+      "assertions": 115472
+    },
+    "sql": {
+      "cases": 79,
+      "assertions": 2552
+    },
+    "mirror": {
+      "cases": 15,
+      "assertions": 1096
+    },
+    "real_models": {
+      "cases": 1,
+      "assertions": 227
+    },
+    "context_cache_real": {
+      "cases": 1,
+      "assertions": 35
+    },
+    "docs": {
+      "pass": 55,
+      "fail": 0,
+      "stale": 0
+    }
+  },
+  "primary": [
+    {
+      "model": "kumo-tabular-large",
+      "task": "classification",
+      "unchanged_compute_bytes": true,
+      "baseline": {
+        "peak_rss_kib": 960612,
+        "warm_seconds": [
+          6.59185483,
+          4.792080509,
+          2.982646329,
+          4.52986273,
+          5.251485557
+        ],
+        "median_warm_seconds": 4.792080509
+      },
+      "mirror": {
+        "peak_rss_kib": 1073160,
+        "warm_seconds": [
+          3.819812363,
+          4.282109249,
+          4.73896855,
+          4.334681992,
+          3.852817767
+        ],
+        "median_warm_seconds": 4.282109249
+      },
+      "identical_predictions": true,
+      "rss_ratio": 1.1171628087094476,
+      "latency_ratio": 0.8935804064555628,
+      "prediction_csv_sha256": "5619b80a3cfa1713c24d76b1bed86278689694db3ba62185dc9fe90e00096f95"
+    },
+    {
+      "model": "kumo-tabular-large",
+      "task": "regression",
+      "unchanged_compute_bytes": true,
+      "baseline": {
+        "peak_rss_kib": 973100,
+        "warm_seconds": [
+          3.568449243,
+          2.731297523,
+          3.714326313,
+          5.046312311,
+          4.206122285
+        ],
+        "median_warm_seconds": 3.714326313
+      },
+      "mirror": {
+        "peak_rss_kib": 1096680,
+        "warm_seconds": [
+          2.708341168,
+          3.44259485,
+          4.348163229,
+          6.011602817,
+          4.215906606
+        ],
+        "median_warm_seconds": 4.215906606
+      },
+      "identical_predictions": true,
+      "rss_ratio": 1.1269961977186311,
+      "latency_ratio": 1.1350393720779157,
+      "prediction_csv_sha256": "53eb19349ef334696b92295b5a0a2ab2b4519cc92334d4993ac7d9f086c129a5"
+    },
+    {
+      "model": "kumo-tabular-medium",
+      "task": "classification",
+      "unchanged_compute_bytes": true,
+      "baseline": {
+        "peak_rss_kib": 373248,
+        "warm_seconds": [
+          2.448934678,
+          4.008882574,
+          2.631048844,
+          2.650013575,
+          3.097150987
+        ],
+        "median_warm_seconds": 2.650013575
+      },
+      "mirror": {
+        "peak_rss_kib": 483212,
+        "warm_seconds": [
+          2.527898438,
+          1.464922236,
+          1.688319129,
+          2.348041427,
+          2.546837026
+        ],
+        "median_warm_seconds": 2.348041427
+      },
+      "identical_predictions": true,
+      "rss_ratio": 1.294613768861454,
+      "latency_ratio": 0.8860488297687306,
+      "prediction_csv_sha256": "53abb325485a973d71c335885133ba1c21f69a6f690755a54c848b5b4f207e9c"
+    },
+    {
+      "model": "kumo-tabular-medium",
+      "task": "regression",
+      "unchanged_compute_bytes": true,
+      "baseline": {
+        "peak_rss_kib": 484900,
+        "warm_seconds": [
+          2.804084176,
+          2.470547265,
+          4.085775623,
+          1.924161806,
+          1.643501993
+        ],
+        "median_warm_seconds": 2.470547265
+      },
+      "mirror": {
+        "peak_rss_kib": 503024,
+        "warm_seconds": [
+          1.835358697,
+          2.037908917,
+          1.948481709,
+          2.576042102,
+          2.815072265
+        ],
+        "median_warm_seconds": 2.037908917
+      },
+      "identical_predictions": true,
+      "rss_ratio": 1.0373767787172612,
+      "latency_ratio": 0.8248815741640952,
+      "prediction_csv_sha256": "15e6be73694e7e3fd69c92e4678f1169ce9b085453fe2a0f5d15feaff3013d9e"
+    },
+    {
+      "model": "kumo-tabular-small",
+      "task": "classification",
+      "unchanged_compute_bytes": true,
+      "baseline": {
+        "peak_rss_kib": 242444,
+        "warm_seconds": [
+          0.58327622,
+          1.815287537,
+          1.564185306,
+          0.685647469,
+          0.603813208
+        ],
+        "median_warm_seconds": 0.685647469
+      },
+      "mirror": {
+        "peak_rss_kib": 205328,
+        "warm_seconds": [
+          0.616264986,
+          0.426523082,
+          0.748877871,
+          0.762408547,
+          0.752870588
+        ],
+        "median_warm_seconds": 0.748877871
+      },
+      "identical_predictions": true,
+      "rss_ratio": 0.8469089769183812,
+      "latency_ratio": 1.0922199889284505,
+      "prediction_csv_sha256": "46c05171f1afb8b57b2ba1378454a3a602ad51ca39547d4d2f05135c4e1f77e6"
+    },
+    {
+      "model": "kumo-tabular-small",
+      "task": "regression",
+      "unchanged_compute_bytes": true,
+      "baseline": {
+        "peak_rss_kib": 229348,
+        "warm_seconds": [
+          0.471564664,
+          0.572015796,
+          0.402397373,
+          0.652540161,
+          1.258636837
+        ],
+        "median_warm_seconds": 0.572015796
+      },
+      "mirror": {
+        "peak_rss_kib": 247372,
+        "warm_seconds": [
+          0.770531053,
+          1.023415103,
+          0.821475923,
+          1.741804381,
+          0.667954984
+        ],
+        "median_warm_seconds": 0.821475923
+      },
+      "identical_predictions": true,
+      "rss_ratio": 1.0785879972792438,
+      "latency_ratio": 1.436107059882661,
+      "prediction_csv_sha256": "cac830ff4248cd20f5844a7c4d6572256a0d901e6d97f16e5986c20a8b6ad5bb"
+    },
+    {
+      "model": "mitra",
+      "task": "classification",
+      "unchanged_compute_bytes": true,
+      "baseline": {
+        "peak_rss_kib": 394112,
+        "warm_seconds": [
+          7.520536662,
+          15.13626048,
+          13.045498238,
+          5.889069666,
+          4.863952068
+        ],
+        "median_warm_seconds": 7.520536662
+      },
+      "mirror": {
+        "peak_rss_kib": 389456,
+        "warm_seconds": [
+          8.718479501,
+          11.644405954,
+          7.591002858,
+          4.988992726,
+          10.649282323
+        ],
+        "median_warm_seconds": 8.718479501
+      },
+      "identical_predictions": true,
+      "rss_ratio": 0.9881860993829166,
+      "latency_ratio": 1.1592895418026485,
+      "prediction_csv_sha256": "b4f259a2e33c1bd91995cca76261c552ddb2254901378b5fe205d0651fa4bb54"
+    },
+    {
+      "model": "mitra",
+      "task": "regression",
+      "unchanged_compute_bytes": true,
+      "baseline": {
+        "peak_rss_kib": 382584,
+        "warm_seconds": [
+          5.767121878,
+          9.109843028,
+          5.698149657,
+          7.619563764,
+          6.085114844
+        ],
+        "median_warm_seconds": 6.085114844
+      },
+      "mirror": {
+        "peak_rss_kib": 380996,
+        "warm_seconds": [
+          3.801181265,
+          4.307105751,
+          9.854168936,
+          4.113691382,
+          4.207242162
+        ],
+        "median_warm_seconds": 4.207242162
+      },
+      "identical_predictions": true,
+      "rss_ratio": 0.9958492775442779,
+      "latency_ratio": 0.6913989743592751,
+      "prediction_csv_sha256": "823826b1c5b0149884bae985722f0ed0571eba30ca7d0487c7b5d5b961335c92"
+    },
+    {
+      "model": "mitra-v2",
+      "task": "classification",
+      "unchanged_compute_bytes": true,
+      "baseline": {
+        "peak_rss_kib": 383836,
+        "warm_seconds": [
+          10.370092621,
+          8.043082385,
+          6.79477186,
+          3.971388382,
+          6.675627035
+        ],
+        "median_warm_seconds": 6.79477186
+      },
+      "mirror": {
+        "peak_rss_kib": 390452,
+        "warm_seconds": [
+          6.881260622,
+          5.492322363,
+          6.72861243,
+          6.267560415,
+          7.400635523
+        ],
+        "median_warm_seconds": 6.72861243
+      },
+      "identical_predictions": true,
+      "rss_ratio": 1.0172365281005429,
+      "latency_ratio": 0.9902631859666293,
+      "prediction_csv_sha256": "ffb3a59a7d10b783a4def31e15dee92103a5ef8aee6b4b6e962f12f58c7bb865"
+    },
+    {
+      "model": "mitra-v2",
+      "task": "regression",
+      "unchanged_compute_bytes": true,
+      "baseline": {
+        "peak_rss_kib": 387760,
+        "warm_seconds": [
+          6.875670284,
+          6.736420515,
+          7.884953704,
+          6.016234854,
+          4.890473025
+        ],
+        "median_warm_seconds": 6.736420515
+      },
+      "mirror": {
+        "peak_rss_kib": 390976,
+        "warm_seconds": [
+          8.908374311,
+          6.212442565,
+          5.322793594,
+          4.62809895,
+          4.710794364
+        ],
+        "median_warm_seconds": 5.322793594
+      },
+      "identical_predictions": true,
+      "rss_ratio": 1.0082937899731792,
+      "latency_ratio": 0.790151621643531,
+      "prediction_csv_sha256": "1e4d57232946c86cc568909503a048640e502cf59d4d169899a891f48247f72c"
+    },
+    {
+      "model": "nori-1-5",
+      "task": "regression",
+      "unchanged_compute_bytes": true,
+      "baseline": {
+        "peak_rss_kib": 218836,
+        "warm_seconds": [
+          1.871640986,
+          1.956120796,
+          2.042405545,
+          2.996217341,
+          2.070699161
+        ],
+        "median_warm_seconds": 2.042405545
+      },
+      "mirror": {
+        "peak_rss_kib": 220040,
+        "warm_seconds": [
+          1.828725723,
+          2.061736614,
+          2.014645111,
+          3.05544828,
+          3.009439261
+        ],
+        "median_warm_seconds": 2.061736614
+      },
+      "identical_predictions": true,
+      "rss_ratio": 1.0055018369920854,
+      "latency_ratio": 1.0094648533673072,
+      "prediction_csv_sha256": "3a77d1fcce3e1db2fae8ae60a2e9ba0dd93e0726c5fc501c2c1f54a49bcade15"
+    },
+    {
+      "model": "nori-30m",
+      "task": "regression",
+      "unchanged_compute_bytes": true,
+      "baseline": {
+        "peak_rss_kib": 241904,
+        "warm_seconds": [
+          3.698702864,
+          3.890384375,
+          2.1708909,
+          2.918308679,
+          3.158706138
+        ],
+        "median_warm_seconds": 3.158706138
+      },
+      "mirror": {
+        "peak_rss_kib": 240324,
+        "warm_seconds": [
+          3.01707986,
+          3.662356314,
+          4.887906923,
+          2.583616843,
+          2.441757833
+        ],
+        "median_warm_seconds": 3.01707986
+      },
+      "identical_predictions": true,
+      "rss_ratio": 0.9934684833653019,
+      "latency_ratio": 0.9551631991668356,
+      "prediction_csv_sha256": "a0d48b9591ec04d776032b53845b1422476fd33ee0c181dcca869cd230d196f7"
+    },
+    {
+      "model": "orion-bix",
+      "task": "classification",
+      "unchanged_compute_bytes": true,
+      "baseline": {
+        "peak_rss_kib": 205756,
+        "warm_seconds": [
+          1.228681965,
+          0.531725229,
+          0.697885064,
+          0.365191156,
+          0.799572841
+        ],
+        "median_warm_seconds": 0.697885064
+      },
+      "mirror": {
+        "peak_rss_kib": 205840,
+        "warm_seconds": [
+          0.735828815,
+          2.759154838,
+          1.003540791,
+          0.722745739,
+          2.115650038
+        ],
+        "median_warm_seconds": 1.003540791
+      },
+      "identical_predictions": true,
+      "rss_ratio": 1.0004082505491942,
+      "latency_ratio": 1.4379743066116113,
+      "prediction_csv_sha256": "baa971457f17b8406ead71c73bd6d48f7e6a6c0dfc7d4139734fd15dc58dc697"
+    },
+    {
+      "model": "orion-msp",
+      "task": "classification",
+      "unchanged_compute_bytes": true,
+      "baseline": {
+        "peak_rss_kib": 218852,
+        "warm_seconds": [
+          1.453688411,
+          1.695841687,
+          1.538042049,
+          1.429138642,
+          1.865941768
+        ],
+        "median_warm_seconds": 1.538042049
+      },
+      "mirror": {
+        "peak_rss_kib": 223716,
+        "warm_seconds": [
+          1.476675306,
+          1.452460587,
+          1.821266894,
+          1.929695455,
+          1.818198107
+        ],
+        "median_warm_seconds": 1.818198107
+      },
+      "identical_predictions": true,
+      "rss_ratio": 1.022225065340961,
+      "latency_ratio": 1.1821511045046857,
+      "prediction_csv_sha256": "c2dc122d0240b8d74cb5a875d4960e78adb4bc63a59f940f89f4662b7dad810c"
+    },
+    {
+      "model": "tabdpt",
+      "task": "classification",
+      "unchanged_compute_bytes": true,
+      "baseline": {
+        "peak_rss_kib": 316456,
+        "warm_seconds": [
+          1.317722371,
+          1.125148491,
+          0.863531768,
+          1.596417527,
+          1.625380546
+        ],
+        "median_warm_seconds": 1.317722371
+      },
+      "mirror": {
+        "peak_rss_kib": 324272,
+        "warm_seconds": [
+          2.188041791,
+          2.815150345,
+          2.547629165,
+          2.210896032,
+          1.600037545
+        ],
+        "median_warm_seconds": 2.210896032
+      },
+      "identical_predictions": true,
+      "rss_ratio": 1.0246985362894052,
+      "latency_ratio": 1.6778162689324185,
+      "prediction_csv_sha256": "74730ee714adfc207d31ddf2e7893338c00c0beb15e8fcd2f2ddcf8a9520fe10"
+    },
+    {
+      "model": "tabdpt",
+      "task": "regression",
+      "unchanged_compute_bytes": true,
+      "baseline": {
+        "peak_rss_kib": 318764,
+        "warm_seconds": [
+          1.222865659,
+          2.75416261,
+          1.856035101,
+          1.574942948,
+          1.465429572
+        ],
+        "median_warm_seconds": 1.574942948
+      },
+      "mirror": {
+        "peak_rss_kib": 317488,
+        "warm_seconds": [
+          1.065136484,
+          1.521519397,
+          2.511272207,
+          2.175752579,
+          2.099117204
+        ],
+        "median_warm_seconds": 2.099117204
+      },
+      "identical_predictions": true,
+      "rss_ratio": 0.9959970385614436,
+      "latency_ratio": 1.332821107371313,
+      "prediction_csv_sha256": "67dcad8fe29ed5dd90031612a88a1c27dae158928bc6c43e8fba1e3acb63fba2"
+    },
+    {
+      "model": "tabdpt-v1-3",
+      "task": "classification",
+      "unchanged_compute_bytes": true,
+      "baseline": {
+        "peak_rss_kib": 310012,
+        "warm_seconds": [
+          0.557228032,
+          0.796687156,
+          1.30979166,
+          1.046085415,
+          1.124291687
+        ],
+        "median_warm_seconds": 1.046085415
+      },
+      "mirror": {
+        "peak_rss_kib": 315936,
+        "warm_seconds": [
+          0.966333243,
+          1.055607295,
+          1.374078536,
+          0.975848216,
+          1.098256265
+        ],
+        "median_warm_seconds": 1.055607295
+      },
+      "identical_predictions": true,
+      "rss_ratio": 1.0191089377185398,
+      "latency_ratio": 1.009102392465724,
+      "prediction_csv_sha256": "c1aff588f7e0e97627552def80c80970b17387eff17ff241189ab3ad8a1d3a17"
+    },
+    {
+      "model": "tabdpt-v1-3",
+      "task": "regression",
+      "unchanged_compute_bytes": true,
+      "baseline": {
+        "peak_rss_kib": 318224,
+        "warm_seconds": [
+          1.180730847,
+          1.176927818,
+          3.705135171,
+          3.127706685,
+          0.809049879
+        ],
+        "median_warm_seconds": 1.180730847
+      },
+      "mirror": {
+        "peak_rss_kib": 329716,
+        "warm_seconds": [
+          1.359452028,
+          1.403658445,
+          1.174821568,
+          1.056298974,
+          0.985381252
+        ],
+        "median_warm_seconds": 1.174821568
+      },
+      "identical_predictions": true,
+      "rss_ratio": 1.036112926743426,
+      "latency_ratio": 0.9949952362005158,
+      "prediction_csv_sha256": "006174e091c96b9be449743eb66510171e7ddbc95e7acaab0968c6af65e6a5c1"
+    },
+    {
+      "model": "tabicl-v2",
+      "task": "classification",
+      "unchanged_compute_bytes": true,
+      "baseline": {
+        "peak_rss_kib": 219976,
+        "warm_seconds": [
+          0.938437125,
+          0.274667059,
+          0.236938316,
+          0.280603637,
+          0.384892956
+        ],
+        "median_warm_seconds": 0.280603637
+      },
+      "mirror": {
+        "peak_rss_kib": 228504,
+        "warm_seconds": [
+          1.191756813,
+          0.307998329,
+          2.201502265,
+          0.308070747,
+          0.161503962
+        ],
+        "median_warm_seconds": 0.308070747
+      },
+      "identical_predictions": true,
+      "rss_ratio": 1.0387678655853365,
+      "latency_ratio": 1.0978857946876859,
+      "prediction_csv_sha256": "fc28e1bad49d15d982b050488470d2ec7fc3190c2e4a01a9dcfa3e7317682ec7"
+    },
+    {
+      "model": "tabicl-v2",
+      "task": "regression",
+      "unchanged_compute_bytes": true,
+      "baseline": {
+        "peak_rss_kib": 245764,
+        "warm_seconds": [
+          0.49894011,
+          0.220457686,
+          0.166000233,
+          0.189677798,
+          0.225470636
+        ],
+        "median_warm_seconds": 0.220457686
+      },
+      "mirror": {
+        "peak_rss_kib": 230712,
+        "warm_seconds": [
+          1.118594416,
+          0.216775076,
+          0.282517783,
+          0.301702701,
+          0.251878
+        ],
+        "median_warm_seconds": 0.282517783
+      },
+      "identical_predictions": true,
+      "rss_ratio": 0.938754252046679,
+      "latency_ratio": 1.2815057080840448,
+      "prediction_csv_sha256": "41c7d422d49a4a7897e4bd9cd53c17db1b33299ed0dbeff3a17c8bad621670cc"
+    }
+  ],
+  "reversed_order_control": [
+    {
+      "model": "kumo-tabular-medium",
+      "task": "classification",
+      "unchanged_compute_bytes": true,
+      "mirror": {
+        "peak_rss_kib": 495192,
+        "warm_seconds": [
+          2.44688368,
+          2.367358944,
+          1.986229083
+        ],
+        "median_warm_seconds": 2.367358944,
+        "process_usage": {
+          "user_seconds": 18.663223,
+          "system_seconds": 0.273094,
+          "peak_rss_kib": 495192
+        }
+      },
+      "baseline": {
+        "peak_rss_kib": 381332,
+        "warm_seconds": [
+          1.887917652,
+          3.156405755,
+          3.874479196
+        ],
+        "median_warm_seconds": 3.156405755,
+        "process_usage": {
+          "user_seconds": 16.646795,
+          "system_seconds": 0.274843,
+          "peak_rss_kib": 381332
+        }
+      },
+      "identical_predictions": true,
+      "rss_ratio": 1.298584960087273,
+      "latency_ratio": 0.7500173069479148
+    },
+    {
+      "model": "kumo-tabular-medium",
+      "task": "regression",
+      "unchanged_compute_bytes": true,
+      "mirror": {
+        "peak_rss_kib": 500556,
+        "warm_seconds": [
+          1.511193888,
+          4.020114553,
+          2.472379118
+        ],
+        "median_warm_seconds": 2.472379118,
+        "process_usage": {
+          "user_seconds": 18.285459,
+          "system_seconds": 0.24906899999999998,
+          "peak_rss_kib": 500556
+        }
+      },
+      "baseline": {
+        "peak_rss_kib": 498444,
+        "warm_seconds": [
+          2.05675633,
+          3.554081272,
+          1.969732548
+        ],
+        "median_warm_seconds": 2.05675633,
+        "process_usage": {
+          "user_seconds": 16.925197,
+          "system_seconds": 0.27697099999999997,
+          "peak_rss_kib": 498444
+        }
+      },
+      "identical_predictions": true,
+      "rss_ratio": 1.0042371861232156,
+      "latency_ratio": 1.2020768245307893
+    },
+    {
+      "model": "orion-bix",
+      "task": "classification",
+      "unchanged_compute_bytes": true,
+      "mirror": {
+        "peak_rss_kib": 198488,
+        "warm_seconds": [
+          0.639543305,
+          0.825836128,
+          0.891194777
+        ],
+        "median_warm_seconds": 0.825836128,
+        "process_usage": {
+          "user_seconds": 4.610619,
+          "system_seconds": 0.10672699999999999,
+          "peak_rss_kib": 198488
+        }
+      },
+      "baseline": {
+        "peak_rss_kib": 207188,
+        "warm_seconds": [
+          0.484652236,
+          0.697638654,
+          0.563542372
+        ],
+        "median_warm_seconds": 0.563542372,
+        "process_usage": {
+          "user_seconds": 4.531007,
+          "system_seconds": 0.09317399999999999,
+          "peak_rss_kib": 207188
+        }
+      },
+      "identical_predictions": true,
+      "rss_ratio": 0.9580091511091376,
+      "latency_ratio": 1.4654375057355935
+    },
+    {
+      "model": "tabdpt",
+      "task": "classification",
+      "unchanged_compute_bytes": true,
+      "mirror": {
+        "peak_rss_kib": 324376,
+        "warm_seconds": [
+          0.856237216,
+          1.080239778,
+          1.216184493
+        ],
+        "median_warm_seconds": 1.080239778,
+        "process_usage": {
+          "user_seconds": 8.986047,
+          "system_seconds": 0.10259,
+          "peak_rss_kib": 324376
+        }
+      },
+      "baseline": {
+        "peak_rss_kib": 313820,
+        "warm_seconds": [
+          1.523026232,
+          1.240789619,
+          1.320338446
+        ],
+        "median_warm_seconds": 1.320338446,
+        "process_usage": {
+          "user_seconds": 7.306652,
+          "system_seconds": 0.107817,
+          "peak_rss_kib": 313820
+        }
+      },
+      "identical_predictions": true,
+      "rss_ratio": 1.0336371168185583,
+      "latency_ratio": 0.8181536948140946
+    },
+    {
+      "model": "tabdpt",
+      "task": "regression",
+      "unchanged_compute_bytes": true,
+      "mirror": {
+        "peak_rss_kib": 320096,
+        "warm_seconds": [
+          1.917157925,
+          1.027956529,
+          1.042482352
+        ],
+        "median_warm_seconds": 1.042482352,
+        "process_usage": {
+          "user_seconds": 7.243602,
+          "system_seconds": 0.10373299999999999,
+          "peak_rss_kib": 320096
+        }
+      },
+      "baseline": {
+        "peak_rss_kib": 313376,
+        "warm_seconds": [
+          1.349847721,
+          2.739043183,
+          0.740613636
+        ],
+        "median_warm_seconds": 1.349847721,
+        "process_usage": {
+          "user_seconds": 11.017491,
+          "system_seconds": 0.100173,
+          "peak_rss_kib": 313376
+        }
+      },
+      "identical_predictions": true,
+      "rss_ratio": 1.0214438884917798,
+      "latency_ratio": 0.7722962640761462
+    }
+  ],
+  "same_cache_control": [
+    {
+      "lane": "reference",
+      "seconds": 3.9090340950060636,
+      "rss_kib": 186816,
+      "exit": 0
+    },
+    {
+      "lane": "stage1",
+      "seconds": 9.819990478106774,
+      "rss_kib": 228144,
+      "exit": 0
+    },
+    {
+      "lane": "stage1",
+      "seconds": 10.093325319001451,
+      "rss_kib": 203336,
+      "exit": 0
+    },
+    {
+      "lane": "reference",
+      "seconds": 8.116543687996455,
+      "rss_kib": 190624,
+      "exit": 0
+    }
+  ],
+  "memory_breakdown": [
+    {
+      "lane": "reference",
+      "peak_rss": 360384,
+      "cpu_seconds": 16.657951,
+      "memory": "564897dce000-7fff1f4e2000 ---p 00000000 00:00 0                          [rollup]\nRss:              357656 kB\nPss:              349187 kB\nPss_Dirty:         81808 kB\nPss_Anon:          84148 kB\nPss_File:         265039 kB\nPss_Shmem:             0 kB\nShared_Clean:       8680 kB\nShared_Dirty:          0 kB\nPrivate_Clean:    267168 kB\nPrivate_Dirty:     81808 kB\nReferenced:       357656 kB\nAnonymous:         84148 kB\nKSM:                   0 kB\nLazyFree:           2340 kB\nAnonHugePages:         0 kB\nShmemPmdMapped:        0 kB\nFilePmdMapped:         0 kB\nShared_Hugetlb:        0 kB\nPrivate_Hugetlb:       0 kB\nSwap:                  0 kB\nSwapPss:               0 kB\nLocked:                0 kB\n"
+    },
+    {
+      "lane": "stage1",
+      "peak_rss": 478352,
+      "cpu_seconds": 19.707472,
+      "memory": "559f271a1000-7ffc830ae000 ---p 00000000 00:00 0                          [rollup]\nRss:              366756 kB\nPss:              358263 kB\nPss_Dirty:         90968 kB\nPss_Anon:          91100 kB\nPss_File:         267163 kB\nPss_Shmem:             0 kB\nShared_Clean:       8724 kB\nShared_Dirty:          0 kB\nPrivate_Clean:    267064 kB\nPrivate_Dirty:     90968 kB\nReferenced:       366756 kB\nAnonymous:         91100 kB\nKSM:                   0 kB\nLazyFree:            132 kB\nAnonHugePages:      6144 kB\nShmemPmdMapped:        0 kB\nFilePmdMapped:         0 kB\nShared_Hugetlb:        0 kB\nPrivate_Hugetlb:       0 kB\nSwap:                  0 kB\nSwapPss:               0 kB\nLocked:                0 kB\n"
+    }
+  ],
+  "heaptrack": {
+    "model": "kumo-tabular-medium",
+    "task": "classification",
+    "calls": 4,
+    "baseline": {
+      "reported_peak_heap_MB": 220.61,
+      "reported_peak_rss_MB": 502.73,
+      "reported_retained_KB": 445.52
+    },
+    "mirror": {
+      "reported_peak_heap_MB": 220.61,
+      "reported_peak_rss_MB": 501.98,
+      "reported_retained_KB": 445.52
+    },
+    "note": "Rounded heaptrack output; instrumentation affects RSS and timing. Not a substitute for the default-path performance gate."
+  }
+}

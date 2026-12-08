@@ -99,8 +99,8 @@ SELECT model, attribution LIKE '%Built with StableAI LimiX%' FROM tabfm_list_mod
 ----
 limix-2m	true
 
-# a model whose licence asks for no notice reports NULL, not an empty string
+# Mirrored models expose the mirror even when their upstream attribution was empty.
 query T
-SELECT attribution IS NULL FROM tabfm_list_models() WHERE model = 'mitra'
+SELECT contains(attribution, 'Mirror: https://huggingface.co/datazoo/anofox-tabfm-models') FROM tabfm_list_models() WHERE model = 'mitra'
 ----
 true

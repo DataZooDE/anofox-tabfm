@@ -30,6 +30,8 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <openssl/evp.h>
+#include <memory>
 #ifdef _WIN32
 #include <process.h>
 #else
@@ -112,6 +114,7 @@ constexpr idx_t kChunkBytes = 8ULL * 1024 * 1024;
 //===--------------------------------------------------------------------===//
 
 struct WeightsFileEntry {
+	ManifestFile artifact;
 	string path;       // path inside the model dir, e.g. "classification/model.safetensors"
 	string url;        // download source; empty = air-gapped manifest (pre-seeded cache only)
 	int64_t bytes = -1; // expected size; -1 = unknown (use remote preflight size)
@@ -181,6 +184,7 @@ WeightsManifest WeightsFromSpec(const ModelSpec &spec, TabFMTask task) {
 	result.tensor_map_path = art.tensor_map_path;
 	for (auto &f : art.files) {
 		WeightsFileEntry entry;
+		entry.artifact = f;
 		entry.path = f.path;
 		entry.url = f.url;
 		entry.bytes = f.bytes == 0 ? -1 : NumericCast<int64_t>(f.bytes);
@@ -337,6 +341,9 @@ void RecordLicenseAcceptance(ClientContext &context, const string &cache_dir, co
 //===--------------------------------------------------------------------===//
 
 struct DownloadItem {
+	ManifestFile artifact;
+	string sha256;
+	string legacy_path;
 	string cache_path;
 	string url;         // "" = no source (air-gapped manifest)
 	int64_t bytes = -1; // expected bytes from the manifest, -1 unknown
@@ -378,8 +385,21 @@ unique_ptr<FunctionData> DownloadBind(ClientContext &context, TableFunctionBindI
 	auto base_dir = result->cache_dir + "/" + result->manifest.CacheSlug(result->revision);
 	for (auto &file : result->manifest.files) {
 		DownloadItem item;
+		item.artifact = file.artifact;
+		item.sha256 = file.artifact.sha256;
+		item.legacy_path = base_dir + "/" + file.artifact.fallback.path;
 		item.cache_path = base_dir + "/" + file.path;
 		item.url = FileUrl(result->manifest, file, result->revision);
+		const string mirror_prefix = "https://huggingface.co/datazoo/anofox-tabfm-models/resolve/";
+		auto base = StringSetting(context, "anofox_tabfm_model_base_url");
+		if (!base.empty() && StringUtil::StartsWith(item.url, mirror_prefix)) {
+			if (!StringUtil::StartsWith(base, "https://") && !StringUtil::StartsWith(base, "file://")) {
+				throw InvalidInputException("tabfm_download: SET anofox_tabfm_model_base_url to an https:// or file:// resolve base");
+			}
+			while (!base.empty() && base.back() == '/') { base.pop_back(); }
+			auto slash = item.url.find('/', mirror_prefix.size());
+			item.url = base + item.url.substr(slash);
+		}
 		item.bytes = file.bytes;
 		result->items.push_back(std::move(item));
 	}
@@ -398,63 +418,101 @@ unique_ptr<GlobalTableFunctionState> DownloadInit(ClientContext &context, TableF
 	return make_uniq<DownloadGlobalState>();
 }
 
-// Streams one source file to <cache_path>.part, fsyncs, verifies the byte
-// count, then atomically renames (FR-1.6/1.7). Returns the byte count.
-idx_t FetchFile(ClientContext &context, const DownloadItem &item) {
-	auto &fs = FileSystem::GetFileSystem(context);
+// Streaming SHA-256: never materialize an additional copy of a weight body.
+class WeightDigest {
+public:
+	WeightDigest() : ctx(EVP_MD_CTX_new(), EVP_MD_CTX_free) {
+		if (!ctx || EVP_DigestInit_ex(ctx.get(), EVP_sha256(), nullptr) != 1) {
+			throw IOException("tabfm_download: could not initialize sha256; retry CALL tabfm_download");
+		}
+	}
+	void Add(const void *p, size_t n) {
+		if (EVP_DigestUpdate(ctx.get(), p, n) != 1) { throw IOException("tabfm_download: sha256 update failed"); }
+	}
+	string Finish() {
+		unsigned char digest[EVP_MAX_MD_SIZE]; unsigned int n;
+		if (EVP_DigestFinal_ex(ctx.get(), digest, &n) != 1) { throw IOException("tabfm_download: sha256 finalization failed"); }
+		const char *hex = "0123456789abcdef";
+		string out;
+		for (unsigned int i = 0; i < n; i++) { out += hex[digest[i] >> 4]; out += hex[digest[i] & 15]; }
+		return out;
+	}
+private:
+	std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> ctx;
+};
 
-	// Preflight + open. For https:// URLs without httpfs loaded, DuckDB core
-	// throws a MissingExtensionException here whose text already contains the
-	// "INSTALL httpfs; LOAD httpfs;" remediation — let it propagate (S03 §5).
-	auto read_flags = FileOpenFlags(FileFlags::FILE_FLAGS_READ);
-	read_flags.SetCachingMode(CachingMode::NO_CACHING); // S03 §2c: never cache weight bodies
+string WeightFileDigest(FileSystem &fs, const string &path) {
+	auto handle = fs.OpenFile(path, FileFlags::FILE_FLAGS_READ);
+	auto buffer = make_unsafe_uniq_array<char>(kChunkBytes);
+	WeightDigest digest;
+	while (auto n = handle->Read(buffer.get(), kChunkBytes)) { digest.Add(buffer.get(), NumericCast<idx_t>(n)); }
+	return digest.Finish();
+}
+
+bool SourceUnavailable(const string &message, const string &url) {
+	auto s = StringUtil::Lower(message);
+	for (auto token : {"http 404", "404 (not found)", "connection refused", "could not connect", "failed to connect",
+	                   "connection reset", "connection error", "could not establish connection", "could not resolve",
+	                   "timed out", "timeout"}) {
+		if (s.find(token) != string::npos) { return true; }
+	}
+	return StringUtil::StartsWith(url, "file://") && s.find("no such file") != string::npos;
+}
+
+// Only source-open/read availability errors permit fallback. Size or digest
+// failures, auth failures and local write errors never try another source.
+idx_t FetchFile(ClientContext &context, const DownloadItem &item, bool *unavailable = nullptr) {
+	auto &fs = FileSystem::GetFileSystem(context);
+	if (unavailable) { *unavailable = false; }
+	auto flags = FileOpenFlags(FileFlags::FILE_FLAGS_READ);
+	flags.SetCachingMode(CachingMode::NO_CACHING);
 	unique_ptr<FileHandle> src;
 	int64_t remote_size;
 	try {
-		src = fs.OpenFile(item.url, read_flags);
-		remote_size = fs.GetFileSize(*src); // HEAD-cheap even on multi-GB files (S03 §4)
+		auto source = StringUtil::StartsWith(item.url, "file://") ? item.url.substr(7) : item.url;
+		src = fs.OpenFile(source, flags);
+		remote_size = fs.GetFileSize(*src);
 	} catch (std::exception &e) {
-		// A gated repo fails here with a bare 401/403; everything else (404,
-		// connection errors, the missing-httpfs MissingExtensionException) keeps
-		// its own remediation and propagates untouched.
+		if (unavailable) { *unavailable = SourceUnavailable(e.what(), item.url); }
 		auto hint = HttpAuthRemediation(e.what(), item.url);
-		if (hint.empty()) {
-			throw;
-		}
-		throw IOException(hint);
+		if (!hint.empty()) { throw IOException(hint); }
+		throw;
 	}
 	if (item.bytes >= 0 && remote_size >= 0 && remote_size != item.bytes) {
-		throw IOException("tabfm_download: size mismatch for %s (manifest expects %lld bytes, source reports %lld) "
-		                  "— download aborted",
+		throw IOException("tabfm_download: size mismatch for %s (manifest expects %lld bytes, source reports %lld) — download aborted",
 		                  SanitizeUrl(item.url), item.bytes, remote_size);
 	}
-
 	fs.CreateDirectoriesRecursive(ParentDirectory(item.cache_path));
-	auto part = item.cache_path + ".part";
-	// FILE_CREATE_NEW truncates a stale .part from a crashed run: restart, not resume.
-	auto dst = fs.OpenFile(part, FileFlags::FILE_FLAGS_WRITE | FileFlags::FILE_FLAGS_FILE_CREATE_NEW);
-
-	auto buffer = make_unsafe_uniq_array<char>(kChunkBytes);
+	const auto part = item.cache_path + ".part." + UUID::ToString(UUID::GenerateRandomUUID());
 	idx_t total = 0;
-	while (true) {
-		auto n = src->Read(buffer.get(), kChunkBytes);
-		if (n <= 0) {
-			break;
+	try {
+		auto dst = fs.OpenFile(part, FileFlags::FILE_FLAGS_WRITE | FileFlags::FILE_FLAGS_FILE_CREATE_NEW);
+		auto buffer = make_unsafe_uniq_array<char>(kChunkBytes);
+		WeightDigest digest;
+		while (true) {
+			int64_t n;
+			try { n = src->Read(buffer.get(), kChunkBytes); }
+			catch (std::exception &e) {
+				if (unavailable) { *unavailable = SourceUnavailable(e.what(), item.url); }
+				throw;
+			}
+			if (n <= 0) { break; }
+			dst->Write(buffer.get(), n);
+			if (!item.sha256.empty()) { digest.Add(buffer.get(), NumericCast<idx_t>(n)); }
+			total += NumericCast<idx_t>(n);
 		}
-		dst->Write(buffer.get(), n);
-		total += NumericCast<idx_t>(n);
-	}
-	dst->Sync();
-	dst.reset();
-
-	auto expected = item.bytes >= 0 ? item.bytes : remote_size;
-	if (expected >= 0 && NumericCast<int64_t>(total) != expected) {
-		fs.TryRemoveFile(part);
-		throw IOException("tabfm_download: size mismatch for %s (wrote %llu of %lld bytes) — download aborted, "
-		                  "partial file removed",
-		                  SanitizeUrl(item.url), total, expected);
-	}
-	fs.MoveFile(part, item.cache_path); // atomic publish (FR-1.6)
+		dst->Sync(); dst.reset();
+		auto expected = item.bytes >= 0 ? item.bytes : remote_size;
+		if (expected >= 0 && NumericCast<int64_t>(total) != expected) {
+			throw IOException("tabfm_download: size mismatch for %s (wrote %llu of %lld bytes) — download aborted, partial file removed",
+			                  SanitizeUrl(item.url), total, expected);
+		}
+		if (!item.sha256.empty() && digest.Finish() != item.sha256) {
+			throw IOException("tabfm_download: sha256 mismatch for %s; no fallback attempted. Check the source before retrying CALL tabfm_download",
+			                  SanitizeUrl(item.url));
+		}
+		fs.MoveFile(part, item.cache_path);
+	} catch (...) { fs.TryRemoveFile(part); throw; }
 	return total;
 }
 
@@ -526,6 +584,7 @@ void DownloadExecute(ClientContext &context, TableFunctionInput &data, DataChunk
 	// Each declared file can add a second row (its converted GPU weights), so leave room for both.
 	while (state.next < bind.items.size() && out + 2 <= STANDARD_VECTOR_SIZE) {
 		auto &item = bind.items[state.next++];
+		string actual_url = item.url;
 		string status;
 		int64_t bytes = 0;
 		bool cached = false;
@@ -535,6 +594,12 @@ void DownloadExecute(ClientContext &context, TableFunctionInput &data, DataChunk
 			// only trust the cached copy if it matches the manifest size (FR-1.7)
 			cached = item.bytes < 0 || bytes == item.bytes;
 		}
+		const auto header_sha = ExpectedWeightsHeaderShaFor(bind.manifest.model, bind.manifest.task);
+		if (!cached && RestoreMirrorCache(fs, item.artifact, item.cache_path, item.legacy_path,
+		                                  header_sha, bind.manifest.tensor_map_path)) {
+			cached = true;
+			bytes = item.bytes;
+		}
 		if (cached) {
 			status = "cached";
 		} else {
@@ -543,11 +608,37 @@ void DownloadExecute(ClientContext &context, TableFunctionInput &data, DataChunk
 				                  "(air-gapped manifest). Pre-seed the cache dir (FR-1.5) or add a url.",
 				                  item.cache_path);
 			}
-			bytes = NumericCast<int64_t>(FetchFile(context, item));
+			bool unavailable = false;
+			try { bytes = NumericCast<int64_t>(FetchFile(context, item, &unavailable)); }
+			catch (...) {
+				const auto &fallback = item.artifact.fallback;
+				if (!unavailable || fallback.url.empty()) { throw; }
+				DownloadItem upstream;
+				upstream.url = fallback.url;
+				upstream.bytes = NumericCast<int64_t>(fallback.bytes);
+				upstream.sha256 = fallback.sha256;
+				upstream.cache_path = fallback.format == "ckpt" ? item.cache_path + ".upstream." + UUID::ToString(UUID::GenerateRandomUUID()) + ".ckpt" : item.cache_path;
+				if (fallback.format == "safetensors" && fallback.sha256 != item.sha256) {
+					throw IOException("tabfm_download: fallback sha256 differs from mirror artifact; fix the model manifest");
+				}
+				try {
+					bytes = NumericCast<int64_t>(FetchFile(context, upstream));
+					if (fallback.format == "ckpt") {
+						RestoreMirrorCache(fs, item.artifact, item.cache_path, upstream.cache_path,
+						                   header_sha, bind.manifest.tensor_map_path);
+						fs.TryRemoveFile(upstream.cache_path);
+						bytes = item.bytes;
+					}
+				} catch (...) {
+					if (fallback.format == "ckpt") { fs.TryRemoveFile(upstream.cache_path); }
+					throw;
+				}
+				actual_url = upstream.url;
+			}
 			status = "downloaded";
 		}
 		output.SetValue(0, out, Value(item.cache_path));
-		output.SetValue(1, out, Value(SanitizeUrl(item.url)));
+		output.SetValue(1, out, Value(SanitizeUrl(actual_url)));
 		output.SetValue(2, out, Value::BIGINT(bytes));
 		output.SetValue(3, out, Value(status));
 		out++;
@@ -2391,6 +2482,51 @@ ConvertedWeights RefreshConvertedWeights(FileSystem &fs, const string &ckpt_path
 	result.status = "converted";
 	result.state = ConvertedWeightsState::CONVERTED;
 	return result;
+}
+
+bool RestoreMirrorCache(FileSystem &fs, const ManifestFile &file, const string &target,
+                        const string &legacy, const string &header_sha, const string &tensor_map) {
+	if (file.fallback.format != "ckpt" || !fs.FileExists(legacy)) { return false; }
+	static mutex restore_lock;
+	lock_guard<mutex> guard(restore_lock);
+	// Verify the source before invoking the checkpoint reader.
+	auto source = fs.OpenFile(legacy, FileFlags::FILE_FLAGS_READ);
+	if (fs.GetFileSize(*source) != NumericCast<int64_t>(file.fallback.bytes) ||
+	    WeightFileDigest(fs, legacy) != file.fallback.sha256) {
+		throw IOException("tabfm_download: legacy checkpoint sha256/size mismatch at %s; no fallback attempted. Check the cache before CALL tabfm_download", legacy);
+	}
+	string buffer;
+	buffer.resize(file.fallback.bytes);
+	fs.Read(*source, (void *)buffer.data(), buffer.size(), 0);
+	auto sd = ReadTorchCkpt(reinterpret_cast<const uint8_t *>(buffer.data()), buffer.size());
+	auto map = GetBundledResource(tensor_map);
+	if (map.data) { ApplyCkptAliases(ParseCkptAliases(map.data, map.size), sd); }
+	if (!header_sha.empty()) {
+		auto header = CkptSafetensorsHeader(sd);
+		if (Sha256Hex(const_data_ptr_cast(header.data()), header.size()) != header_sha) {
+			sd = TensorMapSubset(tensor_map, sd);
+			header = CkptSafetensorsHeader(sd);
+			if (Sha256Hex(const_data_ptr_cast(header.data()), header.size()) != header_sha) {
+				throw IOException("tabfm_download: converted weights header sha256 mismatch; check the pinned source before CALL tabfm_download");
+			}
+		}
+	}
+	fs.CreateDirectoriesRecursive(ParentDirectory(target));
+	const auto part = target + ".part." + std::to_string(CurrentProcessId());
+	try {
+		auto dst = fs.OpenFile(part, FileFlags::FILE_FLAGS_WRITE | FileFlags::FILE_FLAGS_FILE_CREATE_NEW);
+		WeightDigest digest;
+		idx_t total = 0;
+		WriteCkptAsSafetensors(sd, [&](const void *bytes, idx_t n) {
+			dst->Write(const_cast<void *>(bytes), n); digest.Add(bytes, n); total += n;
+		});
+		dst->Sync(); dst.reset();
+		if (total != file.bytes || digest.Finish() != file.sha256) {
+			throw IOException("tabfm_download: converted weights sha256/size mismatch; no fallback attempted. Check the pinned source before CALL tabfm_download");
+		}
+		fs.MoveFile(part, target);
+	} catch (...) { fs.TryRemoveFile(part); throw; }
+	return true;
 }
 
 } // namespace anofox

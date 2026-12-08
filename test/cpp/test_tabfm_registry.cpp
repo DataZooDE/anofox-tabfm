@@ -376,7 +376,7 @@ TEST_CASE("registry: TabDPT v1.3 is a new entry in tabdpt's repo that cannot clo
 	// One checkpoint serves both tasks, as in v1.2.
 	REQUIRE(clf.files[0].path == rgr.files[0].path);
 	REQUIRE(clf.files[0].url == rgr.files[0].url);
-	REQUIRE_THAT(clf.files[0].url, Catch::Matchers::EndsWith("/tabdpt1_3.safetensors"));
+	REQUIRE_THAT(clf.files[0].fallback.url, Catch::Matchers::EndsWith("/tabdpt1_3.safetensors"));
 	REQUIRE(clf.files[0].bytes == 252233296);
 	// Same HF repo as v1.2, so the cache slug is shared: the path must differ or the two entries
 	// would download over each other (the tabpfn-v2-5-real lesson).
@@ -416,9 +416,9 @@ TEST_CASE("registry: Nori-30M ships built in, Apache-2.0 and ungated, REGRESSION
 	REQUIRE(t.repo == "Synthefy/Nori-30M");
 	REQUIRE(t.revision == "63c9f7facf9fb32c37ce3fc2fba331d524696318");
 	REQUIRE(t.files.size() == 1);
-	REQUIRE_THAT(t.files[0].url, Contains("/resolve/63c9f7facf9fb32c37ce3fc2fba331d524696318/nori.pt"));
-	REQUIRE(t.files[0].bytes == 117093952);
-	REQUIRE_THAT(t.files[0].path, Catch::Matchers::EndsWith(".ckpt"));
+	REQUIRE_THAT(t.files[0].fallback.url, Contains("/resolve/63c9f7facf9fb32c37ce3fc2fba331d524696318/nori.pt"));
+	REQUIRE(t.files[0].fallback.bytes == 117093952);
+	REQUIRE_THAT(t.files[0].fallback.path, Catch::Matchers::EndsWith(".ckpt"));
 
 	// the unsupported-task error names the models that CAN classify, and nori-30m is not among them
 	auto classify = reg.IdsWithTask(TabFMTask::CLASSIFICATION);
@@ -463,9 +463,9 @@ TEST_CASE("registry: Nori 1.5 ships built in next to Nori-30M, Apache-2.0 and un
 	REQUIRE(t.repo == "Synthefy/Nori-1-5");
 	REQUIRE(t.revision == "67cfc16070d439990522e2a394fbb4f19273baaa");
 	REQUIRE(t.files.size() == 1);
-	REQUIRE_THAT(t.files[0].url, Contains("/resolve/67cfc16070d439990522e2a394fbb4f19273baaa/nori.pt"));
-	REQUIRE(t.files[0].bytes == 83189556);
-	REQUIRE_THAT(t.files[0].path, Catch::Matchers::EndsWith(".ckpt"));
+	REQUIRE_THAT(t.files[0].fallback.url, Contains("/resolve/67cfc16070d439990522e2a394fbb4f19273baaa/nori.pt"));
+	REQUIRE(t.files[0].fallback.bytes == 83189556);
+	REQUIRE_THAT(t.files[0].fallback.path, Catch::Matchers::EndsWith(".ckpt"));
 
 	// the unsupported-task error names the models that CAN classify, and nori-1-5 is not among them
 	auto classify = reg.IdsWithTask(TabFMTask::CLASSIFICATION);
@@ -634,11 +634,11 @@ TEST_CASE("registry: Kumo-Tabular ships built in at three sizes, commercial and 
 			REQUIRE(t.revision == "b2f5a9d6404e3574df6c30cc6ae66a30b8e4f06f");
 			REQUIRE(t.files.size() == 1);
 			const string pt = task == TabFMTask::CLASSIFICATION ? "classifier.pt" : "regressor.pt";
-			REQUIRE_THAT(t.files[0].url, Contains("/resolve/b2f5a9d6404e3574df6c30cc6ae66a30b8e4f06f/" +
+			REQUIRE_THAT(t.files[0].fallback.url, Contains("/resolve/b2f5a9d6404e3574df6c30cc6ae66a30b8e4f06f/" +
 			                                      string(size.dir) + "/" + pt));
-			// declared as .ckpt so the converted sibling model.safetensors is preferred (GPU graphs)
-			REQUIRE(t.files[0].path == string(size.dir) + "/" + TabFMTaskName(task) + "/model.ckpt");
-			REQUIRE(t.files[0].bytes == (task == TabFMTask::CLASSIFICATION ? size.clf_bytes : size.reg_bytes));
+			// The pinned checkpoint remains the fallback; defaults are preconverted safetensors.
+			REQUIRE(t.files[0].fallback.path == string(size.dir) + "/" + TabFMTaskName(task) + "/model.ckpt");
+			REQUIRE(t.files[0].fallback.bytes == (task == TabFMTask::CLASSIFICATION ? size.clf_bytes : size.reg_bytes));
 		}
 	}
 	// All six checkpoints live in ONE HF repo, so every (size, task) needs its own cache path.
@@ -678,7 +678,12 @@ TEST_CASE("registry: every built-in pins its weights to a Hugging Face commit, w
 				INFO(f.path << " " << f.url);
 				REQUIRE(f.bytes > 0);
 				if (!f.url.empty()) {
-					REQUIRE_THAT(f.url, Contains("/resolve/" + t.revision + "/"));
+					REQUIRE_THAT(f.fallback.url.empty() ? f.url : f.fallback.url, Contains("/resolve/" + t.revision + "/"));
+					if (!f.fallback.url.empty()) {
+						REQUIRE(f.sha256.size() == 64);
+						REQUIRE(f.bytes <= f.fallback.bytes);
+						REQUIRE_THAT(f.url, Contains("datazoo/anofox-tabfm-models/resolve/"));
+					}
 				}
 			}
 		}
