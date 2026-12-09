@@ -902,7 +902,7 @@ struct Q8TinyHarness {
 		INFO((result->HasError() ? result->GetError() : sql));
 		REQUIRE(!result->HasError());
 	}
-	unique_ptr<MaterializedQueryResult> Predict() {
+	auto Predict() { // Query()'s result type differs between DuckDB 1.5 and 2.0
 		return con.Query("SELECT row_id,yhat,yhat_score FROM tabfm_classify('q8_tiny','label',keep := ['row_id'],"
 		                 " opts := MAP{'context_values':'false'}) WHERE NOT is_training ORDER BY row_id");
 	}
