@@ -9,13 +9,13 @@ description: >
   choosing features or `opts`, keeping a row key with `keep`, reading `yhat` /
   `yhat_score` / `proba`, scoring
   per segment, or bounding memory with `query_batch`.
-version: 2026.12.08
+version: 2026.12.09
 user-invocable: false
 ---
 
 # Anofox TabFM — Predict Cheat Sheet
 
-**Extension:** anofox_tabfm v2026.12.08 | **DuckDB:** v1.5.6 / v2.0 | **Dual naming:** `tabfm_*` and `anofox_tabfm_*` (identical)
+**Extension:** anofox_tabfm v2026.12.09 | **DuckDB:** v1.5.6 / v2.0 | **Dual naming:** `tabfm_*` and `anofox_tabfm_*` (identical)
 
 A tabular foundation model is an in-context learner: it reads your labelled rows as context and predicts
 the rest in one forward pass. There is no fit step, no training loop and no saved model: each call sees
@@ -155,8 +155,8 @@ distinct segment values) rather than writing it by hand, and materialise a filte
 ## Large calls and repeated calls
 
 - **Memory:** the context dominates memory, so the first lever is a smaller context (sample it, below).
-  Attention cost grows faster than the rows: `mitra` on the CPU peaks at about 1 GB with 1,000 context rows
-  at 15 features, 2 GB at 2,000 and 5.5 GB at 4,000, while `anofox_tabfm_max_rows` allows 10,000.
+  Attention cost grows faster than the rows: `mitra` on the CPU peaks at about 0.8 GB with 1,000 context rows
+  at 15 features, 1.1 GB at 2,000 and 1.6 GB at 4,000, while `anofox_tabfm_max_rows` allows 10,000.
   `opts := MAP{'query_batch': 'N'}` scores the test rows in batches with the same answers, but re-runs the
   whole context per batch (except models with an exact context pair on the CPU): a last resort against an OOM, not a speed-up
   (`mitra`, 1,000 + 1,000 rows: 2.4x the CPU time at `query_batch` 250, 5.2x at 100).
