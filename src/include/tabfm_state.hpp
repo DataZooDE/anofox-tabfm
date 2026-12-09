@@ -230,6 +230,7 @@ public:
 	idx_t ForwardCost(const string &model_key, const string &device_id, int64_t t, int64_t h) const;
 
 private:
+	void EvictModelSessionsLocked(const string &id);
 	mutable mutex lock;
 	//! cache_key -> (device_id + '\x1f' + precision) -> session. Two levels so
 	//! Unload(key) frees every configuration by construction.

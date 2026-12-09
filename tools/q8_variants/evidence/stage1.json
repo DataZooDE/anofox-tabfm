@@ -1,0 +1,106 @@
+{
+  "stage": 1,
+  "production_source_commit": "db599571638dd4a588fd2074f7bf56062c9d3e82",
+  "adapter_commit": "0b29846c6e955422e71b555c01688785e43610ae",
+  "binary_sha256": "b3035b5685cfff3b7508b1c230728c02893c1d261c912fafdb765dede97d4c97",
+  "capture_exit_code": 0,
+  "fp32_cases": 27,
+  "fp32_query_predictions": 3456,
+  "coverage": [
+    {
+      "model": "tabdpt",
+      "task": "classification",
+      "queries": 384,
+      "cases": 3,
+      "largest_context": 1024
+    },
+    {
+      "model": "tabdpt",
+      "task": "regression",
+      "queries": 384,
+      "cases": 3,
+      "largest_context": 1024
+    },
+    {
+      "model": "tabdpt-v1-3",
+      "task": "classification",
+      "queries": 384,
+      "cases": 3,
+      "largest_context": 1024
+    },
+    {
+      "model": "tabdpt-v1-3",
+      "task": "regression",
+      "queries": 384,
+      "cases": 3,
+      "largest_context": 1024
+    },
+    {
+      "model": "orion-bix",
+      "task": "classification",
+      "queries": 384,
+      "cases": 3,
+      "largest_context": 1024
+    },
+    {
+      "model": "mitra",
+      "task": "classification",
+      "queries": 384,
+      "cases": 3,
+      "largest_context": 1024
+    },
+    {
+      "model": "mitra",
+      "task": "regression",
+      "queries": 384,
+      "cases": 3,
+      "largest_context": 1024
+    },
+    {
+      "model": "kumo-tabular-large",
+      "task": "classification",
+      "queries": 384,
+      "cases": 3,
+      "largest_context": 1024
+    },
+    {
+      "model": "kumo-tabular-large",
+      "task": "regression",
+      "queries": 384,
+      "cases": 3,
+      "largest_context": 1024
+    }
+  ],
+  "cpp_red": {
+    "cases_failed": 7,
+    "assertions_failed": 11,
+    "assertions_passed": 29,
+    "exit_code": 11
+  },
+  "cpp_existing": {
+    "cases_passed": 100,
+    "assertions_passed": 2284,
+    "exit_code": 0
+  },
+  "fp32_control": {
+    "cases_passed": 1,
+    "assertions_passed": 10,
+    "exit_code": 0
+  },
+  "python_unit_tests_passed": 4,
+  "real_sql_red": {
+    "expected_candidates": 5,
+    "actual_candidates": 0,
+    "exit_code": 1
+  },
+  "harness_red": {
+    "fp32_matches_frozen": true,
+    "q8_failure": "unknown model 'tabdpt-q8'",
+    "exit_code": 1
+  },
+  "production_changes": false,
+  "packed_real_weights_produced": false,
+  "uploaded": false,
+  "performance_comparison": "Not run in Stage 1; capture usage is provenance only",
+  "build": "GEN=ninja make release VCPKG_TOOLCHAIN_PATH= EXT_RELEASE_FLAGS=\"-DCMAKE_TOOLCHAIN_FILE= -DVCPKG_BUILD=OFF\" (CMAKE_BUILD_PARALLEL_LEVEL=4)"
+}

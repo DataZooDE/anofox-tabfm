@@ -311,3 +311,34 @@ TEST_CASE("safetensors: WS-A fixture file parses when present", "[tabfm][safeten
 	auto arena = MaterializeF32Arena(view);
 	REQUIRE(arena.tensors.size() == view.tensors.size());
 }
+
+TEST_CASE("q8 storage: packed metadata validates logical shape and byte layout", "[tabfm][safetensors][q8_storage]") {
+    std::ifstream input("test/fixtures/q8_variants/tiny/q8_0/model.safetensors", std::ios::binary);
+    REQUIRE(input.good());
+    const string bytes((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+    auto view = ParseSafetensors(reinterpret_cast<const uint8_t *>(bytes.data()), bytes.size(), "tiny", true);
+    auto good = ReadPackedTensorLayout(view, "w");
+    REQUIRE(good.packed);
+    REQUIRE(good.transposed);
+    REQUIRE(good.shape == vector<int64_t> {32, 2});
+    REQUIRE_FALSE(ReadPackedTensorLayout(view, "bias").packed);
+    for (const string metadata : {
+        R"({"ggml_type":"q8_0","logical_shape":[16,4],"transposed":true})",
+        R"({"ggml_type":"q8_0","logical_shape":[32,3],"transposed":true})",
+        R"({"ggml_type":"q8_0","logical_shape":[9223372036854775807,32],"transposed":true})",
+        R"({"ggml_type":"q8_0","logical_shape":[32,2],"transposed":"true"})",
+        R"({"ggml_type":"unknown","logical_shape":[32,2],"transposed":true})"}) {
+        DYNAMIC_SECTION(metadata) {
+            view.metadata["tensor:w"] = metadata;
+            REQUIRE_THROWS(ReadPackedTensorLayout(view, "w"));
+        }
+    }
+    SECTION("missing metadata") {
+        view.metadata.erase("tensor:w");
+        REQUIRE_THROWS(ReadPackedTensorLayout(view, "w"));
+    }
+    SECTION("float bias cannot claim transposed storage") {
+        view.metadata["tensor:bias"] = R"({"ggml_type":"f32","logical_shape":[2],"transposed":true})";
+        REQUIRE_THROWS(ReadPackedTensorLayout(view, "bias"));
+    }
+}

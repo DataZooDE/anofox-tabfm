@@ -1,0 +1,106 @@
+Filters: [registry]~[q8_variants],[manifest]~[q8_variants],[model_spec]~[q8_variants],[weights]~[q8_variants]
+
+[0/100] (0%): manifest: valid manifest round-trips
+[1/100] (1%): manifest: tensor_map may be a file path
+[2/100] (2%): manifest: defaults
+[3/100] (3%): manifest: URL resolution
+[4/100] (4%): manifest: validation errors
+[5/100] (5%): manifest: built-in TabFM v1 manifests
+[6/100] (6%): manifest: load from file
+[7/100] (7%): manifest: WS-A fixture manifest parses when present
+[8/100] (8%): model_spec: v1 manifest parses to a single-task spec
+[9/100] (9%): model_spec: v2 manifest parses to a multi-task spec
+[10/100] (10%): model_spec: unknown model id / missing fields error clearly
+[11/100] (11%): model_spec: v2 ext_graph is optional and carried per task
+[12/100] (12%): model_spec: SelectGpuGraph — model-provided wins, bundled needs its header match
+[13/100] (13%): model_spec: NoGpuGraphMessage names the model and the real fix, not ep_path
+[14/100] (14%): model_spec: IsExplicitGpuRequest — only the named device throws
+[15/100] (15%): model_spec: bundled GPU graph ids are model-qualified, tabfm-v1 keeps legacy names
+[16/100] (16%): model_spec: weights-header table is (model, task)-keyed
+[17/100] (17%): model_spec: the whole catalog has (model, task) header hashes for ext graphs
+[18/100] (18%): model_spec: RealTabPFN-2.5 shares 2.5's bundled graphs and header shas
+[19/100] (19%): model_spec: TabDPT's two tasks share a header sha and the plain stem
+[20/100] (20%): model_spec: catalog bundled ids use the resource stems, not the registry ids
+[21/100] (21%): model_spec: listing accepts a converted sibling for a missing .ckpt
+[22/100] (22%): model_spec: session precision key follows the device, not the code path
+[23/100] (23%): servability: a model-provided graph is servable regardless of the bundled one
+[24/100] (24%): servability: a bundled graph needs its header to match the weights
+[25/100] (25%): servability: stale converted weights name the fix, not a graph registration
+[26/100] (26%): servability: a read-only weights directory is its own reason, not 'no graph'
+[27/100] (27%): servability: a model without a usable GPU graph says which graph to register
+[28/100] (28%): servability: a precision the backend cannot run makes it unservable there
+[29/100] (28%): servability: each backend's real precision set
+[30/100] (30%): servability: a vanished device the user ASKED for must raise, never become CPU
+[31/100] (31%): servability: under 'auto' a vanished device falls to the CPU, which is what was asked for
+[32/100] (32%): model_spec: the served artifact is the converted sibling, tried first
+[33/100] (33%): model_spec: Mitra-v2 shares v1's classification GPU graphs, not its regression ones
+[34/100] (34%): model_spec: TabDPT v1.3 has its own stem and one header sha for both tasks
+[35/100] (35%): model_spec: TabPFN-3.5 and 3.5-Fast map to their own stems and header shas
+[36/100] (36%): model_spec: EXAONE Tabular and Nori-30M bundle ext graphs, keyed to the weights they were built against
+[37/100] (37%): model_spec: Nori 1.5 has its own stem, so it is never handed Nori-30M's graphs, and pins its converted-weights header
+[38/100] (38%): model_spec: LimiX-2 has its own stem and header, never LimiX-2M's
+[39/100] (39%): model_spec: Causilo 1.5 has its own stem and headers, never 1.0's
+[40/100] (40%): model_spec: Inpriora uses its id as the stem and pins the released safetensors' headers
+[41/100] (41%): model_spec: Kumo-Tabular sizes map to their own stems and pin their converted-weights headers
+[42/100] (42%): servability: a graph using ops the backend does not implement is not servable there
+[43/100] (43%): servability: a graph the backend runs wrongly is refused with the reason
+[44/100] (44%): model_spec: Causilo bundles ext graphs, keyed to the pinned checkpoint
+[45/100] (45%): servability: no bundled graph is refused on CUDA or ROCm by name
+[46/100] (46%): registry: the built-in catalog is always present
+[47/100] (47%): registry: a single SQL-registered model is the implicit default
+[48/100] (48%): registry: several registered models → selection is explicit
+[49/100] (49%): registry: a registered id shadows a built-in of the same id
+[50/100] (50%): registry: RealTabPFN-2.5 is a sibling entry that cannot clobber 2.5's cache
+[51/100] (51%): registry: TabDPT is commercially clean and shares one file across tasks
+[52/100] (52%): registry: Orion-MSP is classify-only alongside its Orion-BiX sibling
+[53/100] (53%): registry: LimiX-2M ships built in, commercial under the Stable AI licence, gated, pinned to the release it was exported from
+[54/100] (54%): registry: Causilo ships built in, non-commercial and gated, pinned to the release it was exported from
+[55/100] (55%): registry: Mitra-v2 is a new entry beside mitra, its classifier reusing v1's graph
+[56/100] (56%): registry: TabDPT v1.3 is a new entry in tabdpt's repo that cannot clobber v1.2's cache
+[57/100] (56%): registry: Nori-30M ships built in, Apache-2.0 and ungated, REGRESSION ONLY, read natively from nori.pt
+[58/100] (57%): registry: Nori 1.5 ships built in next to Nori-30M, Apache-2.0 and ungated, REGRESSION ONLY, read natively from nori.pt
+[59/100] (59%): registry: LimiX-2 ships built in next to LimiX-2M, non-commercial and gated, one checkpoint for both tasks
+[60/100] (60%): registry: Causilo 1.5 ships built in next to 1.0, non-commercial and gated
+[61/100] (61%): registry: Inpriora ships built in, Apache-2.0 and ungated, both tasks, one checkpoint each
+[62/100] (62%): registry: EXAONE Tabular ships built in, non-commercial (EXAONE NC 1.2) and gated, one checkpoint per task
+[63/100] (63%): registry: Kumo-Tabular ships built in at three sizes, commercial and ungated under OpenMDW-1.1, pinned to v1.0.1
+[64/100] (64%): registry: every built-in pins its weights to a Hugging Face commit, with the byte count it serves
+[65/100] (65%): registry: the models whose context outputs are not fitted values ask for a second pass
+[66/100] (66%): registry: every other built-in already produces usable fitted values and pays no second pass
+[67/100] (67%): model spec: a v2 manifest can declare fitted_second_pass, and a typo names the fix
+[68/100] (68%): tabfm_weights: HTTP 401 maps to an actionable remediation
+[69/100] (69%): tabfm_weights: HTTP 403 also maps, and mentions license acceptance
+[70/100] (70%): tabfm_weights: non-auth failures are not rewritten
+[71/100] (71%): tabfm_weights: a non-HuggingFace host still gets the secret hint
+[72/100] (72%): tabfm_weights: an unset ep_path resolves to the directory downloads land in
+[73/100] (73%): tabfm_weights: a set ep_path overrides the default and is ~-expanded
+[74/100] (74%): tabfm_weights: ep_path resolution never yields an empty directory
+[75/100] (75%): tabfm_weights: a stale model.safetensors beside a .ckpt is reconverted before its header is judged
+[76/100] (76%): tabfm_weights: a missing converted file is written from the checkpoint
+[77/100] (77%): tabfm_weights: a checkpoint that cannot produce the pinned header leaves the stale file alone
+[78/100] (78%): tabfm_weights: a declared safetensors or a model without a pinned header is not touched
+[79/100] (79%): tabfm_weights: concurrent refreshes of one stale file publish one complete conversion
+[80/100] (80%): tabfm_weights: a cache that will not take the converted file reports the write error, not the Python step
+[81/100] (81%): tabfm_weights: the converted file sits beside the checkpoint whichever separator the path uses
+[82/100] (82%): tabfm_weights: an older GPU plugin is replaced by the release's, and kept when that fails
+[83/100] (83%): tabfm_weights: an installed plugin that does not match its saved checksum is deleted, not updated
+[84/100] (84%): tabfm mirror: eligible builtins request pinned compute artifacts first
+[85/100] (85%): tabfm mirror: excluded catalog sources and license gates stay unchanged
+[86/100] (86%): tabfm mirror: attribution output retains authors and adds the mirror
+[87/100] (87%): tabfm mirror: file URL base serves byte identical ready to infer weights
+[88/100] (88%): tabfm mirror: unavailable mirror falls back once to pinned upstream
+[89/100] (89%): tabfm mirror: same size corruption is fatal and never falls back
+[90/100] (90%): tabfm mirror: fallback is checked against the same expected digest
+[91/100] (91%): tabfm mirror: old upstream cache and converted-only cache avoid all fetches
+[92/100] (92%): tabfm mirror: preconverted artifact never opens or converts an upstream checkpoint
+[93/100] (93%): tabfm mirror: checkpoint fallback must produce exactly the pinned compute bytes
+[94/100] (94%): tabfm mirror: a corrupted fallback checkpoint is refused before conversion
+[95/100] (95%): tabfm mirror: auth errors are not treated as an unavailable mirror
+[96/100] (96%): tabfm mirror: a legacy checkpoint cache is converted without fetching again
+[97/100] (97%): tabfm mirror: default compute artifacts retain the existing upstream cache locations
+[98/100] (98%): tabfm mirror: converted fallback must also match the final artifact digest
+[99/100] (99%): q8 control: original fp32 tiny checkpoint executes
+[100/100] (100%): q8 control: original fp32 tiny checkpoint executes
+===============================================================================
+All tests passed (2284 assertions in 100 test cases)
+

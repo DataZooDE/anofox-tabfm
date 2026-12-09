@@ -27,7 +27,7 @@ namespace anofox {
 //===----------------------------------------------------------------------===//
 
 //! The dtype of an injected tensor. bf16 checkpoints are upcast to f32 before injection (tabfm_safetensors.hpp, MaterializeF32Arena).
-enum class TabFMTensorDtype : uint8_t { F32, I64, BOOL };
+enum class TabFMTensorDtype : uint8_t { F32, I64, BOOL, Q8_0 };
 
 //===----------------------------------------------------------------------===//
 // Device discovery + resolution (tabfm_devices(), SET anofox_tabfm_device)
@@ -100,6 +100,7 @@ struct TabFMTensorRef {
 	vector<int64_t> shape;
 	const void *data = nullptr;
 	idx_t size_bytes = 0;
+	bool transposed = false;
 };
 
 struct TabFMSessionConfig {

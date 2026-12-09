@@ -1,0 +1,39 @@
+# name: test/sql/tabfm_q8_packed.test
+# description: Portable registered packed manifest, no real weights or network.
+# group: [anofox_tabfm]
+
+require anofox_tabfm
+
+statement ok
+LOAD anofox_tabfm
+
+query TTT
+CALL tabfm_register_model(manifest := 'test/fixtures/q8_variants/tiny/q8_0-q8_0.json')
+----
+tiny-q8_0-q8_0	classify	registered
+
+statement error
+CALL tabfm_register_model(manifest := 'test/fixtures/q8_variants/tiny/q8_0-q8_0.json', id := 'override')
+----
+manifest cannot be combined
+
+statement ok
+SET anofox_tabfm_device='cpu'
+
+# 32 features satisfy the tiny matrix's logical [32,2] shape.
+statement ok
+CREATE TABLE packed_rows AS SELECT columns(*) FROM (SELECT i, CASE WHEN i<4 THEN (i%2)::VARCHAR END AS label,
+  (i%2)::DOUBLE x0,(i%2)::DOUBLE x1,(i%2)::DOUBLE x2,(i%2)::DOUBLE x3,
+  (i%2)::DOUBLE x4,(i%2)::DOUBLE x5,(i%2)::DOUBLE x6,(i%2)::DOUBLE x7,
+  (i%2)::DOUBLE x8,(i%2)::DOUBLE x9,(i%2)::DOUBLE x10,(i%2)::DOUBLE x11,
+  (i%2)::DOUBLE x12,(i%2)::DOUBLE x13,(i%2)::DOUBLE x14,(i%2)::DOUBLE x15,
+  (i%2)::DOUBLE x16,(i%2)::DOUBLE x17,(i%2)::DOUBLE x18,(i%2)::DOUBLE x19,
+  (i%2)::DOUBLE x20,(i%2)::DOUBLE x21,(i%2)::DOUBLE x22,(i%2)::DOUBLE x23,
+  (i%2)::DOUBLE x24,(i%2)::DOUBLE x25,(i%2)::DOUBLE x26,(i%2)::DOUBLE x27,
+  (i%2)::DOUBLE x28,(i%2)::DOUBLE x29,(i%2)::DOUBLE x30,(i%2)::DOUBLE x31 FROM range(6) t(i))
+
+query II
+SELECT count(*), count(*) FILTER (WHERE NOT isfinite(yhat_score))
+FROM tabfm_classify('packed_rows','label',keep := ['i'],model := 'tiny-q8_0-q8_0')
+----
+6	0

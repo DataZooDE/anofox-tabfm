@@ -85,6 +85,8 @@ struct ModelManifest {
 	TabFMTask task = TabFMTask::CLASSIFICATION;
 	string repo;
 	string revision = "main";
+	string weight_format = "f32";
+	string weights_header_sha256;
 	vector<ManifestFile> files;
 	string graph;
 	//! Model-provided GPU graphs (empty = none). See ModelTaskArtifacts.
@@ -97,6 +99,9 @@ struct ModelManifest {
 	//! Keyed by device ("cpu"/"cuda"/"rocm"/...); "cpu" -> f32 guaranteed.
 	map<string, EngineProfile> engine_profiles;
 };
+
+//! Validate the storage identity shared by v1/v2 manifests.
+void ValidateWeightFormat(const string &format, const string &header_sha, const string &source);
 
 //! Parse and strictly validate a manifest from a JSON string. `manifest_path`
 //! is used in every error message; pass the file path when loading from disk.

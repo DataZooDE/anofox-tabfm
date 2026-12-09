@@ -1,0 +1,520 @@
+{
+  "format_version": 1,
+  "repository": "datazoo/anofox-tabfm-models",
+  "hf_revision": null,
+  "revision_placeholder": "PENDING_Q8_UPLOAD",
+  "policy": "matmul-gemm-static-transpose-v1",
+  "adapter_commit": "0b29846c6e955422e71b555c01688785e43610ae",
+  "packer_sha256": "53fd13b3724df249d9155ff27abae1bc7a9f5142fa345d57c6cdd83e993ffee7",
+  "publication_status": "candidates-not-approved",
+  "models": {
+    "tabdpt-q8": {
+      "license": "apache-2.0",
+      "tasks": {
+        "classification": {
+          "source_sha256": "06680220fd66c4524051706b98c1c659a674d19d3a766cd0bb276505e99faccd",
+          "source_bytes": 254098072,
+          "source_graph_sha256": "e535536c8b7456e666cd7dbec0292b36655fb2c7f7c127ad68f122bfc85beaaf",
+          "source_map_sha256": "12372e49746d0d1fba5352730fad594cb5a6ca0475a2d4c8a565e01311646e45",
+          "folded_transposes": 291,
+          "tensor_bytes": {
+            "f32": 504256,
+            "q8_0": 67342848
+          },
+          "weights_header_sha256": "01dc7950075d24376d6dce91375b517c35dcbc88b29bce5e388466e40a210c5a",
+          "files": {
+            "graph.onnx": {
+              "bytes": 599669,
+              "sha256": "a5e4ead01ff6a761114a7cc3765aeeddd220beb563f5bfc670894391da0f976d"
+            },
+            "model.safetensors": {
+              "bytes": 67970680,
+              "sha256": "38d40950e430ff83b1891e3c955329c65eacdc278226bc40c30762ed12c8eb1a"
+            },
+            "tensor_map.json": {
+              "bytes": 35683,
+              "sha256": "603b7c0de7795c1269796dddf9ed1808f6dae396e92726a2e377c2bff4cd79af"
+            }
+          },
+          "source_repo": "Layer6/TabDPT",
+          "source_revision": "a5ca6e01c0fa09ec68c73e958e5199d1932abb3a"
+        },
+        "regression": {
+          "source_sha256": "06680220fd66c4524051706b98c1c659a674d19d3a766cd0bb276505e99faccd",
+          "source_bytes": 254098072,
+          "source_graph_sha256": "6d0b06db6113978c7ba5573334dd5856abab629c0fb436a286b7958317f6ef15",
+          "source_map_sha256": "efa8b123f58927f12c28b544f560e29bf9047835497552304304f0e4a6a76dc2",
+          "folded_transposes": 291,
+          "tensor_bytes": {
+            "f32": 512448,
+            "q8_0": 67342848
+          },
+          "weights_header_sha256": "84dda29db43bdff6b104e16f8433d89fee8c9965eb923d3d6c385c9676ba4e0b",
+          "files": {
+            "graph.onnx": {
+              "bytes": 602637,
+              "sha256": "96cf81448cc8e6ccdb660f4267f47cb5012541968eb9d2bc65234b1bc0e5665e"
+            },
+            "model.safetensors": {
+              "bytes": 67979048,
+              "sha256": "87e5060242472b92798cd1adbe7c4d99c158eb12cce60341aebf21d65abe4248"
+            },
+            "tensor_map.json": {
+              "bytes": 35721,
+              "sha256": "44e061ce5f323602ae6a4c547f783a9e322340b081b54fee4f16ca4fcccca3a8"
+            }
+          },
+          "source_repo": "Layer6/TabDPT",
+          "source_revision": "a5ca6e01c0fa09ec68c73e958e5199d1932abb3a"
+        }
+      },
+      "shipped": false
+    },
+    "tabdpt-v1-3-q8": {
+      "license": "apache-2.0",
+      "tasks": {
+        "classification": {
+          "source_sha256": "97dc3b60bfad6b42ec1a07b7e121d86b0fc7c9fd67c8d2eaac3d815da197eacb",
+          "source_bytes": 252233296,
+          "source_graph_sha256": "9f629ccf8390beae0f060328eff6705494cace2872cbd41c6b20d7b9e9c323dd",
+          "source_map_sha256": "aaf16f3b25d3a0054ae30040e668bef6336df132657b6f97e4c4745a3c80511f",
+          "folded_transposes": 227,
+          "tensor_bytes": {
+            "f32": 684480,
+            "q8_0": 66228736
+          },
+          "weights_header_sha256": "b23530c454c1b85003b8c41d2b3382d5a68d99db05fea4343587d631448e1b40",
+          "files": {
+            "graph.onnx": {
+              "bytes": 565806,
+              "sha256": "f32ff7bdd9976e7bf0ea89d02e031dcdcc14f0dea9e2f6d004dd9552ed6c65f7"
+            },
+            "model.safetensors": {
+              "bytes": 67020504,
+              "sha256": "02539896d47b57f542bb069e123c7e6e584a83959c9742572da75d7b181c8499"
+            },
+            "tensor_map.json": {
+              "bytes": 32387,
+              "sha256": "eea9906b8d2331cce65130ac3e882ac219deeb1f274cc8b6304554a0297c0b63"
+            }
+          },
+          "source_repo": "Layer6/TabDPT",
+          "source_revision": "a5ca6e01c0fa09ec68c73e958e5199d1932abb3a"
+        },
+        "regression": {
+          "source_sha256": "97dc3b60bfad6b42ec1a07b7e121d86b0fc7c9fd67c8d2eaac3d815da197eacb",
+          "source_bytes": 252233296,
+          "source_graph_sha256": "368be413262ecb2a9c12b84454a0dcdc851d6f9c9c88f4c423b9dbceaf048eb7",
+          "source_map_sha256": "019cfd462dcc5aac2f641eb162a088ad5b7bf51a79d1d703ccfa3aedd8e68397",
+          "folded_transposes": 291,
+          "tensor_bytes": {
+            "f32": 479680,
+            "q8_0": 66785792
+          },
+          "weights_header_sha256": "2133e623e6bb31eb7d94c8129b3ef3261947903d888253d1496262a67141f5b5",
+          "files": {
+            "graph.onnx": {
+              "bytes": 607097,
+              "sha256": "714671c86aa62f3e4e920b4bc726cce35293811ad3b92e6c9be7b34a54bd2569"
+            },
+            "model.safetensors": {
+              "bytes": 67389608,
+              "sha256": "79d280de2ff359a91e45ecc1cfc5b55986df04f239c14654905b34609fdafb6b"
+            },
+            "tensor_map.json": {
+              "bytes": 36233,
+              "sha256": "44690cd8cda5f934ae4f23be5d4e0ebc7eceab0e45959d7edabe0312aac43b2a"
+            }
+          },
+          "source_repo": "Layer6/TabDPT",
+          "source_revision": "a5ca6e01c0fa09ec68c73e958e5199d1932abb3a"
+        }
+      },
+      "shipped": false
+    },
+    "orion-bix-q8": {
+      "license": "mit",
+      "tasks": {
+        "classification": {
+          "source_sha256": "6d84106b1c8109cf66941f036a7405fc6c19bc34b1a04bc253f09daf8fe5c8ee",
+          "source_bytes": 108241488,
+          "source_graph_sha256": "3842d9f81964174d78ec753843963018458796e1074e2d4c5400dd61af556fd9",
+          "source_map_sha256": "5c0239e62b734c84b29d5d0a916e65d4e80ab513a51d694f2da9b0292be4306a",
+          "folded_transposes": 81,
+          "tensor_bytes": {
+            "f32": 40073800,
+            "q8_0": 18097792
+          },
+          "weights_header_sha256": "d00c514ffae933498227a08c7522f24785f838ba3116264c8e383fc7c69fb50c",
+          "files": {
+            "graph.onnx": {
+              "bytes": 536153,
+              "sha256": "3f9ef48f74d990a45b7f5d8f3837baf2b980a642eb08b582ed46bb27ac03c5b8"
+            },
+            "model.safetensors": {
+              "bytes": 58234432,
+              "sha256": "aa5f10fa970caa17d26a6507f1c2a851625ecf17ce3a7aafce0b9c6d5ee5b727"
+            },
+            "tensor_map.json": {
+              "bytes": 24485,
+              "sha256": "3463efe5ac53fa79b9e0f6f041c00ed89d752576decf6b4ed01bf521b6b2ab75"
+            }
+          },
+          "source_repo": "Lexsi/Orion-BiX",
+          "source_revision": "9504590d769648eeeb7ecfb0fead2a01c11fb12a"
+        }
+      },
+      "shipped": false
+    },
+    "mitra-q8": {
+      "license": "apache-2.0",
+      "tasks": {
+        "classification": {
+          "source_sha256": "e06a055e91a3baeffc37f9cf634d9e69a27d904b6686131dc3b702f9c0126b19",
+          "source_bytes": 302717904,
+          "source_graph_sha256": "86873b315ce82259e799e641724ccb0679d40c444b0e91bb103a22952a39f528",
+          "source_map_sha256": "13f06069e7254f8628ceeb62bbc425159fcef8a8796e4aeb1bb4b37bc7cc6176",
+          "folded_transposes": 279,
+          "tensor_bytes": {
+            "f32": 669736,
+            "q8_0": 80221504
+          },
+          "weights_header_sha256": "ed5cf4b8451ef192bfd390510ec98e3224924361eeb4cbd10e38ff1b5093b50c",
+          "files": {
+            "graph.onnx": {
+              "bytes": 547077,
+              "sha256": "f2279abd4a4040387229afca5d94edfd2b5956bef4678c361f72899953785e89"
+            },
+            "model.safetensors": {
+              "bytes": 80965256,
+              "sha256": "6bab5ef1a167b7f7a293620bac2d5a609b407e1526b5be5914f0531749e227cf"
+            },
+            "tensor_map.json": {
+              "bytes": 20375,
+              "sha256": "7be64e6f01f45c6086f0b24f4febe91db1f79bd8a76969de039d347fa5350db3"
+            }
+          },
+          "source_repo": "autogluon/mitra-classifier",
+          "source_revision": "c425e9fa0910a6be1c494321792e7ba2a1367b1a"
+        },
+        "regression": {
+          "source_sha256": "d8e75c62af0bec2fd404b0ad20a442d951d43ca6d331315cfcc0509b54f2c642",
+          "source_bytes": 302683140,
+          "source_graph_sha256": "d72705007859df49ba6aa47c8a5b695d24642d34ef62d67bc5b589601c59e295",
+          "source_map_sha256": "9a73f40a3d54fa76acdd413fa4f5de01edb5f0b6289f49984a3489ff6c5701d0",
+          "folded_transposes": 280,
+          "tensor_bytes": {
+            "f32": 653316,
+            "q8_0": 80216608
+          },
+          "weights_header_sha256": "794a9c34a98a0d44ea1f369f6e99b035b7187ba4b843b3a0798f40500ab88047",
+          "files": {
+            "graph.onnx": {
+              "bytes": 546692,
+              "sha256": "3e39febbf5d8f46a57916ea40ed511670ab483c366735453270aa59cfe80377a"
+            },
+            "model.safetensors": {
+              "bytes": 80944084,
+              "sha256": "e57c6d330353c1a4ac28be2e19df209762b8d7596d45d2b610f31e9c7261a56b"
+            },
+            "tensor_map.json": {
+              "bytes": 20395,
+              "sha256": "fb0e0222c1fb00cc1db5966636b6454a1c6edc0922481b9f814edf03abecf23b"
+            }
+          },
+          "source_repo": "autogluon/mitra-regressor",
+          "source_revision": "5f277aa8f69042d39d6ac3612aed18bb9279bd95"
+        }
+      },
+      "shipped": false
+    },
+    "kumo-tabular-large-q8": {
+      "license": "openmdw-1.1",
+      "tasks": {
+        "classification": {
+          "source_sha256": "2e398863274d3b8088af5dd6dd5464dfc91a459c515f02872abf03709050386a",
+          "source_bytes": 854738672,
+          "source_graph_sha256": "3faf303989e6703ab49cdb6ac35ced04a5f7f6dbc2985b5adacf6cff56ba57e4",
+          "source_map_sha256": "ad958ea3f4d6593c34b30237dcb6f0429899c80f5edc16b94a575d8e50aa1458",
+          "folded_transposes": 213,
+          "tensor_bytes": {
+            "f32": 319097832,
+            "q8_0": 142262528
+          },
+          "weights_header_sha256": "ee557a42439615cb21836d47643b9e23a4a863317980db0d75d1de19353226c4",
+          "files": {
+            "graph.onnx": {
+              "bytes": 1962290,
+              "sha256": "3f927e5487bf0307ab046a31178f5273561b18eb5932dc003b73aa0dc64af86e"
+            },
+            "model.safetensors": {
+              "bytes": 461486592,
+              "sha256": "d08ea21bd4b0f3088ca422e93ebc2d65aa2952e58a7dab51195e4632fcad711c"
+            },
+            "tensor_map.json": {
+              "bytes": 47377,
+              "sha256": "e4bd99a367f058e9ba901ecb81674a5e779b61a67693ae839ba85f1b5ef3a6ed"
+            }
+          },
+          "source_repo": "nvidia/Kumo-Tabular",
+          "source_revision": "b2f5a9d6404e3574df6c30cc6ae66a30b8e4f06f"
+        },
+        "regression": {
+          "source_sha256": "ed84296ce00d436847baff6411835a436b61d0490124cf22c9b0943c86b7085e",
+          "source_bytes": 862798444,
+          "source_graph_sha256": "29670074068c1339d0f97f9aa927d057567421a2c6103b50a45341ae64e81efb",
+          "source_map_sha256": "346e4378a1077b54704347e619d37608312cfebffbc437f11f5ee38d8d2fd0d7",
+          "folded_transposes": 215,
+          "tensor_bytes": {
+            "f32": 319055708,
+            "q8_0": 144414592
+          },
+          "weights_header_sha256": "06ae0ef978ae991c40b0819075558a18692bfb65ace81703a85e12a777c2245b",
+          "files": {
+            "graph.onnx": {
+              "bytes": 1962631,
+              "sha256": "85ea9383942bc2ce4363720611d375580d9b4c0ed066d392ed2a62b06dc4f490"
+            },
+            "model.safetensors": {
+              "bytes": 463596468,
+              "sha256": "77f5a5ead37c2b0828edfe6c66d1e7eafa25d24a32cc723a9e949fb7a92b3fee"
+            },
+            "tensor_map.json": {
+              "bytes": 47303,
+              "sha256": "200dc727471c233f13840dcbb92ce8b632e9846b8156074dece84698f4ced851"
+            }
+          },
+          "source_repo": "nvidia/Kumo-Tabular",
+          "source_revision": "b2f5a9d6404e3574df6c30cc6ae66a30b8e4f06f"
+        }
+      },
+      "shipped": false
+    }
+  },
+  "files": {
+    "kumo-tabular-large-q8/LICENSE": {
+      "bytes": 2693,
+      "sha256": "44b43ed7b8e0f987dc5e90fb6cb4b901eccf0b14dc9f17a9033951603851d37d"
+    },
+    "kumo-tabular-large-q8/NOTICE": {
+      "bytes": 285,
+      "sha256": "bc3ded7d24c655804264ffec5d87263f24d64140d931701d40c4985602bf85d3"
+    },
+    "kumo-tabular-large-q8/README.md": {
+      "bytes": 1386,
+      "sha256": "47e0e1ff179a4fd70dbe51937af80bed6eb88d07c8dde9f3bcf71eccd4f5d527"
+    },
+    "kumo-tabular-large-q8/UPSTREAM_classification_README.md": {
+      "bytes": 1342,
+      "sha256": "9cc7f9c680e3bb478f16b5109a58692c1df863cd1db6f2da972bf6871f53b2c6"
+    },
+    "kumo-tabular-large-q8/UPSTREAM_regression_README.md": {
+      "bytes": 1342,
+      "sha256": "9cc7f9c680e3bb478f16b5109a58692c1df863cd1db6f2da972bf6871f53b2c6"
+    },
+    "kumo-tabular-large-q8/classification/graph.onnx": {
+      "bytes": 1962290,
+      "sha256": "3f927e5487bf0307ab046a31178f5273561b18eb5932dc003b73aa0dc64af86e"
+    },
+    "kumo-tabular-large-q8/classification/model.safetensors": {
+      "bytes": 461486592,
+      "sha256": "d08ea21bd4b0f3088ca422e93ebc2d65aa2952e58a7dab51195e4632fcad711c"
+    },
+    "kumo-tabular-large-q8/classification/tensor_map.json": {
+      "bytes": 47377,
+      "sha256": "e4bd99a367f058e9ba901ecb81674a5e779b61a67693ae839ba85f1b5ef3a6ed"
+    },
+    "kumo-tabular-large-q8/model.json": {
+      "bytes": 2398,
+      "sha256": "ad5be99a7b99f0f5b161f86d9f0271f8eb7661f2f18d8710f45787ed6f9aea57"
+    },
+    "kumo-tabular-large-q8/regression/graph.onnx": {
+      "bytes": 1962631,
+      "sha256": "85ea9383942bc2ce4363720611d375580d9b4c0ed066d392ed2a62b06dc4f490"
+    },
+    "kumo-tabular-large-q8/regression/model.safetensors": {
+      "bytes": 463596468,
+      "sha256": "77f5a5ead37c2b0828edfe6c66d1e7eafa25d24a32cc723a9e949fb7a92b3fee"
+    },
+    "kumo-tabular-large-q8/regression/tensor_map.json": {
+      "bytes": 47303,
+      "sha256": "200dc727471c233f13840dcbb92ce8b632e9846b8156074dece84698f4ced851"
+    },
+    "mitra-q8/LICENSE": {
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "mitra-q8/NOTICE": {
+      "bytes": 272,
+      "sha256": "112e094aac85577a9f3ffd6b95ea0694c0327e45f4e5cd8e1cb22881dc8b698c"
+    },
+    "mitra-q8/README.md": {
+      "bytes": 859,
+      "sha256": "7483f4e8a83f0a907a0e402f8fcb91abe11347644492333d92f043015d118b99"
+    },
+    "mitra-q8/UPSTREAM_classification_README.md": {
+      "bytes": 3398,
+      "sha256": "dff241257f8b5306844c5d1d7cc1ca409bda7638e25b3b634949e13f77c447ad"
+    },
+    "mitra-q8/UPSTREAM_regression_README.md": {
+      "bytes": 2751,
+      "sha256": "e33da01205124b3ef5303c9ef3526e6de2329d5c5cf7c96d70bdec7c22273df8"
+    },
+    "mitra-q8/classification/graph.onnx": {
+      "bytes": 547077,
+      "sha256": "f2279abd4a4040387229afca5d94edfd2b5956bef4678c361f72899953785e89"
+    },
+    "mitra-q8/classification/model.safetensors": {
+      "bytes": 80965256,
+      "sha256": "6bab5ef1a167b7f7a293620bac2d5a609b407e1526b5be5914f0531749e227cf"
+    },
+    "mitra-q8/classification/tensor_map.json": {
+      "bytes": 20375,
+      "sha256": "7be64e6f01f45c6086f0b24f4febe91db1f79bd8a76969de039d347fa5350db3"
+    },
+    "mitra-q8/model.json": {
+      "bytes": 1711,
+      "sha256": "e3251887bfdec97b5d103ef490e2d8c06dc13d9c150387b8d6e57ffcaeba7e79"
+    },
+    "mitra-q8/regression/graph.onnx": {
+      "bytes": 546692,
+      "sha256": "3e39febbf5d8f46a57916ea40ed511670ab483c366735453270aa59cfe80377a"
+    },
+    "mitra-q8/regression/model.safetensors": {
+      "bytes": 80944084,
+      "sha256": "e57c6d330353c1a4ac28be2e19df209762b8d7596d45d2b610f31e9c7261a56b"
+    },
+    "mitra-q8/regression/tensor_map.json": {
+      "bytes": 20395,
+      "sha256": "fb0e0222c1fb00cc1db5966636b6454a1c6edc0922481b9f814edf03abecf23b"
+    },
+    "orion-bix-q8/LICENSE": {
+      "bytes": 1068,
+      "sha256": "6ae8f48a38ddf7dd5bbd50c75503c7a086c417ebb34217ad3e116a04979335e5"
+    },
+    "orion-bix-q8/NOTICE": {
+      "bytes": 276,
+      "sha256": "7cb51e5df972e089c9a38a53769c997061dbe92a45b206470cfa31bc8f6f26e6"
+    },
+    "orion-bix-q8/README.md": {
+      "bytes": 799,
+      "sha256": "4cbb757916bfa807ec998a01fe100a31685fb51c743a23105da4dddebc66c7de"
+    },
+    "orion-bix-q8/UPSTREAM_classification_README.md": {
+      "bytes": 4539,
+      "sha256": "d611631f2d247062dbdb82f0864ee522cdf8556ee8d576a1b9760f6ceb1d5405"
+    },
+    "orion-bix-q8/classification/graph.onnx": {
+      "bytes": 536153,
+      "sha256": "3f9ef48f74d990a45b7f5d8f3837baf2b980a642eb08b582ed46bb27ac03c5b8"
+    },
+    "orion-bix-q8/classification/model.safetensors": {
+      "bytes": 58234432,
+      "sha256": "aa5f10fa970caa17d26a6507f1c2a851625ecf17ce3a7aafce0b9c6d5ee5b727"
+    },
+    "orion-bix-q8/classification/tensor_map.json": {
+      "bytes": 24485,
+      "sha256": "3463efe5ac53fa79b9e0f6f041c00ed89d752576decf6b4ed01bf521b6b2ab75"
+    },
+    "orion-bix-q8/model.json": {
+      "bytes": 1221,
+      "sha256": "502e08e335e758354813ee486e9061df6548988a631120ffffeea76ba02cbc30"
+    },
+    "tabdpt-q8/LICENSE": {
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "tabdpt-q8/NOTICE": {
+      "bytes": 273,
+      "sha256": "c87280e33831682b9cfc94bb49136d8e936dffeb75f2c2fd4875d10d1cee4769"
+    },
+    "tabdpt-q8/README.md": {
+      "bytes": 924,
+      "sha256": "0c7f0c0253c0959ea544195ef5593acfe2c29451b28ce3ca4bbcd19c33b1ea46"
+    },
+    "tabdpt-q8/UPSTREAM_classification_README.md": {
+      "bytes": 2164,
+      "sha256": "34ebcc52a3c3d4799f2fa5796267ca4469f4c4db19c3fdbb6a55755a409b905a"
+    },
+    "tabdpt-q8/UPSTREAM_regression_README.md": {
+      "bytes": 2164,
+      "sha256": "34ebcc52a3c3d4799f2fa5796267ca4469f4c4db19c3fdbb6a55755a409b905a"
+    },
+    "tabdpt-q8/classification/graph.onnx": {
+      "bytes": 599669,
+      "sha256": "a5e4ead01ff6a761114a7cc3765aeeddd220beb563f5bfc670894391da0f976d"
+    },
+    "tabdpt-q8/classification/model.safetensors": {
+      "bytes": 67970680,
+      "sha256": "38d40950e430ff83b1891e3c955329c65eacdc278226bc40c30762ed12c8eb1a"
+    },
+    "tabdpt-q8/classification/tensor_map.json": {
+      "bytes": 35683,
+      "sha256": "603b7c0de7795c1269796dddf9ed1808f6dae396e92726a2e377c2bff4cd79af"
+    },
+    "tabdpt-q8/model.json": {
+      "bytes": 1801,
+      "sha256": "88c849490d3c8045f02022af642fca92ca4ee9fb80dedb6daa0e595d2d837efd"
+    },
+    "tabdpt-q8/regression/graph.onnx": {
+      "bytes": 602637,
+      "sha256": "96cf81448cc8e6ccdb660f4267f47cb5012541968eb9d2bc65234b1bc0e5665e"
+    },
+    "tabdpt-q8/regression/model.safetensors": {
+      "bytes": 67979048,
+      "sha256": "87e5060242472b92798cd1adbe7c4d99c158eb12cce60341aebf21d65abe4248"
+    },
+    "tabdpt-q8/regression/tensor_map.json": {
+      "bytes": 35721,
+      "sha256": "44e061ce5f323602ae6a4c547f783a9e322340b081b54fee4f16ca4fcccca3a8"
+    },
+    "tabdpt-v1-3-q8/LICENSE": {
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "tabdpt-v1-3-q8/NOTICE": {
+      "bytes": 278,
+      "sha256": "3ccf87456a1050629b319425585e5b65970dd5ef9ec357649ff5d0b713844b2b"
+    },
+    "tabdpt-v1-3-q8/README.md": {
+      "bytes": 924,
+      "sha256": "577a6ab35e4f30a97b9a45e302f6309f4f5134fabd7deed30a4ed42d9c10d665"
+    },
+    "tabdpt-v1-3-q8/UPSTREAM_classification_README.md": {
+      "bytes": 2164,
+      "sha256": "34ebcc52a3c3d4799f2fa5796267ca4469f4c4db19c3fdbb6a55755a409b905a"
+    },
+    "tabdpt-v1-3-q8/UPSTREAM_regression_README.md": {
+      "bytes": 2164,
+      "sha256": "34ebcc52a3c3d4799f2fa5796267ca4469f4c4db19c3fdbb6a55755a409b905a"
+    },
+    "tabdpt-v1-3-q8/classification/graph.onnx": {
+      "bytes": 565806,
+      "sha256": "f32ff7bdd9976e7bf0ea89d02e031dcdcc14f0dea9e2f6d004dd9552ed6c65f7"
+    },
+    "tabdpt-v1-3-q8/classification/model.safetensors": {
+      "bytes": 67020504,
+      "sha256": "02539896d47b57f542bb069e123c7e6e584a83959c9742572da75d7b181c8499"
+    },
+    "tabdpt-v1-3-q8/classification/tensor_map.json": {
+      "bytes": 32387,
+      "sha256": "eea9906b8d2331cce65130ac3e882ac219deeb1f274cc8b6304554a0297c0b63"
+    },
+    "tabdpt-v1-3-q8/model.json": {
+      "bytes": 1806,
+      "sha256": "234977a3537aa949e0fa6aec9dc35d3650ea2cda7b6b0c2e67e1e15c4167acc5"
+    },
+    "tabdpt-v1-3-q8/regression/graph.onnx": {
+      "bytes": 607097,
+      "sha256": "714671c86aa62f3e4e920b4bc726cce35293811ad3b92e6c9be7b34a54bd2569"
+    },
+    "tabdpt-v1-3-q8/regression/model.safetensors": {
+      "bytes": 67389608,
+      "sha256": "79d280de2ff359a91e45ecc1cfc5b55986df04f239c14654905b34609fdafb6b"
+    },
+    "tabdpt-v1-3-q8/regression/tensor_map.json": {
+      "bytes": 36233,
+      "sha256": "44690cd8cda5f934ae4f23be5d4e0ebc7eceab0e45959d7edabe0312aac43b2a"
+    }
+  }
+}

@@ -1986,6 +1986,20 @@ struct RegisterModelBindData : public TableFunctionData {
 unique_ptr<FunctionData> RegisterModelBind(ClientContext &context, TableFunctionBindInput &input,
                                            vector<LogicalType> &return_types, duckdb_compat::BindNames &names) {
 	PostHogTelemetry::Instance().RecordFunctionCall("tabfm_register_model");
+	auto manifest_path = NamedStr(input, "manifest");
+	if (!manifest_path.empty()) {
+		if (input.named_parameters.size() != 1) {
+			throw InvalidInputException("tabfm_register_model: manifest cannot be combined with other named arguments");
+		}
+		auto spec = LoadModelSpecFile(manifest_path);
+		TabFMState::Get(context)->RegisterModelSpec(spec);
+		auto result = make_uniq<RegisterModelBindData>();
+		result->model_id = spec.id;
+		result->capabilities = StringUtil::Join(spec.capabilities, ", ");
+		names = {"model", "capabilities", "status"};
+		return_types = {LogicalType::VARCHAR, LogicalType::VARCHAR, LogicalType::VARCHAR};
+		return std::move(result);
+	}
 	auto id = NamedStr(input, "id");
 	if (id.empty()) {
 		throw InvalidInputException("tabfm_register_model: 'id' is required, e.g. "
@@ -2293,7 +2307,7 @@ void RegisterWeightsFunctions(ExtensionLoader &loader) {
 	// CALL tabfm_register_model(id := '...', classification_graph := '...', ...);
 	{
 		TableFunction f("anofox_tabfm_register_model", {}, DATAZOO_GUARD(ANOFOX_TABFM_BANNER, RegisterModelExecute), DATAZOO_GUARD(ANOFOX_TABFM_BANNER, RegisterModelBind), OneRowInit);
-		for (auto *k : {"id", "display_name", "family", "classification_graph", "regression_graph",
+		for (auto *k : {"manifest", "id", "display_name", "family", "classification_graph", "regression_graph",
 		                "classification_ext_graph", "regression_ext_graph", "classification_migraphx_graph",
 		                "regression_migraphx_graph",
 		                "classification_weights", "regression_weights", "classification_weights_url",
@@ -2320,7 +2334,7 @@ void RegisterWeightsFunctions(ExtensionLoader &loader) {
 		vector<FunctionDescription> d;
 		FunctionDescription fd;
 		fd.description =
-		    "Register a model in SQL (no manifest file). Named args: id, classification_graph / regression_graph "
+		    "Register a model using manifest := '<local model.json>' alone, or named args: id, classification_graph / regression_graph "
 		    "(path or url to the weight-free ONNX graph), classification_weights / regression_weights, tensor_map "
 		    "(or classification_tensor_map / regression_tensor_map), weights_repo, license, commercial, "
 		    "gate_setting, preprocessing_profile, max_rows / max_features / max_classes. Then use model := '<id>'.";

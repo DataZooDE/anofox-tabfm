@@ -193,6 +193,16 @@ void ParseEngineProfiles(yyjson_val *root, ModelManifest &manifest, const string
 
 } // anonymous namespace
 
+void ValidateWeightFormat(const string &format, const string &header_sha, const string &source) {
+	if (format != "f32" && format != "q8_0") {
+		throw InvalidInputException("Model manifest %s: weight_format must be f32 or q8_0", source);
+	}
+	if ((!header_sha.empty() || format == "q8_0") &&
+	    (header_sha.size() != 64 || header_sha.find_first_not_of("0123456789abcdef") != string::npos)) {
+		throw InvalidInputException("Model manifest %s: weights_header_sha256 must be a lowercase SHA-256 digest", source);
+	}
+}
+
 ModelManifest ParseModelManifest(const string &json, const string &manifest_path) {
 	yyjson_read_err error;
 	YyjsonDoc guard(yyjson_read_opts(const_cast<char *>(json.c_str()), json.size(), YYJSON_READ_NOFLAG, nullptr,
@@ -220,6 +230,9 @@ ModelManifest ParseModelManifest(const string &json, const string &manifest_path
 	manifest.task = ParseTask(GetRequiredString(root, "task", manifest_path), manifest_path);
 	manifest.repo = GetOptionalString(root, "repo", "", manifest_path);
 	manifest.revision = GetOptionalString(root, "revision", "main", manifest_path);
+	manifest.weight_format = GetOptionalString(root, "weight_format", "f32", manifest_path);
+	manifest.weights_header_sha256 = GetOptionalString(root, "weights_header_sha256", "", manifest_path);
+	ValidateWeightFormat(manifest.weight_format, manifest.weights_header_sha256, manifest_path);
 	manifest.files = ParseFiles(root, manifest_path);
 	manifest.graph = GetRequiredString(root, "graph", manifest_path);
 	ParseTensorMap(root, manifest, manifest_path);

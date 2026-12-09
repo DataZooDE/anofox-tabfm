@@ -15,6 +15,24 @@ using namespace duckdb;
 using namespace duckdb::anofox;
 using Catch::Matchers::Contains;
 
+TEST_CASE("q8 variants: rejected candidates remain opt-in and absent from built-ins", "[tabfm][registry][q8_variants]") {
+	// Measured exclusions: tools/q8_variants/evidence/stage2/REPORT.md.
+	// All five fail a Linux gate; macOS/Windows execution evidence is also missing.
+	const auto registry = ModelRegistry::Build();
+	CHECK(registry.ImplicitDefault().empty());
+	for (const string base : {"tabdpt", "tabdpt-v1-3", "orion-bix", "mitra", "kumo-tabular-large"}) {
+		DYNAMIC_SECTION(base) {
+			CHECK(registry.Resolve(base, "").id == base);
+			CHECK_THROWS_AS(registry.Get(base + "-q8"), InvalidInputException);
+			CHECK_THROWS_AS(registry.Resolve(base + "-q8", base), InvalidInputException);
+			for (const auto &task : registry.Get(base).tasks) {
+				CHECK(task.second.weight_format == "f32");
+				CHECK(ExpectedWeightsHeaderShaFor(base + "-q8", TabFMTaskName(task.first)).empty());
+			}
+		}
+	}
+}
+
 namespace {
 
 const char *kAcmeClf = R"json({

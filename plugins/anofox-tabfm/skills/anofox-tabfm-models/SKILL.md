@@ -164,8 +164,16 @@ FROM tabfm_classify('history', 'churned', test := 'prospects', keep := ['custome
 
 ## Registering your own model
 
-The only file outside SQL is the weight-free ONNX graph; every field is a named argument. The registration
-lives in memory until the process ends; an id equal to a built-in shadows it.
+Register through named arguments or use `manifest := '/models/my/model.json'`
+as the sole argument. Relative manifest paths resolve against its directory.
+The registration lives in memory until the process ends; an id equal to a
+built-in shadows it. Re-registering an id evicts its cached sessions.
+Packed CPU manifests require `weight_format: "q8_0"` and
+`weights_header_sha256` for each task. Never substitute fp32 files for packed
+files. Packed matmuls use ggml on Apple, bypassing Accelerate for those tensors.
+No `-q8` name is built in: all five candidates failed the shipping gates.
+Do not recommend substituting a `-q8` name for an existing model. Explicit local
+manifest registration is available for evaluation; see `docs/Q8_VARIANTS.md`.
 
 ```sql
 CALL tabfm_register_model(

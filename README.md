@@ -55,6 +55,12 @@ checksum failures stop. See [model sources and offline staging](docs/api/02-mode
 - **Your own model**, registered entirely in SQL with `tabfm_register_model`
 - **One SQL surface**: swap `model :=` to compare models on your own data
 
+Packed q8_0 checkpoints can be registered through a local model manifest on CPU.
+The five evaluated `-q8` candidates failed the shipping gates, so none is a
+built-in and all existing model defaults are unchanged. See the
+[measured results](tools/q8_variants/evidence/stage2/REPORT.md) and
+[packed-weight design](docs/Q8_VARIANTS.md).
+
 ### Generate and impute
 - **Synthetic rows** that keep the relationships between columns: `tabfm_generate`
 - **Fill NULL cells**, conditioned on the rest of each row: `tabfm_impute`

@@ -1,0 +1,15 @@
+{
+  "release_build_exit_code": 0,
+  "suite_exit_code": 0,
+  "suite_passed_cases": 368,
+  "suite_assertions": 118207,
+  "suite_skipped_cases": 12,
+  "gate_unit_tests": 4,
+  "packer_unit_tests": 1,
+  "doc_snippets_passed": 55,
+  "doc_snippets_failed": 0,
+  "doc_snippets_stale": 0,
+  "frozen_oracle_files_verified": 54,
+  "final_binary_sha256": "7396f6ad843537c7cebdd0035a93218b07505ab7cf2249b57963a555421ad978",
+  "real_weight_sql_smoke_exit_code": 0
+}

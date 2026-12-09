@@ -247,7 +247,18 @@ SELECT * FROM tabfm_classify('customers', 'churned', model := 'my');
 CALL tabfm_unregister_model('my');
 ```
 
-The only external thing is the weight-free ONNX graph; every other field is a named argument:
+Alternatively, pass `manifest := '/models/my/model.json'` as the sole argument
+to `tabfm_register_model`. Paths in this local v1/v2 manifest resolve relative
+to its directory. Re-registering an id evicts its cached sessions.
+Packed CPU checkpoints require `weight_format: "q8_0"` and a
+`weights_header_sha256` pin on each task's weights. Their tensor metadata and
+packed byte layout are validated before inference; fp32 and packed headers are
+not interchangeable. Apple uses ggml for packed matmuls; Accelerate remains
+available for eligible F32 tensors. Packed GPU execution is not supported.
+No `-q8` candidate passed every gate, so no q8 variant is in the built-in
+registry. See [the measured rejection report](../../tools/q8_variants/evidence/stage2/REPORT.md).
+
+For registration through individual named arguments, the fields are:
 `id`, `display_name`, `family`, `classification_graph` / `regression_graph` (path or url),
 `classification_weights` / `regression_weights`, `classification_weights_url` / `regression_weights_url`,
 `classification_weights_bytes` / `regression_weights_bytes`, `weights_repo`, `weights_revision`,

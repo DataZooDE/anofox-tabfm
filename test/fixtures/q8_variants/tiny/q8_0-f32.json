@@ -1,0 +1,21 @@
+{
+  "model": "tiny-q8_0-f32",
+  "task": "classification",
+  "repo": "fixture/q8",
+  "revision": "fixture-v1",
+  "files": [
+    {
+      "path": "f32/model.safetensors",
+      "bytes": 632
+    }
+  ],
+  "graph": "graph.onnx",
+  "tensor_map": {
+    "w": "w",
+    "bias": "bias"
+  },
+  "preprocessing_profile": "tabpfn_v2_raw",
+  "license": "mit",
+  "weight_format": "q8_0",
+  "weights_header_sha256": "77e629d8374157c5fffa49a6684313430c85d6c328ab9b6357c884b06dbe46d6"
+}

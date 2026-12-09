@@ -877,3 +877,14 @@ TEST_CASE("servability: no bundled graph is refused on CUDA or ROCm by name", "[
 	}
 	REQUIRE(GpuKnownWrong("mlx", "tabpfn-v3-5", "classification").empty()); // MlxKnownWrong lists none today
 }
+
+TEST_CASE("q8 model spec: v2 task artifacts cannot omit the packed header pin", "[tabfm][model_spec][q8_variants]") {
+	REQUIRE_THROWS_WITH(ParseModelSpec(R"({
+	  "schema_version":2, "id":"tabdpt-q8", "family":"icl-transformer",
+	  "license":{"id":"apache-2.0","commercial":true,"redistributable":true},
+	  "preprocessing_profile":"tabdpt_v1_raw", "capabilities":["classify"],
+	  "weights":{"classification":{"repo":"fixture/q8","revision":"fixture-v1",
+	    "weight_format":"q8_0", "files":[{"path":"model.safetensors","bytes":100}]}},
+	  "graph":{"classification":"graph.onnx"}
+	})"), Catch::Matchers::Contains("weights_header_sha256"));
+}

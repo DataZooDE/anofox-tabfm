@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "linear",
+      "seed": 202612081,
+      "context": 128,
+      "queries": 128,
+      "features": 4,
+      "sha256": "7c956c552d9065d26ae654afd3caa924a28978dff153f647621148299e67a25e"
+    },
+    {
+      "name": "interaction",
+      "seed": 202612082,
+      "context": 128,
+      "queries": 128,
+      "features": 4,
+      "sha256": "675696084051465c5eb8f84f909f299e8feefb07e97fa9c715b2d31740846b13"
+    },
+    {
+      "name": "radial",
+      "seed": 202612083,
+      "context": 1024,
+      "queries": 128,
+      "features": 4,
+      "sha256": "168899e809827e8393cf81754ef6826a423591117e88447f31efbd82aa577c68"
+    }
+  ],
+  "models": [
+    "tabdpt",
+    "tabdpt-v1-3",
+    "orion-bix",
+    "mitra",
+    "kumo-tabular-large"
+  ],
+  "phase6_overlap": false,
+  "classification_query_rows": 384,
+  "regression_query_rows": 384,
+  "order": [
+    "AB",
+    "BA",
+    "AB"
+  ],
+  "threads": 2,
+  "affinity": "0-3",
+  "opts": {
+    "context_values": "false",
+    "query_batch": "128",
+    "context_rows": "0",
+    "seed": "42",
+    "n_estimators": "1",
+    "softmax_temperature": "0.9"
+  },
+  "regression_max_relative_rmse_change": 0.001
+}

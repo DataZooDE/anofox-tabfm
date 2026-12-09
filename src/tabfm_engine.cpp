@@ -377,6 +377,8 @@ ModelManifest SpecTaskToManifest(const ModelSpec &spec, TabFMTask task) {
 	m.task = task;
 	m.repo = art.repo;
 	m.revision = art.revision;
+	m.weight_format = art.weight_format;
+	m.weights_header_sha256 = art.weights_header_sha256;
 	m.files = art.files;
 	m.graph = art.graph;
 	m.ext_graph = art.ext_graph;
@@ -1451,6 +1453,13 @@ shared_ptr<LoadedModel> TryMlxBackend(FileSystem &fs, TabFMState &state, const R
 //! goes to cpu in the same session, each because that is the best device that
 //! model supports. IsExplicitGpuRequest is untouched.
 string ResolveDeviceForModel(FileSystem &fs, const ResolvedModel &resolved, const PredictContext &ctx) {
+	if (resolved.manifest.weight_format == "q8_0") {
+		const auto device = StringUtil::Lower(ctx.device);
+		if (!device.empty() && device != "auto" && device != "cpu") {
+			throw InvalidInputException("tabfm: packed q8_0 weights require SET anofox_tabfm_device='cpu'");
+		}
+		return "cpu";
+	}
 	auto devices = DiscoverDevices();
 	if (StringUtil::Lower(ctx.device) != "auto") {
 		return ResolveDevice(ctx.device, devices).device_id;
@@ -1529,7 +1538,8 @@ const string &ResolvedDeviceCached(FileSystem &fs, const ResolvedModel &resolved
 	                   resolved.manifest.model + "\x1f" + TabFMTaskName(resolved.manifest.task) + "\x1f" +
 	                   ctx.gpu_precision + "\x1f" + ctx.ep_path + "\x1f" + ctx.cache_dir + "\x1f" +
 	                   resolved.ext_graph_path + "\x1f" +
-	                   resolved.weights_path + "\x1f" + (ctx.context_cache ? "1" : "0");
+	                   resolved.weights_path + "\x1f" + resolved.manifest.weight_format + "\x1f" +
+	                   resolved.manifest.weights_header_sha256 + "\x1f" + (ctx.context_cache ? "1" : "0");
 	{
 		lock_guard<mutex> guard(memo_lock);
 		auto entry = memo.find(key);
@@ -1596,13 +1606,13 @@ shared_ptr<LoadedModel> LoadOrGetSession(FileSystem &fs, TabFMState &state, cons
 
 	// Apple MLX first: a GPU device never takes the cache path (want_split is false for it), so this is
 	// unchanged by the cache.
-	if (auto gpu = TryMlxBackend(fs, state, resolved, ctx)) {
+	if (auto gpu = resolved.manifest.weight_format == "q8_0" ? nullptr : TryMlxBackend(fs, state, resolved, ctx)) {
 		return gpu;
 	}
 
 	// NVIDIA and AMD GPUs: the ggml GPU plugin, the only plugin for those devices. It serves or throws once the device is cuda or rocm,
 	// so everything below runs on the CPU (want_split is only ever true there).
-	if (auto gpu = TryGgmlGpuBackend(fs, state, resolved, ctx)) {
+	if (auto gpu = resolved.manifest.weight_format == "q8_0" ? nullptr : TryGgmlGpuBackend(fs, state, resolved, ctx)) {
 		return gpu;
 	}
 
@@ -1622,6 +1632,10 @@ shared_ptr<LoadedModel> LoadOrGetSession(FileSystem &fs, TabFMState &state, cons
 		weights = ReadWholeFile(fs, resolved.weights_path);
 		bytes = const_data_ptr_cast(weights.data());
 		nbytes = weights.size();
+	}
+	if (!resolved.manifest.weights_header_sha256.empty() &&
+	    WeightsHeaderSha(fs, resolved.weights_path) != resolved.manifest.weights_header_sha256) {
+		throw InvalidInputException("tabfm: weights header does not match manifest; CALL tabfm_remove then CALL tabfm_download for this model");
 	}
 	// The tensor map is onnx->st; invert it, and fall back to the "m." wrapper
 	// prefix for any tensor the map omits.
@@ -1710,7 +1724,14 @@ shared_ptr<LoadedModel> LoadOrGetSession(FileSystem &fs, TabFMState &state, cons
 	} else {
 		// safetensors: build one injected initializer per tensor, named by the
 		// graph (ONNX) initializer name.
-		auto view = ParseSafetensors(bytes, nbytes, resolved.weights_path);
+		const bool packed = resolved.manifest.weight_format == "q8_0";
+		auto view = ParseSafetensors(bytes, nbytes, resolved.weights_path, packed);
+		auto format = view.metadata.find("weight_format");
+		if ((packed && (format == view.metadata.end() || format->second != "q8_0" ||
+		                 view.metadata["format"] != "anofox-tabfm-weights-v1")) ||
+		    (!packed && format != view.metadata.end() && format->second != "f32")) {
+			throw InvalidInputException("tabfm: weights header format does not match manifest; CALL tabfm_remove then CALL tabfm_download for this model");
+		}
 		arena = MaterializeF32Arena(view);
 		initializers.reserve(view.tensors.size());
 		for (auto &entry : view.tensors) {
@@ -1725,8 +1746,15 @@ shared_ptr<LoadedModel> LoadOrGetSession(FileSystem &fs, TabFMState &state, cons
 			auto &m = arena.Get(st_key);
 			TabFMTensorRef ref;
 			ref.name = it != st_to_onnx.end() ? it->second : ("m." + st_key);
-			ref.dtype = ToEngineDtype(m.dtype);
-			ref.shape = m.shape;
+			if (packed) {
+				auto layout = ReadPackedTensorLayout(view, st_key);
+				ref.dtype = layout.packed ? TabFMTensorDtype::Q8_0 : TabFMTensorDtype::F32;
+				ref.shape = std::move(layout.shape);
+				ref.transposed = layout.transposed;
+			} else {
+				ref.dtype = ToEngineDtype(m.dtype);
+				ref.shape = m.shape;
+			}
 			ref.data = m.data;
 			ref.size_bytes = m.nbytes;
 			initializers.push_back(std::move(ref));

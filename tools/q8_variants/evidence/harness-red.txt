@@ -1,0 +1,10 @@
+compare tabdpt-classification-linear
+Traceback (most recent call last):
+  File "/home/jr/Projects/datazoo/anofox-tabfm-q8/tools/q8_variants/gate.py", line 264, in <module>
+    main()
+    ~~~~^^
+  File "/home/jr/Projects/datazoo/anofox-tabfm-q8/tools/q8_variants/gate.py", line 245, in main
+    metrics = run(args.duckdb,sql(case,task,variant,args.cache,dest),dest)
+  File "/home/jr/Projects/datazoo/anofox-tabfm-q8/tools/q8_variants/gate.py", line 143, in run
+    raise RuntimeError(f'SQL failed ({process.returncode}); see {path.with_suffix(".log")}')
+RuntimeError: SQL failed (1); see build/q8-stage1-red/tabdpt-classification-linear-0-B.log
