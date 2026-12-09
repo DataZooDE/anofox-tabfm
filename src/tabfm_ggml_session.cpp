@@ -206,7 +206,7 @@ TabFMRunOutput GgmlRun(const GgmlSessionState &state, const TabFMRunInput &input
 }
 
 TabFMPreparedContext GgmlRunPrepare(const GgmlSessionState &state, const float *x, const float *y, int64_t s, int64_t h,
-                                    const vector<string> &wanted) {
+                                    const vector<string> &wanted, const bool *cat_mask, int64_t d) {
 	HostTensors in;
 	GgmlRunOptions options = BaseOptions(state);
 	for (const auto &name : state.input_names) {
@@ -214,9 +214,17 @@ TabFMPreparedContext GgmlRunPrepare(const GgmlSessionState &state, const float *
 			in["x"] = Copy(x, {1, s, h});
 		} else if (name == "y") {
 			in["y"] = Copy(y, {1, s});
+		} else if (name == "cat_mask") {
+			HostTensor mask;
+			mask.shape = {1, h};
+			for (int64_t i = 0; i < h; i++) mask.data.push_back(cat_mask && cat_mask[i] ? 1.0f : 0.0f);
+			in[name] = std::move(mask);
+			options.bool_inputs.insert(name);
+		} else if (name == "d") {
+			options.int_inputs[name] = {{1}, {d < 0 ? h : d}};
 		} else {
 			throw InvalidInputException("anofox_tabfm: the prepare graph declares input '" + name +
-			                            "'; the split contract is prepare(x, y) -> the context tensors the query graph takes. This is not the "
+			                            "'; the split contract is prepare(x, y[, cat_mask, d]) -> the context tensors the query graph takes. This is not the "
 			                            "prepare half of a split pair.");
 		}
 	}

@@ -193,9 +193,10 @@ struct TabFMPreparedContext {
 };
 
 //! Run the support half: x [1,S,H] f32, y [1,S] f32 -> the named tensors in
-//! `wanted`, which are the query graph's non-(x,y) inputs.
+//! `wanted`, which are the query graph's non-(x,y) inputs. Auxiliary pairs also
+//! receive cat_mask [1,H] bool and d [1] i64; the backend covers both in its key.
 TabFMPreparedContext RunPrepare(TabFMSession &session, const float *x, const float *y, int64_t s, int64_t h,
-                                const vector<string> &wanted);
+                                const vector<string> &wanted, const bool *cat_mask = nullptr, int64_t d = -1);
 
 //! Run the query half over `q` rows against a prepared context:
 //! x [1,Q,H], y [1,S] and the context tensors -> logits [1,Q,C].
@@ -209,6 +210,7 @@ vector<string> SplitContextInputs(const TabFMSession &query_session);
 //! Whether the session's graph declares an output of this name. The split path
 //! asks it of the prepare graph for the optional `context_logits` output.
 bool SessionHasOutput(const TabFMSession &session, const string &name);
+bool SessionHasInput(const TabFMSession &session, const string &name);
 
 //! A compiled, ready-to-run inference backend for one loaded (model, device).
 //! The engine holds one per LoadedModel and calls Run() per forward pass.

@@ -239,7 +239,8 @@ void ThrowInvalidTarget(const string &column, TargetValueKind kind, idx_t count,
 
 PreprocessedBatch PreprocessBatch(const ColumnDataCollection &data,
                                   const vector<PreprocessColumnSpec> &columns,
-                                  PreprocessTask task, bool standardize, TargetScaling target_scaling) {
+                                  PreprocessTask task, bool standardize, TargetScaling target_scaling,
+                                  bool canonical_support) {
 	if (data.ColumnCount() != columns.size()) {
 		throw InvalidInputException(
 		    "tabfm preprocess: column metadata count (%llu) does not match the "
@@ -414,6 +415,8 @@ PreprocessedBatch PreprocessBatch(const ColumnDataCollection &data,
 	// --- Numeric columns (SimpleImputer, strategy=mean) ---
 	for (auto &fc : num_cols) {
 		double sum = 0.0;
+		vector<double> mean_values;
+		if (canonical_support) mean_values.reserve(n_train);
 		idx_t cnt = 0;
 		for (idx_t i = 0; i < n_train; i++) {
 			Value v = rows.GetValue(fc.source_col, train_rows[i]);
@@ -425,10 +428,17 @@ PreprocessedBatch PreprocessBatch(const ColumnDataCollection &data,
 			if (!v.IsNull()) {
 				double dv = v.GetValue<double>();
 				if (IsFloat32Finite(dv)) {
-					sum += dv;
+					if (canonical_support) mean_values.push_back(dv);
+					else sum += dv;
 					cnt++;
 				}
 			}
+		}
+		// Imputation precedes the row sort. Its reduction must also be stable,
+		// or shuffled finite values can change every missing encoded value.
+		if (canonical_support) {
+			std::sort(mean_values.begin(), mean_values.end());
+			for (auto v : mean_values) sum += v;
 		}
 		double mean = cnt > 0 ? sum / (double)cnt : 0.0;
 		ColumnEncoder enc;
@@ -460,6 +470,8 @@ PreprocessedBatch PreprocessBatch(const ColumnDataCollection &data,
 	for (auto &fc : date_cols) {
 		// Fit: TRAIN mean epoch (float64), for NaT fill.
 		double sum = 0.0;
+		vector<double> mean_values;
+		if (canonical_support) mean_values.reserve(n_train);
 		idx_t cnt = 0;
 		for (idx_t i = 0; i < n_train; i++) {
 			Value v = rows.GetValue(fc.source_col, train_rows[i]);
@@ -470,8 +482,13 @@ PreprocessedBatch PreprocessBatch(const ColumnDataCollection &data,
 			}
 			double epoch_ns;
 			DatetimeDayIndex(v, fc.type, epoch_ns);
-			sum += epoch_ns;
+			if (canonical_support) mean_values.push_back(epoch_ns);
+			else sum += epoch_ns;
 			cnt++;
+		}
+		if (canonical_support) {
+			std::sort(mean_values.begin(), mean_values.end());
+			for (auto v : mean_values) sum += v;
 		}
 		double fill_epoch_ns = cnt > 0 ? sum / (double)cnt : 0.0;
 		int64_t fill_day = static_cast<int64_t>(fill_epoch_ns) / kNsPerDay;
@@ -508,6 +525,42 @@ PreprocessedBatch PreprocessBatch(const ColumnDataCollection &data,
 			encode(test_rows[i], &stages.encoded_test[i * n_encoded + out_col]);
 		}
 		out_col += 5;
+	}
+
+	if (canonical_support) {
+		// Numeric lexicographic order over encoded features, then the original
+		// target, before scaling and target encoding. No endian-dependent byte
+		// comparison, hashes, addresses or scheduler order. Equal rows use their
+		// source index only as a stable tie break; their tensor values are equal.
+		// Normalize signed zero so equal numeric rows have identical cache bytes.
+		for (auto &v : stages.encoded_train) if (v == 0) v = 0.0;
+		vector<idx_t> order(n_train);
+		for (idx_t i = 0; i < n_train; i++) order[i] = i;
+		std::sort(order.begin(), order.end(), [&](idx_t a, idx_t b) {
+			for (idx_t j = 0; j < n_encoded; j++) {
+				const auto av = stages.encoded_train[a * n_encoded + j];
+				const auto bv = stages.encoded_train[b * n_encoded + j];
+				if (av != bv) return av < bv;
+			}
+			const auto av = rows.GetValue(target_col, train_rows[a]);
+			const auto bv = rows.GetValue(target_col, train_rows[b]);
+			if (task == PreprocessTask::REGRESSION) {
+				const double ay = av.GetValue<double>(), by = bv.GetValue<double>();
+				if (ay != by) return ay < by;
+			} else {
+				const auto ay = av.ToString(), by = bv.ToString();
+				if (ay != by) return ay < by;
+			}
+			return train_rows[a] < train_rows[b];
+		});
+		auto encoded = stages.encoded_train;
+		auto original_rows = train_rows;
+		for (idx_t i = 0; i < n_train; i++) {
+			train_rows[i] = original_rows[order[i]];
+			batch.row_source_index[i] = train_rows[i];
+			for (idx_t j = 0; j < n_encoded; j++)
+				stages.encoded_train[i * n_encoded + j] = encoded[order[i] * n_encoded + j];
+		}
 	}
 
 	// --- UniqueFeatureFilter (drop columns with <=1 unique value on train) ---
@@ -749,6 +802,9 @@ PreprocessedBatch PreprocessBatch(const ColumnDataCollection &data,
 		}
 	}
 
+	if (canonical_support) {
+		for (auto &v : batch.y) if (v == 0) v = 0.0;
+	}
 	return batch;
 }
 

@@ -31,6 +31,12 @@ FROM tabfm_classify('history', 'churned', test := 'prospects', keep := ['custome
 
 ## Key Features
 
+`tabicl-v2`, Orion BiX/MSP, Kumo small/medium/large, and TabDPT/v1.3 reuse encoded
+contexts on the CPU. Identical encoded support rows reuse the cache even when a parallel scan
+shuffles them: both cache-on and cache-off calls use canonical support order,
+while fitted values return in caller order. See [context-cache semantics and the accepted numerical
+shift](docs/api/02-models-and-weights.md#context-cache).
+
 ### Predict
 - **Classification and regression** in one call: `tabfm_classify`, `tabfm_regress`
 - **Two forms**: an explicit train / test pair, or one table whose missing targets are the rows to score

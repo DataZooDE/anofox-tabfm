@@ -1,0 +1,79 @@
+# name: test/sql/tabfm_context_cache_phase4_classification_real.test
+# description: #37 per-model real-weight gate, including fitted rows and all class probabilities.
+# group: [anofox_tabfm]
+
+require anofox_tabfm
+
+require-env TABFM_REAL_WEIGHTS
+
+require-env TABFM_CONTEXT_MODEL
+
+statement ok
+SET anofox_tabfm_device='cpu'
+
+statement ok
+SET threads=8
+
+statement ok
+SET anofox_tabfm_threads=4
+
+statement ok
+CREATE TABLE t AS SELECT i/64.0 f1, ((i*7)%31)/8.0 f2, ((i*11)%23)/8.0 f3,
+  CASE WHEN i<64 THEN 'c' || (i%3) END AS label FROM range(73) r(i);
+
+statement ok
+SET anofox_tabfm_context_cache=false
+
+statement ok
+CREATE TABLE off_result AS SELECT f1, yhat, yhat_score, proba, is_training FROM tabfm_classify(
+  '(SELECT * FROM t ORDER BY f1)', 'label', model := '${TABFM_CONTEXT_MODEL}', opts := MAP{'output_mode':'detail'});
+
+statement ok
+SET anofox_tabfm_context_cache=true
+
+foreach name first_call second_call warm_call
+
+statement ok
+CREATE TABLE ${name} AS SELECT f1, yhat, yhat_score, proba, is_training FROM tabfm_classify(
+  '(SELECT * FROM t ORDER BY CASE WHEN ''${name}'' = ''second_call'' THEN -f1 ELSE f1 END)', 'label', model := '${TABFM_CONTEXT_MODEL}',
+  opts := MAP{'output_mode':'detail','query_batch':'4'});
+
+query III
+SELECT count(*), count(*) FILTER (WHERE a.yhat IS DISTINCT FROM b.yhat),
+  count(*) FILTER (WHERE a.is_training IS DISTINCT FROM b.is_training)
+FROM off_result a JOIN ${name} b USING (f1)
+----
+73	0	0
+
+# Log-probability is the SQL observable; raw pre-softmax logits are gated by the
+# C++ context_phase4_real test at <=1e-4. Compare ALL classes, not only the top score.
+query I
+SELECT count(*) FROM off_result a JOIN ${name} b USING (f1), unnest(map_keys(a.proba)) k(class)
+WHERE NOT isfinite(b.proba[k.class]) OR b.proba[k.class] <= 0
+   OR abs(ln(a.proba[k.class])-ln(b.proba[k.class])) > 1e-4
+----
+0
+
+endloop
+
+# Two misses (second-sighting admission), then a hit, even though each call has
+# multiple query batches. A fallback to the combined graph cannot pass this.
+statement ok
+CREATE TABLE cache_counts AS SELECT context_entries, context_hits, context_misses, context_first_seen FROM tabfm_models()
+WHERE model='${TABFM_CONTEXT_MODEL}' AND task='classification' AND loaded AND context_cache;
+
+# Permuted labels control: query probabilities must depend on support labels.
+statement ok
+CREATE TABLE perm AS SELECT * REPLACE (CASE WHEN label IS NOT NULL THEN 'c' || (((f1*64)::INT*7+1)%3) END AS label) FROM t;
+
+query I
+SELECT count(*) FILTER (WHERE a.yhat <> b.yhat OR abs(a.yhat_score-b.yhat_score)>1e-5) > 0 FROM warm_call a JOIN (
+  SELECT f1,yhat,yhat_score FROM tabfm_classify('perm','label',model := '${TABFM_CONTEXT_MODEL}')) b USING(f1)
+WHERE NOT a.is_training
+----
+true
+
+query IIII
+SELECT * FROM cache_counts
+----
+1	1	2	1

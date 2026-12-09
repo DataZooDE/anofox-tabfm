@@ -1,0 +1,61 @@
+name: Context cache real models
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'resources/**'
+      - 'test/cpp/test_tabfm_context_cache.cpp'
+      - 'test/sql/*context_cache*'
+      - 'test/fixtures/context_cache_baselines/**'
+      - 'tools/bench/context_cache*'
+      - '.github/workflows/context_cache_real.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: context-cache-real-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  real-model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        model: [orion-bix, orion-msp, kumo-tabular-small, kumo-tabular-medium, kumo-tabular-large, tabdpt, tabdpt-v1-3]
+    env:
+      DATAZOO_DISABLE_TELEMETRY: '1'
+      TABFM_REAL_WEIGHTS: '1'
+      TABFM_CONTEXT_MODEL: ${{ matrix.model }}
+      CMAKE_BUILD_PARALLEL_LEVEL: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          persist-credentials: false
+      - name: Submodules
+        run: git -c protocol.file.allow=always submodule update --init --recursive
+      - uses: astral-sh/setup-uv@v6
+      - name: Build prerequisites
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libssl-dev
+      - name: Release build
+        run: GEN=ninja make release VCPKG_TOOLCHAIN_PATH= EXT_RELEASE_FLAGS='-DCMAKE_TOOLCHAIN_FILE= -DVCPKG_BUILD=OFF'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/anofox-tabfm
+          key: context-cache-real-${{ matrix.model }}-${{ hashFiles('src/include/tabfm_mirror_catalog.hpp') }}
+      - name: Fetch and verify pinned mirror weights (no upstream fallback)
+        run: uv run python tools/bench/context_cache_weights.py --models "$TABFM_CONTEXT_MODEL" --download
+      - name: Raw logits, pre-change fixtures, and prepare counters
+        run: taskset -c 0-1 build/release/test/unittest --test-dir . '[context_phase4_real]'
+      - name: SQL classification, fitted rows, canonical sort
+        if: success() || failure()
+        run: taskset -c 0-1 build/release/test/unittest --test-dir . test/sql/tabfm_context_cache_phase4_classification_real.test
+      - name: SQL regression, fitted rows, canonical sort
+        if: (success() || failure()) && !startsWith(matrix.model, 'orion-')
+        run: taskset -c 0-1 build/release/test/unittest --test-dir . test/sql/tabfm_context_cache_phase4_regression_real.test

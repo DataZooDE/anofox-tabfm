@@ -194,19 +194,26 @@ Other arguments: `display_name`, `family`, `regression_graph`, `regression_weigh
 `classification_migraphx_graph` / `regression_migraphx_graph` are accepted and ignored) and multi-file lists (`classification_files`, `classification_file_urls`,
 `classification_file_bytes` and the `regression_` equivalents).
 
-## Context cache (`tabicl-v2` on the CPU)
+## Context cache (CPU)
 
-The encoded labelled context is cached and reused across calls, exactly: the key is the preprocessed support
-rows and labels, in order, so a changed or reordered table is a miss, never a stale answer.
-`ORDER BY` a key in the context relation: a table scanned on several threads comes back in a new order
-each call and never hits.
+Available for `tabicl-v2`, Orion BiX/MSP, Kumo small/medium/large, and TabDPT/v1.3. Orion supports
+classification; the others support both tasks.
+
+The encoded labelled context is cached and reused across calls. Support rows are sorted by encoded
+features, then target, before target encoding and the key, with the cache on or off. Shuffled identical
+encoded rows hit; fitted values return in caller order. Changed values still miss. Categorical feature
+codes retain first-appearance semantics, so a shuffle that changes those codes can miss.
+The accepted one-time shift against earlier caller-order execution is at most 1.6e-4 log-probability /
+5.2e-5 × std(y) for `tabicl-v2`; cache-on/off parity uses the same canonical order.
 
 - On by default. A context is kept on its **second** sighting (`anofox_tabfm_context_cache_admit = 'second'`),
   so the third identical call is the first fast one; `'first'` keeps every context at once.
 - Budget: `anofox_tabfm_context_cache_memory` (default `256MB`, per loaded model, instance-wide: `SET SESSION`
   is refused). `CALL tabfm_unload()` drops the contexts.
 - Kill switch: `SET anofox_tabfm_context_cache = false;` (`SET GLOBAL` also stops prepared statements).
-- GPU sessions and every other model run the combined graph, unaffected.
+- GPU sessions and models without a pair run the combined graph. Paired models use canonical order
+  on combined execution too. See docs/CONTEXT_CACHE_PLAN.md for per-model sort shifts and RSS costs.
+- Kumo keys its categorical mask and real feature width; support length determines `train_size`.
 
 ```sql
 SET GLOBAL anofox_tabfm_context_cache_memory = '512MB';

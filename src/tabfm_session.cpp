@@ -172,8 +172,12 @@ bool SessionHasOutput(const TabFMSession &session, const string &name) {
 	return false;
 }
 
+bool SessionHasInput(const TabFMSession &session, const string &name) {
+	return std::find(session.input_names.begin(), session.input_names.end(), name) != session.input_names.end();
+}
+
 TabFMPreparedContext RunPrepare(TabFMSession &session, const float *x, const float *y, int64_t s, int64_t h,
-                                const vector<string> &wanted) {
+                                const vector<string> &wanted, const bool *cat_mask, int64_t d) {
 	if (!x || !y) {
 		throw InternalException("anofox_tabfm: RunPrepare() called with null input buffers");
 	}
@@ -187,7 +191,7 @@ TabFMPreparedContext RunPrepare(TabFMSession &session, const float *x, const flo
 		    "anofox_tabfm: the query graph takes no context tensors, so it is not the query half of a split pair.");
 	}
 
-	return GgmlRunPrepare(*session.ggml, x, y, s, h, wanted);
+	return GgmlRunPrepare(*session.ggml, x, y, s, h, wanted, cat_mask, d);
 }
 
 TabFMRunOutput RunQuery(TabFMSession &session, const float *x, int64_t q, int64_t h, const float *y, int64_t s,

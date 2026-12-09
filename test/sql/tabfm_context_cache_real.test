@@ -141,3 +141,43 @@ query I
 SELECT count(*) FROM r_cold WHERE yhat < 25 OR yhat > 55
 ----
 0
+
+# Phase 3: real-weight cross-order reuse, including fitted values. The same
+# canonical sequence must feed the kill switch, prepare, and the cache key.
+statement ok
+SET threads=8
+
+statement ok
+CREATE TABLE before_shuffle AS SELECT task,context_hits,context_misses FROM tabfm_models()
+WHERE model='tabicl-v2' AND loaded AND context_cache;
+
+statement ok
+CREATE TABLE c_shuffled AS SELECT rid,yhat,yhat_score,is_training FROM tabfm_classify(
+  '(SELECT * FROM gc ORDER BY f1 DESC, f2)', 'label', features := ['f1','f2','f3','f4','f5','f6','f7','f8','f9','f10'],
+  model := 'tabicl-v2', opts := MAP{'query_batch':'32'}) JOIN gc USING(f1,f2,f3,f4,f5,f6,f7,f8,f9,f10);
+
+statement ok
+CREATE TABLE r_shuffled AS SELECT rid,yhat,is_training FROM tabfm_regress(
+  '(SELECT * FROM gr ORDER BY f1 DESC, f2)', 'target', features := ['f1','f2','f3','f4','f5','f6','f7','f8','f9','f10'],
+  model := 'tabicl-v2', opts := MAP{'query_batch':'25'}) JOIN gr USING(f1,f2,f3,f4,f5,f6,f7,f8,f9,f10);
+
+query III
+SELECT count(*), count(*) FILTER(WHERE c.yhat <> s.yhat OR abs(c.yhat_score-s.yhat_score)>1e-5),
+  count(*) FILTER(WHERE c.is_training <> s.is_training)
+FROM c_off c JOIN c_shuffled s USING(rid)
+----
+600	0	0
+
+query III
+SELECT count(*), count(*) FILTER(WHERE abs(r.yhat-s.yhat)>4e-5),
+  count(*) FILTER(WHERE r.is_training <> s.is_training)
+FROM r_off r JOIN r_shuffled s USING(rid)
+----
+600	0	0
+
+query III rowsort
+SELECT count(*),sum(a.context_hits-b.context_hits),sum(a.context_misses-b.context_misses)
+FROM tabfm_models() a JOIN before_shuffle b USING(task)
+WHERE a.model='tabicl-v2' AND a.loaded AND a.context_cache
+----
+2	2	0

@@ -1,0 +1,8 @@
+{
+  "initializers": {
+    "scale": "scale"
+  },
+  "complete": true,
+  "transforms": {},
+  "task": "classification"
+}

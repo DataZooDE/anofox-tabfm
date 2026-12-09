@@ -174,33 +174,41 @@ context ([CONTEXT_CACHE_PLAN.md](../CONTEXT_CACHE_PLAN.md)). The context cache e
 transparently: there is no new function, and every existing query benefits, including repeated scoring
 against a fixed training table, cross-validation folds and per-segment `UNION ALL` calls.
 
-- **Which models.** Models that ship an *exact* prepare/query graph pair, on the CPU. Today that is
-  `tabicl-v2`, both tasks. Every other model, and every GPU session, runs the combined graph exactly as before.
+- **Which models.** Models that ship an *exact* prepare/query graph pair, on the CPU. These are
+  `tabicl-v2`, Kumo small/medium/large, `tabdpt` and `tabdpt-v1-3` (both tasks), plus `orion-bix` and `orion-msp`
+  (classification). Other models and GPU sessions use the combined graph.
+  The canonical sort also applies to combined execution for these paired models.
 - **Exact.** A cached context is keyed by the preprocessed support rows and labels themselves: a 64-bit hash
   finds a candidate, and a full compare accepts it. A changed value, label, row or column is a different key,
-  so it is a miss, never a stale answer. Every output row, the context rows' fitted values included, equals the
-  combined graph's (on the real `tabicl-v2` weights: identical labels, |Δlogit| ≤ 1.9e-5).
-- **Row order is part of the key.** The same rows in another order are a different context: a miss, never
-  an answer computed for another order. TabICL has no positional term, but its arithmetic is not exactly
-  order-invariant: on the real weights, shuffling the support rows moves the combined graph's own answers by
-  up to 1.6e-4 in log-probability (5e-5 x std(y) for regression), more than the cache's exactness bound, so a
-  hit in another order would not equal what the kill switch returns for your order
-  ([CONTEXT_CACHE_PLAN.md](../CONTEXT_CACHE_PLAN.md#phase-1b-admission-on-the-second-sighting)). Keep the
-  support table's order stable with an `ORDER BY` on a key to reuse a context. A plain table or a filter is
-  **not** a stable order once DuckDB scans it on several threads (a table larger than one row group, 122,880
-  rows): measured with `threads = 8`, a 2,000-row context filtered from a 2M-row table never hit in 5 calls,
-  and the same context with `ORDER BY i` hit from the third call on, 1.8 s to 0.09 s per call.
+  so it is a miss, never a stale answer. Every output row, including fitted context values, is checked against the combined graph:
+  zero label flips, raw |Δlogit| ≤ 1e-4, relative regression error ≤ 1e-4.
+  Measured errors per model and shape are in the context-cache plan.
+- **Canonical support order.** Models with an exact pair sort encoded support features numerically,
+  lexicographically, then by target, before scaling, target encoding and the cache key. The sort runs
+  with the cache on **and off**. Shuffling the same encoded rows therefore hits, including unordered
+  parallel scans; fitted values return in caller order. Signed zero is normalized and equal rows use
+  a stable source-index tie break. Categorical feature codes retain first-appearance semantics: a
+  shuffle that changes those codes still changes the encoded context and can miss.
+  Against earlier caller-order execution, the accepted `tabicl-v2` shift is up to **1.6e-4 log-probability /
+  5.2e-5 × std(y)**; cache-on/off parity is still measured on the same canonical sequence
+  ([CONTEXT_CACHE_PLAN.md](../CONTEXT_CACHE_PLAN.md#phase-3-canonical-support-order)).
+  Orion MSP measured up to 5.716e-4 log-probability shift with zero label flips;
+  pair error remains below 1e-4 raw logits. Per-model measurements are in that plan.
+  Kumo also keys its categorical mask and real feature width; support length supplies `train_size`.
 - **Kept on the second sighting.** `anofox_tabfm_context_cache_admit = 'second'` (default) keeps a context the
   second time its support rows are seen within the last 4096 contexts; the first call encodes it, answers, and
   drops it. A `GROUP BY` of single-use contexts therefore leaves nothing resident. `'first'` keeps every
   context at once (instance-wide, like the budget).
-- **Cost.** A call against a new context costs about what it costs without the cache, and so does the second
-  sighting (it encodes again, then keeps the context). From the third call on, calls run the query rows
-  only.
+- **Cost.** First use creates prepare and query sessions and can cost more than loading the combined
+  graph. A new context and its second sighting both encode support; the second keeps it. From the third
+  call on, only query rows run. The measurement artifact retains first, second and warm timings.
 - **Memory.** `anofox_tabfm_context_cache_memory` (default `256MB`) bounds the cached contexts per loaded model;
   the least recently used goes first. The budget is instance-wide (one cache per loaded model serves every
   connection) and read when a statement runs. `tabfm_unload()` drops the contexts with the session. With the
-  cache on, a model also holds a second session (prepare + query): about +200 MB for `tabicl-v2`.
+  cache on, a model holds prepare and query sessions, each with its own compiled graphs and working
+  buffers; both reference the same loaded weight storage. First-call RSS differences, including state,
+  are measured per model/shape in the plan. The historical TabICL example was about +200 MB; this is
+  not a fixed surcharge for every model.
 - **Batches within one call.** `opts := MAP{'query_batch': 'N'}` scores the test rows N at a time against one
   encoded context, so it bounds the peak memory of a large call without re-encoding the context per batch.
   Each pass has a fixed cost that grows with the context (about 60 ms at 2000 support rows), so keep N in the

@@ -6,11 +6,26 @@ All notable changes to `anofox_tabfm` are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Exact CPU context pairs** (#37) for `orion-bix`, `orion-msp` (classification),
+  Kumo small/medium/large, `tabdpt` and `tabdpt-v1-3` (both tasks). Repeated scoring
+  reuses prepared support state; query batching prepares once per call. Exporters
+  accept `--split-context` and reuse existing mirrored weights. Kumo includes its
+  categorical mask and real feature width in the cache key and derives train size.
+  Per-shape timing, single-call RSS and parity results are in `docs/CONTEXT_CACHE_PLAN.md`.
 - Validated q8_0 checkpoint loading on CPU, independent packed header identities,
   and local manifest registration with `tabfm_register_model(manifest := ...)`.
   Offline candidate packing and frozen held-out SQL gates are documented in
   `docs/Q8_VARIANTS.md`. All five candidates failed the shipping gates; no q8
   built-in is added. Model defaults are unchanged.
+
+### Changed
+- **Canonical support-row order for exact context-cache pairs** (#37). Models with exact pairs sort encoded
+  features lexicographically, then target, before target encoding and caching, with the cache on
+  or off. Shuffled identical encoded contexts now reuse the cache; fitted values return in caller
+  order. The accepted one-time shift against previous caller-order execution is up to 1.6e-4 in
+  log-probability / 5.2e-5 × std(y) for `tabicl-v2`. Orion MSP measured up to 5.716e-4
+  log-probability with zero label flips; the other measured shifts are in the plan.
+  Categorical first-appearance feature encoding is preserved.
 
 ### Fixed
 - Re-registering a model id evicts its old sessions, so a replacement manifest

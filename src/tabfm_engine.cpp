@@ -813,15 +813,15 @@ struct SplitContextBackend : public TabFMBackend {
 	// collision, it would answer a query against someone else's training data (archive/KV_CACHE_DESIGN.md). The
 	// compare costs O(S*H) floats, nothing next to the forward pass it saves.
 	//
-	// Row order is part of the key on purpose. TabICL has no positional term, but its float reductions are
-	// not order-invariant: on the real weights the combined graph's answers for a permuted support table
-	// move by up to 1.6e-4 in log-probability and 5e-5 x std(y), well above the pair's exactness bound
-	// (docs/CONTEXT_CACHE_PLAN.md, "Phase 1b"). Serving another order from this entry would answer for the
-	// order it was encoded in, not the caller's.
+	// The engine canonicalizes support rows before both combined and split execution,
+	// independently of the cache setting. Keep this key's full ordered comparison:
+	// callers of the raw backend must still supply the same sequence to reuse it.
 	struct Entry {
 		hash_t hash = 0;
 		int64_t s = 0;
 		int64_t h = 0;
+		int64_t d = 0;
+		vector<uint8_t> cat_mask;
 		vector<float> x;
 		vector<float> y;
 		TabFMPreparedContext state;
@@ -865,11 +865,18 @@ struct SplitContextBackend : public TabFMBackend {
 		// A budget lowered since the last call applies now, before anything else is kept.
 		Trim(budget);
 
-		const auto hash = KeyHash(input.x, input.y, s, input.h);
+		// Categorical semantics and padded width cannot be recovered from x/y.
+		// Store normalized boolean values and compare them fully after hashing.
+		const bool auxiliary = SessionHasInput(*prepare, "cat_mask");
+		vector<uint8_t> mask(auxiliary ? input.h : 0, 0);
+		for (idx_t i = 0; i < mask.size(); i++) mask[i] = input.cat_mask && input.cat_mask[i] ? 1 : 0;
+		auto hash = KeyHash(input.x, input.y, s, input.h);
+		if (auxiliary) hash = CombineHash(hash,
+		    CombineHash(Hash(input.d), Hash(reinterpret_cast<const char *>(mask.data()), mask.size())));
 		// Every lookup is a sighting, hits included: a context that is in use stays "seen", so if it is
 		// evicted and comes back it is kept again at once.
 		const bool seen_before = sightings.Sight(hash);
-		auto hit = Find(hash, input, s);
+		auto hit = Find(hash, input, s, mask);
 		// Kept here for a context that is not cached (a first sighting, or larger than the budget): it lives
 		// for this whole call, so every batch of the call uses it and it is encoded once.
 		Entry uncached;
@@ -888,15 +895,17 @@ struct SplitContextBackend : public TabFMBackend {
 			fresh.hash = hash;
 			fresh.s = s;
 			fresh.h = input.h;
+			fresh.d = auxiliary ? input.d : 0;
+			fresh.cat_mask = mask;
 			auto wanted = context_inputs;
 			wanted.push_back("context_logits");
-			fresh.state = RunPrepare(*prepare, input.x, input.y, s, input.h, wanted);
+			fresh.state = RunPrepare(*prepare, input.x, input.y, s, input.h, wanted, input.cat_mask, input.d);
 			stats->encodes++;
 			TakeContextLogits(fresh.state, s);
 			const auto x_count = static_cast<size_t>(s) * static_cast<size_t>(input.h);
 			fresh.x.assign(input.x, input.x + x_count);
 			fresh.y.assign(input.y, input.y + static_cast<size_t>(s));
-			fresh.bytes = fresh.state.bytes + (fresh.x.size() + fresh.y.size()) * sizeof(float);
+			fresh.bytes = fresh.state.bytes + (fresh.x.size() + fresh.y.size()) * sizeof(float) + fresh.cat_mask.size() + (auxiliary ? sizeof(fresh.d) : 0);
 			stats->misses++;
 			if (!seen_before) {
 				stats->first_seen++;
@@ -941,10 +950,10 @@ struct SplitContextBackend : public TabFMBackend {
 	}
 
 private:
-	std::list<Entry>::iterator Find(hash_t hash, const TabFMRunInput &input, int64_t s) {
+	std::list<Entry>::iterator Find(hash_t hash, const TabFMRunInput &input, int64_t s, const vector<uint8_t> &mask) {
 		const auto x_count = static_cast<size_t>(s) * static_cast<size_t>(input.h);
 		for (auto it = entries.begin(); it != entries.end(); ++it) {
-			if (it->hash != hash || it->s != s || it->h != input.h || it->x.size() != x_count ||
+			if (it->hash != hash || it->s != s || it->h != input.h || it->d != (mask.empty() ? 0 : input.d) || it->cat_mask != mask || it->x.size() != x_count ||
 			    it->y.size() != static_cast<size_t>(s)) {
 				continue;
 			}
@@ -1803,7 +1812,7 @@ shared_ptr<LoadedModel> LoadOrGetSession(FileSystem &fs, TabFMState &state, cons
 			return subset;
 		};
 
-		// The manifest's tensor_contract describes the COMBINED graph (x/y/logits).
+		// The manifest's tensor_contract describes the COMBINED graph, including its auxiliary inputs.
 		// The query half legitimately takes more inputs than that, so validating it
 		// against the combined contract would reject a correct pair.
 		config.contract_inputs.clear();
@@ -1826,7 +1835,7 @@ shared_ptr<LoadedModel> LoadOrGetSession(FileSystem &fs, TabFMState &state, cons
 			throw InvalidInputException(
 			    "tabfm: the prepare/query pair of '%s' does not follow the context-cache contract (prepare must "
 			    "emit context_logits, query must take the prepared state). Re-export the pair with "
-			    "tools/export_tabicl --split-context, or SET anofox_tabfm_context_cache = false.",
+			    "the model's exporter under tools/ with --split-context, or SET anofox_tabfm_context_cache = false.",
 			    resolved.manifest.model);
 		}
 		backend->weights = std::move(weights);
@@ -1996,6 +2005,12 @@ public:
 
 		// The data is scorable — now resolve weights/graph/tensor map from disk.
 		ResolveModelArtifacts(*fs, in.ctx, task, resolved);
+		// The same canonical sequence feeds combined and split sessions. Discover
+		// independently of the kill switch; only admitted exact pairs opt into the
+		// accepted row-order change. Preserve preprocessor error precedence above.
+		if (FindSplitGraphs(*fs, resolved).exact) {
+			batch = PreprocessBatch(collection, columns, pp_task, standardize, target_scaling, true);
+		}
 
 		// The class ceiling is a property of the SELECTED model — its head is
 		// exactly this wide — so read it from that model's registry entry rather
@@ -2264,15 +2279,19 @@ string ContextCachePairProblem(const vector<string> &prepare_inputs, const vecto
 	auto has = [](const vector<string> &names, const string &name) {
 		return std::find(names.begin(), names.end(), name) != names.end();
 	};
+	const bool auxiliary = has(combined_inputs, "cat_mask") && has(combined_inputs, "d") &&
+	                       has(combined_inputs, "train_size") && combined_inputs.size() == 5;
 	for (auto &name : combined_inputs) {
-		if (name != "x" && name != "y") {
-			// cat_mask, d, train_size, ...: inputs the prepare graph does not take and the cache key does
-			// not cover, so two calls differing only there would share a context.
+		if (name != "x" && name != "y" && !(auxiliary && (name == "cat_mask" || name == "d" || name == "train_size"))) {
 			return "the combined graph takes '" + name + "', which the cache key does not cover";
 		}
 	}
-	if (prepare_inputs.size() != 2 || !has(prepare_inputs, "x") || !has(prepare_inputs, "y")) {
-		return "the prepare graph must take exactly x and y";
+	// train_size is exactly S, already in the key and available as len(y) in
+	// prepare. The independent auxiliary values MUST be explicit inputs.
+	if (prepare_inputs.size() != (auxiliary ? 4 : 2) || !has(prepare_inputs, "x") || !has(prepare_inputs, "y") ||
+	    (auxiliary && (!has(prepare_inputs, "cat_mask") || !has(prepare_inputs, "d")))) {
+		return auxiliary ? "the prepare graph must take x, y, cat_mask and d; derive train_size from len(y)"
+		                 : "the prepare graph must take exactly x and y";
 	}
 	if (!has(prepare_outputs, "context_logits")) {
 		return "the prepare graph does not emit context_logits, so the context rows' outputs would differ";

@@ -692,10 +692,8 @@ FROM tabfm_models() WHERE model = 'tabicl-kv-fixture' AND task = 'classification
 ----
 1	7	1
 
-# Reordered support rows are a different key: a miss, never a hit on the wrong row order. TabICL has no
-# positional term, but its float reductions are not order-invariant: on the real weights a permuted table
-# moves the combined graph's answers by up to 1.6e-4 in log-probability, above the pair's exactness bound
-# (docs/CONTEXT_CACHE_PLAN.md, "Phase 1b"). On this near-constant fixture the answers agree to 1e-6.
+# Canonical support order is applied with the cache on AND off. The accepted one-time
+# numerical shift is documented in Phase 3; shuffling now hits the same entry.
 statement ok
 CREATE TABLE reordered AS SELECT f1, yhat, yhat_score
 FROM tabfm_classify('(SELECT * FROM t ORDER BY f1 DESC)', 'label', model := 'tabicl-kv-fixture');
@@ -704,7 +702,7 @@ query III
 SELECT context_entries, context_hits, context_misses
 FROM tabfm_models() WHERE model = 'tabicl-kv-fixture' AND task = 'classification' AND loaded AND context_cache
 ----
-2	7	2
+1	8	1
 
 query I
 SELECT count(*) FROM combined c JOIN reordered r USING (f1) WHERE c.yhat <> r.yhat OR abs(c.yhat_score - r.yhat_score) > 1e-6
@@ -768,7 +766,7 @@ query III
 SELECT context_entries, context_hits, context_misses
 FROM tabfm_models() WHERE model = 'tabicl-kv-fixture' AND task = 'classification' AND loaded AND context_cache
 ----
-3	8	3
+2	9	2
 
 # A budget of '0' keeps nothing, end to end; a context over the budget is encoded ONCE per call even with
 # query_batch (one miss for the whole call), and the answers are unchanged.

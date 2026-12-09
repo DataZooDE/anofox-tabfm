@@ -266,7 +266,8 @@ enum class TargetScaling : uint8_t { STANDARD, MINMAX };
 PreprocessedBatch PreprocessBatch(const ColumnDataCollection &data,
                                   const vector<PreprocessColumnSpec> &columns,
                                   PreprocessTask task, bool standardize = true,
-                                  TargetScaling target_scaling = TargetScaling::STANDARD);
+                                  TargetScaling target_scaling = TargetScaling::STANDARD,
+                                  bool canonical_support = false);
 
 
 inline bool SkipMissingLabel(const Value &value, const char *function, const char *argument) {
