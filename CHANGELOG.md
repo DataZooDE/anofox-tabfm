@@ -5,6 +5,8 @@ All notable changes to `anofox_tabfm` are documented here. The format follows
 
 ## [Unreleased]
 
+## [v2026.12.09] - 2026-12-09
+
 ### Added
 - **Exact CPU context pairs** (#37) for `orion-bix`, `orion-msp` (classification),
   Kumo small/medium/large, `tabdpt` and `tabdpt-v1-3` (both tasks). Repeated scoring
@@ -19,6 +21,10 @@ All notable changes to `anofox_tabfm` are documented here. The format follows
   built-in is added. Model defaults are unchanged.
 
 ### Changed
+- **Less CPU memory for large `mitra` / `mitra-v2` contexts** (#107). Row attention runs in 192-query tiles against all
+  keys, in the original reduction order, so predictions are unchanged. `mitra` regression at 15 features peaks at
+  1.07 GiB with 2,000 context rows (was 2.18 GiB) and 1.62 GiB with 4,000 (was 5.83 GiB); median time +3.7%.
+  Fused CPU attention with a broadcast key mask uses 256-query tiles and no longer expands the mask to T × T.
 - **Canonical support-row order for exact context-cache pairs** (#37). Models with exact pairs sort encoded
   features lexicographically, then target, before target encoding and caching, with the cache on
   or off. Shuffled identical encoded contexts now reuse the cache; fitted values return in caller
