@@ -88,3 +88,22 @@ python ../make_external_graph.py classification --weights $W/classification/mode
 
 `tools/export_orion_msp` is the same for Orion-MSP.
 
+
+## Context-cache pair (#37)
+
+`uv run export_orion_bix --config real --out ../../resources --split-context`
+exports `graph_prepare_orion_bix_classification.onnx` and
+`graph_query_orion_bix_classification.onnx`, each with its own tensor map. The combined
+benchmark is left intact. The graphs retain the combined model's initializer names
+and consume the existing mirrored `model.safetensors`; no new weight upload is needed.
+
+Prepare computes column ISAB hidden states and support-derived skip masks, per-ICL-layer
+projected K/V, and `context_logits`. Query reads that state and scores query rows only.
+Reserved class columns reuse the prepare mask, avoiding the query-only skip-mask trap.
+The model remains the sole `m` submodule in each wrapper to preserve initializer names.
+
+Before shipping, run the C++ `[context_phase4_real]` gate with `TABFM_REAL_WEIGHTS=1`
+and `TABFM_CONTEXT_MODEL=orion-bix`, the corresponding real SQL test, and
+`uv run python tools/bench/context_cache.py --models orion-bix`. The frozen combined
+fixtures must not be regenerated to accommodate the pair. Export success alone does
+not establish real-weight exactness or a warm-call speedup.

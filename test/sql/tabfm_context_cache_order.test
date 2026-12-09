@@ -1,0 +1,102 @@
+# name: test/sql/tabfm_context_cache_order.test
+# description: Phase 3: threads=8 unordered multi-row-group scans reuse one canonical context.
+# group: [anofox_tabfm]
+
+require anofox_tabfm
+
+statement ok
+LOAD anofox_tabfm
+
+statement ok
+SET threads=8
+
+statement ok
+SET anofox_tabfm_threads=4
+
+statement ok
+SET preserve_insertion_order=false
+
+statement ok
+CALL tabfm_register_model(id := 'orderfx', base_dir := 'test/fixtures/context_order',
+  classification_graph := 'graph_order_classification.onnx', classification_weights := 'model.safetensors',
+  tensor_map := 'tensor_map_order_classification.json', license := 'mit', commercial := true,
+  weights_repo := 'local:orderfx', weights_revision := '1', preprocessing_profile := 'tabicl_v2_raw',
+  max_rows := 4096, max_features := 3, max_classes := 3)
+
+# Four row groups; only 64 selected rows reach inference. Reverse physical order
+# guarantees a different caller order even if the parallel scheduler is repeatable.
+statement ok
+CREATE TABLE big_a AS SELECT i AS rid, (i / 8192.0 - 32) AS f1,
+  ((i // 8192) % 7)::DOUBLE AS f2, ((i // 8192) % 5)::DOUBLE AS f3,
+  CASE WHEN i < 458752 THEN 'c' || ((i // 8192) % 3) END AS label FROM range(524288) t(i);
+
+statement ok
+CREATE TABLE big_b AS SELECT * FROM big_a ORDER BY rid DESC;
+
+statement ok
+CREATE VIEW a AS SELECT * FROM big_a WHERE rid % 8192=0;
+
+statement ok
+CREATE VIEW b AS SELECT * FROM big_b WHERE rid % 8192=0;
+
+statement ok
+SET anofox_tabfm_context_cache=false
+
+statement ok
+CREATE TABLE reference AS SELECT f1, yhat, yhat_score, is_training FROM tabfm_classify(
+  '(SELECT * FROM a ORDER BY f1, f2, f3, label)', 'label', features := ['f1','f2','f3'], model := 'orderfx');
+
+statement ok
+CREATE TABLE off_shuffled AS SELECT f1, yhat, yhat_score, is_training FROM tabfm_classify(
+  'b', 'label', features := ['f1','f2','f3'], model := 'orderfx');
+
+# The sort is required even with the kill switch off. This graph has row-specific
+# outputs, so this also detects a missing inverse permutation for fitted rows.
+query III
+SELECT count(*), count(*) FILTER (WHERE o.yhat IS DISTINCT FROM r.yhat OR o.yhat_score IS DISTINCT FROM r.yhat_score),
+  count(*) FILTER (WHERE o.is_training IS DISTINCT FROM r.is_training)
+FROM off_shuffled o JOIN reference r USING (f1)
+----
+64	0	0
+
+statement ok
+SET anofox_tabfm_context_cache=true
+
+statement ok
+CALL tabfm_unload()
+
+statement ok
+CREATE TABLE first_call AS SELECT f1, yhat, yhat_score, is_training FROM tabfm_classify(
+  'a', 'label', features := ['f1','f2','f3'], model := 'orderfx', opts := MAP{'query_batch':'3'});
+
+statement ok
+CREATE TABLE second_call AS SELECT f1, yhat, yhat_score, is_training FROM tabfm_classify(
+  'b', 'label', features := ['f1','f2','f3'], model := 'orderfx', opts := MAP{'query_batch':'2'});
+
+loop i 0 3
+
+statement ok
+CREATE OR REPLACE TABLE warm_call AS SELECT f1, yhat, yhat_score, is_training FROM tabfm_classify(
+  'a', 'label', features := ['f1','f2','f3'], model := 'orderfx', opts := MAP{'query_batch':'1'});
+
+query III
+SELECT count(*), count(*) FILTER (WHERE w.yhat IS DISTINCT FROM r.yhat OR w.yhat_score IS DISTINCT FROM r.yhat_score),
+  count(*) FILTER (WHERE w.is_training IS DISTINCT FROM r.is_training)
+FROM warm_call w JOIN reference r USING (f1)
+----
+64	0	0
+
+endloop
+
+query IIII
+SELECT context_entries, context_hits, context_misses, context_first_seen
+FROM tabfm_models() WHERE model='orderfx' AND loaded AND context_cache
+----
+1	3	2	1
+
+query III
+SELECT count(*), count(*) FILTER (WHERE a.yhat_score IS DISTINCT FROM r.yhat_score),
+  count(*) FILTER (WHERE b.yhat_score IS DISTINCT FROM r.yhat_score)
+FROM first_call a JOIN second_call b USING (f1) JOIN reference r USING (f1)
+----
+64	0	0

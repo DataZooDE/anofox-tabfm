@@ -1,11 +1,220 @@
 # Context cache, next steps: design and tabicl-v2 spike (#37), 2026-11-01
 
-**Status: Phase 1 shipped (2026-11-02), covering the plan's phases 1-3 for `tabicl-v2` on the CPU.** See
-[Phase 1: what shipped](#phase-1-what-shipped) for the result and where it departs from the plan below.
-[Phase 1b](#phase-1b-admission-on-the-second-sighting) adds the admission rule (a context is kept on its second
-sighting) and records why the key stays order-sensitive. The sections after them are the design and spike this
-round was built from, kept as written.
+**Status: Stage 2 green (2026-12-08), ready for the orchestrator's commit.** Phase 3
+canonical support order and all twelve Phase 4 pairs pass the frozen real-weight,
+batching, SQL, timing and one-call RSS gates. Scope: Orion BiX/MSP, Kumo
+small/medium/large, TabDPT and TabDPT v1.3; no other models. No pair was excluded,
+no new weight files were required, and no combined graph or frozen fixture changed.
+[Phase 1](#phase-1-what-shipped) and [Phase 1b](#phase-1b-admission-on-the-second-sighting)
+remain historical records; their caller-order restriction is superseded below.
 Background: [archive/KV_CACHE_DESIGN.md](archive/KV_CACHE_DESIGN.md), which records what shipped in #38 and #40.
+
+## Phase 3: canonical support order
+
+Owner accepted the one-time caller-order shift on 2026-12-08: at most 1.6e-4 log-probability /
+5.2e-5 × std(y) for `tabicl-v2`. The preprocessor sorts support rows on every engine call for an
+exact pair, independently of the cache switch, before target encoding and key construction.
+The comparison is numeric lexicographic encoded features, then numeric regression target or
+lexicographic classification label, then source index for equal rows. Signed feature and target zero is
+normalized; numeric and datetime imputation sums are computed in numeric order. Scaling follows sorting; fitted outputs use the inverse row mapping. No pointer/hash
+order or platform byte order enters the comparison. Feature ordinal encoding retains its existing
+first-appearance behavior: if a shuffle changes the encoded values, it can still miss.
+The historical Phase 1b decision below is superseded by this accepted sort on **both** execution paths.
+Classification labels already use alphabetical encoding; the earlier first-appearance label note
+below referred incorrectly to the feature encoder.
+
+Stage 2 checkpoints are in `.codex-commits.md`; the complete measured table and retained
+samples are below. The frozen Stage 1 gates remain unchanged. No additional weight files
+have been introduced.
+
+Phase 3 measurements (2026-12-08, S/Q/H, wall seconds, GiB): five alternating cold-process
+rounds, pre-change binary 7740730 combined against canonical split. Both arms warm their model session
+before latency measurement; RSS uses separate single-call processes. Shared host; medians only.
+
+| task | S/Q/H | off | warm | one-call RSS before / after GiB |
+|---|---|---:|---:|---:|
+| classification | 64/16/10 | 0.2605 | 0.1170 | 0.185 / 0.202 |
+| classification | 375/16/10 | 1.3640 | 0.6500 | 0.221 / 0.288 |
+| regression | 64/16/10 | 0.3975 | 0.1860 | 0.176 / 0.198 |
+| regression | 375/16/10 | 2.2015 | 1.6070 | 0.241 / 0.313 |
+
+RSS adds 0.017–0.072 GiB for the pair sessions/state, below the previously documented ~200 MB second-session
+cost. An initial three-round run had a slower warm small-regression median (0.484 vs 0.3455 s); the
+five-round repeat above is reported alongside that observation, not as a claim of noise-free timings.
+The Stage 1 real SQL shuffle gates and all six cache C++ tests pass. Documentation checker: 55 PASS,
+0 FAIL, 0 STALE (22 network snippets skipped). Raw measurement logs are named in `.codex-commits.md`.
+
+## Phase 4: Orion results
+
+Both classification pairs pass the frozen ggml gates at S/Q/H=12/5/4 and 33/9/7,
+plus the unchanged combined-graph comparison at 375/16/10,
+including fitted rows, zero label flips, one prepare per batched call, warm reuse and a
+changed-label control. BiX maximum raw logit difference is at most 9.54e-7; MSP at most
+2.87e-6. Their real SQL gates each pass 29 assertions. Initializer names map directly to
+the unchanged mirror files; no weight upload is needed.
+
+| model | S/Q/H | off s | warm s | one-call RSS before / after GiB |
+|---|---|---:|---:|---:|
+| orion-bix | 12/5/4 | 0.0975 | 0.0540 | 0.156 / 0.166 |
+| orion-bix | 33/9/7 | 0.2885 | 0.0440 | 0.162 / 0.170 |
+| orion-bix | 375/16/10 | 1.0155 | 0.1340 | 0.221 / 0.254 |
+| orion-msp | 12/5/4 | 0.1675 | 0.0290 | 0.180 / 0.206 |
+| orion-msp | 33/9/7 | 0.3275 | 0.1400 | 0.198 / 0.212 |
+| orion-msp | 375/16/10 | 1.3870 | 0.2260 | 0.230 / 0.283 |
+
+Timing: three alternating cold-process rounds, except BiX 33/9/7: seven rounds after
+an initial slower warm median (0.072 vs 0.0635 s). A separate attempted repeat was
+invalidated by relinking the binary during a sample; the reported repeat uses an immutable
+binary snapshot. RSS adds 0.008–0.033 GiB for BiX and
+0.014–0.053 GiB for MSP, from the prepare/query sessions and state, below TabICL's previously
+documented ~200 MB second-session cost. Raw logs are in the checkpoint.
+
+Canonical-sort sensitivity versus the pre-change combined binary, all rows/all three
+class log-probabilities: zero label flips; zero difference at the two small shapes;
+at 375/16/10, BiX max 4.738e-6 and MSP max **5.716e-4** log-probability. This is the
+measured one-time sort shift, distinct from the much tighter split-versus-combined bound
+on the same sorted sequence. MSP's sparse-row PMA feature count must use integer ceiling
+arithmetic: float-to-int conversion froze the tracing width in the first split export.
+The corrected export remains dynamic and passes both frozen shapes.
+
+## Phase 4: Kumo results
+
+Small, medium and large pass both frozen tasks and the added 375/16/10 comparison.
+The largest classification difference is 1.15e-5 raw logits; the largest relative
+regression error is 1.80e-7. There are zero classification label flips. Each size
+passes 45,512 assertions across its raw and SQL gates (small was run in two commands).
+
+The pair uses upstream Cache record/replay, preserving grouped-query attention.
+Prepare derives `train_size` from support length. `cat_mask` and `d` are explicit
+prepare inputs, are hashed and fully compared in the key, and cross to query as
+prepared state. Real-weight controls change each independently, require an encode,
+compare against the original combined graph, and verify a subsequent hit. This
+extends the frozen baseline gate rather than replacing it. Original x/y-only pairs
+retain their key and byte accounting. No new or transformed weight files are needed.
+
+## Phase 4: TabDPT results
+
+Both versions pass classification and regression at 12/5/4, 33/9/7 and 375/16/10,
+including every fitted row, final single-row query batches, encode counters and
+changed-label controls. Each version passes 35,666 assertions across three raw/SQL
+test cases. Maximum raw classification differences: v1.2 4.77e-6, v1.3 7.63e-6;
+regression is bit-identical at these shapes. Zero classification labels flip.
+
+Prepare carries both rounds of support-only clipping bounds, feature mean/std,
+per-layer K/V including thinking rows, and regression target scaling. Query uses
+the cached row count for attention temperature. V1.3's task-specific target
+encoders remain in prepare. Initializer names and mirrored weights are unchanged.
+An independent ONNX Runtime diagnostic reached 1.012e-4 versus a frozen ggml
+classification output; the required ggml pair-versus-combined gate above remains
+1e-4 and passes without relaxation.
+
+## Stage 2 release measurements
+
+All 40 rows below pass: warm is faster, all classification labels agree, raw logit
+error is at most 1e-4 and relative regression error at most 1e-4. C = classification
+(absolute raw-logit error); R = regression (relative error, denominator
+`max(abs(combined), 1e-12)`). Zeros are observed equality on these inputs, not a
+claim about every possible dataset. S/Q/H = support/query/features.
+
+**Protocol.** Alternating cold processes AB/BA/AB, medians on the shared host,
+4 model threads. Off uses the saved pre-change combined executable (7740730);
+on uses immutable per-family implementation snapshots. Latency excludes initial
+session construction; first/second timings remain in the sample artifact. RSS is
+measured separately in processes making exactly one call: old combined versus
+new uncached prepare/query. Units are GiB (the harness's legacy field is named
+`peak_rss_gb`). Both arms use the same affinity within each run: cores 0–3 for
+TabICL, Orion, Kumo small/medium; 4–7 for Kumo large and TabDPT, while regression
+tests used 0–3. Compare within rows, not absolute times across model runs.
+
+Five rounds except Orion's initial three-round blocks, BiX 33/9/7's seven-round
+repeat, and Kumo small's three-round 375/16/10 / seven-round tiny-shape blocks.
+Slower initial pilots are retained: TabICL small regression; BiX 33/9/7; Kumo
+small classification 33/9/7 and regression 12/5/4. The BiX relink-invalidated
+repeat and incomplete Kumo-large samples from a paused timing run are excluded.
+No failing sample was removed from a selected complete run.
+
+| model | task | S/Q/H | off s | warm s | one-call RSS before / after GiB | max pair diff |
+|---|---|---|---:|---:|---:|---:|
+| tabicl-v2 | C | 64/16/10 | 0.2605 | 0.1170 | 0.185 / 0.202 | 0 |
+| tabicl-v2 | C | 375/16/10 | 1.3640 | 0.6500 | 0.221 / 0.288 | 0 |
+| tabicl-v2 | R | 64/16/10 | 0.3975 | 0.1860 | 0.176 / 0.198 | 0 |
+| tabicl-v2 | R | 375/16/10 | 2.2015 | 1.6070 | 0.241 / 0.313 | 0 |
+| orion-bix | C | 12/5/4 | 0.0975 | 0.0540 | 0.156 / 0.166 | 9.54e-07 |
+| orion-bix | C | 33/9/7 | 0.2885 | 0.0440 | 0.162 / 0.170 | 9.54e-07 |
+| orion-bix | C | 375/16/10 | 1.0155 | 0.1340 | 0.221 / 0.254 | 0 |
+| orion-msp | C | 12/5/4 | 0.1675 | 0.0290 | 0.180 / 0.206 | 2.86e-06 |
+| orion-msp | C | 33/9/7 | 0.3275 | 0.1400 | 0.198 / 0.212 | 1.91e-06 |
+| orion-msp | C | 375/16/10 | 1.3870 | 0.2260 | 0.230 / 0.283 | 0 |
+| kumo-tabular-small | C | 12/5/4 | 0.1455 | 0.0490 | 0.185 / 0.201 | 4.53e-06 |
+| kumo-tabular-small | C | 33/9/7 | 0.2190 | 0.1470 | 0.176 / 0.189 | 7.63e-06 |
+| kumo-tabular-small | C | 375/16/10 | 1.5540 | 0.9410 | 0.610 / 0.382 | 0 |
+| kumo-tabular-small | R | 12/5/4 | 0.1845 | 0.0720 | 0.166 / 0.181 | 0 |
+| kumo-tabular-small | R | 33/9/7 | 0.2905 | 0.1420 | 0.182 / 0.188 | 0 |
+| kumo-tabular-small | R | 375/16/10 | 1.6255 | 0.2900 | 0.619 / 0.364 | 0 |
+| kumo-tabular-medium | C | 12/5/4 | 0.3505 | 0.1570 | 0.304 / 0.350 | 3.81e-06 |
+| kumo-tabular-medium | C | 33/9/7 | 0.9060 | 0.2820 | 0.317 / 0.394 | 1.14e-05 |
+| kumo-tabular-medium | C | 375/16/10 | 5.5620 | 2.1820 | 1.472 / 0.841 | 0 |
+| kumo-tabular-medium | R | 12/5/4 | 0.3620 | 0.1300 | 0.308 / 0.356 | 0 |
+| kumo-tabular-medium | R | 33/9/7 | 0.4835 | 0.2300 | 0.315 / 0.392 | 7.85e-08 |
+| kumo-tabular-medium | R | 375/16/10 | 6.2250 | 3.0860 | 1.478 / 0.845 | 0 |
+| kumo-tabular-large | C | 12/5/4 | 0.8050 | 0.1910 | 0.872 / 0.917 | 3.1e-06 |
+| kumo-tabular-large | C | 33/9/7 | 1.2095 | 0.5210 | 0.878 / 0.958 | 5.36e-06 |
+| kumo-tabular-large | C | 375/16/10 | 9.8410 | 1.9740 | 2.060 / 1.430 | 0 |
+| kumo-tabular-large | R | 12/5/4 | 0.5395 | 0.0950 | 0.875 / 0.941 | 1.19e-07 |
+| kumo-tabular-large | R | 33/9/7 | 1.6075 | 0.4540 | 0.885 / 0.965 | 1.8e-07 |
+| kumo-tabular-large | R | 375/16/10 | 9.8055 | 2.9130 | 2.060 / 1.430 | 0 |
+| tabdpt | C | 12/5/4 | 0.2810 | 0.1100 | 0.293 / 0.338 | 4.77e-07 |
+| tabdpt | C | 33/9/7 | 0.3095 | 0.1110 | 0.317 / 0.354 | 4.77e-06 |
+| tabdpt | C | 375/16/10 | 1.0840 | 0.2830 | 0.316 / 0.469 | 0 |
+| tabdpt | R | 12/5/4 | 0.2180 | 0.1750 | 0.297 / 0.324 | 0 |
+| tabdpt | R | 33/9/7 | 0.3150 | 0.0930 | 0.294 / 0.333 | 0 |
+| tabdpt | R | 375/16/10 | 1.1485 | 0.2550 | 0.317 / 0.473 | 0 |
+| tabdpt-v1-3 | C | 12/5/4 | 0.1730 | 0.0520 | 0.290 / 0.323 | 7.63e-06 |
+| tabdpt-v1-3 | C | 33/9/7 | 0.1660 | 0.0460 | 0.306 / 0.329 | 4.77e-06 |
+| tabdpt-v1-3 | C | 375/16/10 | 0.8410 | 0.3220 | 0.297 / 0.482 | 0 |
+| tabdpt-v1-3 | R | 12/5/4 | 0.2625 | 0.0320 | 0.292 / 0.323 | 0 |
+| tabdpt-v1-3 | R | 33/9/7 | 0.2500 | 0.0900 | 0.300 / 0.344 | 0 |
+| tabdpt-v1-3 | R | 375/16/10 | 1.1935 | 0.2250 | 0.317 / 0.486 | 0 |
+
+**One-call memory.** Maximum increases by family: TabICL 0.072 GiB, BiX 0.033,
+MSP 0.053, Kumo small 0.016, medium 0.077, large 0.080, TabDPT 0.156 and v1.3
+0.185 GiB (about 199 MB). None exceeds the previously documented roughly 200 MB
+second-session example. These are total observed RSS differences, not an allocator
+breakdown: prepare/query share loaded weight storage, but retain separate compiled
+graphs/working buffers and host state/input copies. Kumo's large-shape RSS is lower;
+in particular its combined grouped-query path computes full-row context and query
+branches before selecting by train mask, whereas the pair queries only Q rows.
+The largest observed reduction is 0.633 GiB. No new weight allocation format or
+new mirrored file is involved.
+
+**One-time canonical-sort shift.** Separate old/new cache-off comparisons over
+all fitted and query rows, using `tools/bench/context_cache_sort.py`. All seven
+Phase 4 models have zero classification label flips. Both small shapes are
+unchanged; the maxima below occur at 375/16/10. These are order sensitivity,
+not the pair errors in the table above. TabICL retains the owner's accepted
+1.6e-4 log-probability / 5.2e-5 × std(y) bound from Phase 3.
+
+| model | maximum C log-probability shift | maximum R shift / std(y) |
+|---|---:|---:|
+| orion-bix | 4.738e-06 | — |
+| orion-msp | 0.0005716 | — |
+| kumo-tabular-small | 3.32e-07 | 3.962e-07 |
+| kumo-tabular-medium | 1.992e-07 | 3.289e-06 |
+| kumo-tabular-large | 2.098e-07 | 4.36e-06 |
+| tabdpt | 1.983e-06 | 2.779e-06 |
+| tabdpt-v1-3 | 1.354e-05 | 2.779e-06 |
+
+**Evidence and verification.**
+- [Raw timing/RSS samples and protocols](../tools/bench/results/context_cache_stage2.jsonl):
+  binary hashes, affinity, counters, all four phases and retained pilots;
+  summary rows with `used_for_gate: true` produce the table above.
+- [Raw pair errors](../tools/bench/results/context_cache_stage2_parity.json) and
+  [sort shifts](../tools/bench/results/context_cache_stage2_sort.jsonl).
+- Full default C++/SQL suite: **363 cases, 134,185 assertions passed**, 13
+  environment-gated skips. The requested real-weight suites ran separately.
+  The graph census executes all 75 CPU graphs, including every new pair.
+- Documentation checker: **55 PASS, 0 FAIL, 0 STALE**, 22 network snippets skipped.
+  Frozen fixtures and existing combined resources have no diff; HEAD is 7740730.
 
 ## Phase 1: what shipped
 
@@ -69,7 +278,8 @@ call is cold; *off* re-encodes the context per batch, *on* encodes it once.
   against the sequential run and the counters' invariants. Not run under TSan.
 - A pair is served only if `ContextCachePairProblem` finds nothing: prepare takes `(x, y)` and emits
   `context_logits` and every state tensor query reads, query emits `logits`, and the combined graph takes
-  nothing beyond `(x, y)` (so `cat_mask`/`d` can never be outside the key). Checked from the graphs before a
+  nothing beyond `(x, y)` (the historical restriction; Stage 2 adds the explicitly keyed
+  Kumo auxiliary contract described below). Checked from the graphs before a
   session is built; the memo is keyed by path, size and mtime. A failing pair falls back to the combined graph.
 - `query_batch` looks the context up once per call and runs the query graph on slices of the caller's buffer.
 - Memory: the cache is trimmed before the `anofox_tabfm_max_memory` check, and bytes retained by the cache are
@@ -479,11 +689,19 @@ Two graphs, found by name next to the combined graph. Discovery is unchanged:
 ```
 prepare(x [1,S,H] f32, y [1,S] f32)
     -> state tensors, f32, named        # any names except x, y, logits, context_logits
-    -> context_logits [1,S,C] f32       # optional; present => the pair is exact
+    -> context_logits [1,S,C] f32       # required for admission; numerical parity is gated separately
 query(x [1,Q,H] f32, <state tensors by name> [, y [1,S] f32])
     -> logits [1,Q,C] f32
 ```
 
+- **Kumo auxiliary contract (Stage 2).** For a combined graph with exactly
+  `(x, y, cat_mask, d, train_size)`, prepare must take exactly `(x, y, cat_mask, d)`.
+  `train_size = S` is derived from the support shape, already in the key. `cat_mask`
+  (normalized boolean bytes) and `d` participate in both the hash and full equality
+  comparison; their storage is counted in `context_bytes`. Prepare passes them to
+  query as float state. Changing either forces an encode, verified against the
+  combined graph with real weights. Unknown extra combined inputs remain refused.
+  Ordinary x/y pairs retain their existing key and memory accounting.
 - **Tensors travel by name.** The engine asks the query graph which state it reads (its non-`x`/`y`
   inputs) and requests exactly those from prepare. Extra outputs are ignored, such as the `val_*` left
   by the ScatterND pinning. The kv query graph takes no `y`. The engine already handles that.
@@ -502,10 +720,18 @@ handles SSMax with the right key count: `src_len` comes from the cached K.
 
 ## Per model
 
+**Release scope (owner decision, 2026-12-08):** Phase 4 is limited to Orion BiX/MSP,
+Kumo small/medium/large, TabDPT and TabDPT v1.3. All other rows below are an
+architectural survey, **not shipped pairs or measured exactness claims**. A pair
+ships only after its frozen combined-output, batching, SQL and performance gates.
+
+
 **The engine invariant.** The engine drops every column that is constant on the **train** rows, for
 every profile (`tabfm_preprocess.cpp`, UniqueFeatureFilter). So any in-graph "is this column constant?"
 test over all rows gives the same answer on support rows alone. The models below that rely on this are
 marked †.
+
+Measured C errors below are absolute raw-logit differences; R errors are relative regression differences.
 
 **What "state" scales with.** S is support rows, L is layers, d is width, G is feature groups or
 columns. O(S·L·d) is a single-axis ICL. O(S·G·L·d) is per-column 2D attention, which is the largest.
@@ -513,29 +739,32 @@ columns. O(S·L·d) is a single-axis ICL. O(S·G·L·d) is per-column 2D attenti
 | model | where the cut goes | state crossing the boundary | exact? | notes |
 |---|---|---|---|---|
 | **tabicl-v2** | column-ISAB `hidden` per block; then per-ICL-layer K/V (kv contract) | O(H) ISAB state + O(12·S·512·2) | **yes, measured here** | Ship kv. Regression needs the scaler in the pair. Upstream has `kv_cache.py` |
-| causilo | upstream `ModelRunner.build_cache` / `predict_cached` | column-latent K/V (O(1) in S) + prediction K/V O(L·S·d) + normalisation stats | yes | In-graph stats are train-prefix only. Upstream already has the API: second candidate |
-| limix-2m | per smf layer, the support K/V of the sample-attention module, per feature group | O(L·S·G·d) | yes † | ValidFeatureEncoder tests constancy over all rows. No upstream cache API |
-| nori-30m | as LimiX (fork): per layer, support K/V per group | O(28·S·G·d) | yes | Upstream supports a frozen valid-feature count |
-| orion-bix | as TabICL v1: ISAB `hidden` + ICL K/V | as tabicl | yes | Same skip-mask shape trap as `split.py` |
-| orion-msp | as orion-bix (the block-sparse mask is within a row; Perceiver memory is off) | as tabicl | yes | |
-| tabpfn-v2 / v2.5 / v2.5-real / v2.6 | per layer, first-head K/V of train (+64 thinking) rows | O(L·(S+64)·G·d_head) + feature statistics | yes † | Constant-feature and feature-group masks are fitted over all rows. Upstream: `TabPFNV2Cache` / `TabPFNV2p5Cache` |
-| tabpfn-v3 | ICL K/V + per-column inducing hidden + scaler + train embeddings for the retrieval decoder | O(24·S·512) + O(H·128·E) | yes | Upstream: `TabPFNV3Cache` |
-| tabpfn-v3.5 / v3.5-fast | as v3, plus the ECDF ruler `(3, H, min(8192,S))` | O(L·S·1024) | yes | Upstream: `TabPFNV3p5Cache`. Classification fitted values need prepare to emit the train embeddings' logits |
-| tabdpt / tabdpt-v1.3 | per layer K/V over context (+ thinking) rows, decoder-like | O(32·S·512·2) + normalisation stats | yes | The attention temperature depends on S, which the query half knows from K |
-| mitra / mitra-v2 | per layer, support K/V per column + in-graph quantile/moment tables | O(L·S·(F+1)·d) + O(999·F) | yes | v2 regression bucketizes `y` in-graph: that goes in prepare |
-| tabfm-v1 / v1.1 | two column ISABs (`hidden`) + per-ICL-layer K/V | O(L·S·2048) (v1), O(L·S·1024) (v1.1) | yes | The largest single-axis state: budget for it |
-| kumo-tabular-* | upstream `sdm.cache.Cache` record/replay: column-block K/V, ICL K/V (GQA), impute means, class columns | O(C·S·D) per column block + O(L·S·kv·hd) | yes | Upstream already has the API |
-| exaone-tabular | per CAST layer: feature summary + single-head K/V of [summary + support] per column | O(L·G·(S+32)·hw) | yes † | `retained = (src[1:] != src[0]).any(0)` runs over all rows |
+| causilo | upstream `ModelRunner.build_cache` / `predict_cached` | column-latent K/V (O(1) in S) + prediction K/V O(L·S·d) + normalisation stats | candidate | In-graph stats are train-prefix only. Upstream already has the API: second candidate |
+| limix-2m | per smf layer, the support K/V of the sample-attention module, per feature group | O(L·S·G·d) | candidate † | ValidFeatureEncoder tests constancy over all rows. No upstream cache API |
+| nori-30m | as LimiX (fork): per layer, support K/V per group | O(28·S·G·d) | candidate | Upstream supports a frozen valid-feature count |
+| orion-bix | as TabICL v1: ISAB `hidden` + ICL K/V | as tabicl | measured | C max 9.54e-7; support skip masks cross the boundary |
+| orion-msp | as orion-bix (the block-sparse mask is within a row; Perceiver memory is off) | as tabicl | measured | C max 2.87e-6; symbolic PMA width; sort shift 5.716e-4 log-probability |
+| tabpfn-v2 / v2.5 / v2.5-real / v2.6 | per layer, first-head K/V of train (+64 thinking) rows | O(L·(S+64)·G·d_head) + feature statistics | candidate † | Constant-feature and feature-group masks are fitted over all rows. Upstream: `TabPFNV2Cache` / `TabPFNV2p5Cache` |
+| tabpfn-v3 | ICL K/V + per-column inducing hidden + scaler + train embeddings for the retrieval decoder | O(24·S·512) + O(H·128·E) | candidate | Upstream: `TabPFNV3Cache` |
+| tabpfn-v3.5 / v3.5-fast | as v3, plus the ECDF ruler `(3, H, min(8192,S))` | O(L·S·1024) | candidate | Upstream: `TabPFNV3p5Cache`. Classification fitted values need prepare to emit the train embeddings' logits |
+| tabdpt | per-layer context/thinking K/V and support-only clipping/scaling | O(32·(S+64)·512·2) + statistics | measured | C max 4.77e-6, R relative 0; temperature from cached K length |
+| tabdpt-v1-3 | same cut, task-specific target encoders in prepare | as tabdpt | measured | C max 7.63e-6, R relative 0 |
+| mitra / mitra-v2 | per layer, support K/V per column + in-graph quantile/moment tables | O(L·S·(F+1)·d) + O(999·F) | candidate | v2 regression bucketizes `y` in-graph: that goes in prepare |
+| tabfm-v1 / v1.1 | two column ISABs (`hidden`) + per-ICL-layer K/V | O(L·S·2048) (v1), O(L·S·1024) (v1.1) | candidate | The largest single-axis state: budget for it |
+| kumo-tabular-small | upstream Cache record/replay: column K/V, ICL K/V, impute mean | O(C·S·D) per column block + O(L·S·kv·hd) | measured | C max 7.63e-6, R relative 0; cat_mask/d keyed, train_size derived |
+| kumo-tabular-medium | same cut, grouped-query ICL K/V | as small | measured | C max 1.15e-5, R relative 7.85e-8 |
+| kumo-tabular-large | same cut, grouped-query ICL K/V | as small | measured | C max 5.37e-6, R relative 1.80e-7 |
+| exaone-tabular | per CAST layer: feature summary + single-head K/V of [summary + support] per column | O(L·G·(S+32)·hw) | candidate † | `retained = (src[1:] != src[0]).any(0)` runs over all rows |
 
-**No model needs to change what it computes.** No exported graph has test-to-test attention, and none
+
+**Architectural hypothesis, requiring per-model validation.** No surveyed exported graph has test-to-test attention, and none
 has a statistic over train and test rows that is not neutralised by the train-constant filter. The cut
 is model-specific every time, and upstream already ships one for causilo, kumo, every TabPFN line and
-TabICL's ICL. The order below follows payoff and how much of the cut upstream already provides: tabicl
-first, then causilo, tabpfn-v3/v3.5, kumo, tabdpt, mitra, orion, tabfm, and last the † models (whose
-prepare graph should compute the all-row tests on support only, or assert the invariant).
+TabICL's ICL. The original proposed order is superseded by the release scope above. The † candidates
+would need prepare to compute the all-row tests on support only, or assert the invariant.
 
-The table comes from reading each export tool and its upstream package. The tabicl row is measured; the
-others are not, so each model's pair needs its own parity check (Tests, item 1) before it ships.
+The table began as source inspection. The Stage 2 sections above record the measured release
+models; all other rows remain unvalidated candidates. No other model is added in this release.
 
 ## GPU plugins
 
@@ -585,8 +814,8 @@ can copy the cached state host to device per call (about 70 MB at S=1000, a few 
 | 0 (#89) | This document. The spike module. The engine reads `context_logits` from prepare when present (prototype, behind the existing off-by-default setting), with a kv-contract CI fixture and its test | spike numbers in this doc; test green |
 | 1 (shipped, Phase 1 PR) | `export_tabicl --split-context` emits the **kv** pair (classification), and the regression pair with the target scaler. Bundle both for `tabicl-v2` in `resources/`. Real-weights parity in CI's real-model job | `tabicl-v2` ships an exact pair |
 | 2 (shipped, Phase 1 PR) | `anofox_tabfm_context_cache_memory`, LRU over several contexts, `context_bytes` in `tabfm_models()`. Default the setting to `true` for exact pairs. GPU devices fall back to the combined graph instead of erroring | the reporter's harness runs unchanged and gets the warm-call numbers |
-| 3 (query_batch shipped in Phase 1; row order planned) | `opts.query_batch`: query chunking inside one call. Canonical row order before encoding, on every call (measured worthwhile: an unordered context at `threads = 8` never hits; needs the exactness decision in Phase 1b part 2) | chunked scoring costs one encode per call, not one per chunk |
-| 4 | Further models, in the order in [Per model](#per-model), each with its own parity row | per model |
+| 3 (green) | Canonical encoded support order on cache-on and cache-off calls; caller-order fitted values. `query_batch` reuse already shipped | Stage 1 shuffle/oracle gates and imputation/signed-zero audit tests pass |
+| 4 (green) | Orion BiX/MSP, Kumo small/medium/large, TabDPT/v1.3 only | Frozen real weights, one prepare per call, interleaved timing and one-call RSS per model |
 | 5 | GPU plugins (ggml CUDA/ROCm, MLX): a named-state plugin ABI, then device-resident state | per backend |
 
 ## Reproduce

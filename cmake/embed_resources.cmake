@@ -235,6 +235,69 @@ set(_tabfm_inputs
     # binary carries it; tabfm_list_models() shows it (the registry's license.text_resource).
     "license_openmdw_1_1_nvidia.txt")
 
+# Orion exact context pairs (#37), using existing mirrored initializer names.
+list(APPEND _tabfm_inputs
+    "graph_prepare_orion_bix_classification.onnx"
+    "tensor_map_prepare_orion_bix_classification.json"
+    "graph_query_orion_bix_classification.onnx"
+    "tensor_map_query_orion_bix_classification.json"
+    "graph_prepare_orion_msp_classification.onnx"
+    "tensor_map_prepare_orion_msp_classification.json"
+    "graph_query_orion_msp_classification.onnx"
+    "tensor_map_query_orion_msp_classification.json"
+)
+
+# Kumo small: explicit categorical-mask/width key, shape-derived support size.
+list(APPEND _tabfm_inputs
+    "graph_prepare_kumo_small_classification.onnx"
+    "tensor_map_prepare_kumo_small_classification.json"
+    "graph_query_kumo_small_classification.onnx"
+    "tensor_map_query_kumo_small_classification.json"
+    "graph_prepare_kumo_small_regression.onnx"
+    "tensor_map_prepare_kumo_small_regression.json"
+    "graph_query_kumo_small_regression.onnx"
+    "tensor_map_query_kumo_small_regression.json"
+)
+
+# Kumo medium and large: the query state retains the published GQA head subset.
+list(APPEND _tabfm_inputs
+    "graph_prepare_kumo_medium_classification.onnx"
+    "tensor_map_prepare_kumo_medium_classification.json"
+    "graph_query_kumo_medium_classification.onnx"
+    "tensor_map_query_kumo_medium_classification.json"
+    "graph_prepare_kumo_medium_regression.onnx"
+    "tensor_map_prepare_kumo_medium_regression.json"
+    "graph_query_kumo_medium_regression.onnx"
+    "tensor_map_query_kumo_medium_regression.json"
+    "graph_prepare_kumo_large_classification.onnx"
+    "tensor_map_prepare_kumo_large_classification.json"
+    "graph_query_kumo_large_classification.onnx"
+    "tensor_map_query_kumo_large_classification.json"
+    "graph_prepare_kumo_large_regression.onnx"
+    "tensor_map_prepare_kumo_large_regression.json"
+    "graph_query_kumo_large_regression.onnx"
+    "tensor_map_query_kumo_large_regression.json"
+)
+
+list(APPEND _tabfm_inputs
+    graph_query_tabdpt_regression.onnx
+    graph_prepare_tabdpt_regression.onnx
+    graph_query_tabdpt_classification.onnx
+    graph_prepare_tabdpt_classification.onnx
+    tensor_map_query_tabdpt_regression.json
+    tensor_map_prepare_tabdpt_regression.json
+    tensor_map_query_tabdpt_classification.json
+    tensor_map_prepare_tabdpt_classification.json
+    graph_query_tabdpt13_regression.onnx
+    graph_prepare_tabdpt13_regression.onnx
+    graph_query_tabdpt13_classification.onnx
+    graph_prepare_tabdpt13_classification.onnx
+    tensor_map_query_tabdpt13_regression.json
+    tensor_map_prepare_tabdpt13_regression.json
+    tensor_map_query_tabdpt13_classification.json
+    tensor_map_prepare_tabdpt13_classification.json
+)
+
 # Re-run configure when a resource changes so the generated source stays fresh.
 foreach(_f ${_tabfm_inputs})
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_tabfm_res_dir}/${_f}")

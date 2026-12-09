@@ -5,6 +5,23 @@ All notable changes to `anofox_tabfm` are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Exact CPU context pairs** (#37) for `orion-bix`, `orion-msp` (classification),
+  Kumo small/medium/large, `tabdpt` and `tabdpt-v1-3` (both tasks). Repeated scoring
+  reuses prepared support state; query batching prepares once per call. Exporters
+  accept `--split-context` and reuse existing mirrored weights. Kumo includes its
+  categorical mask and real feature width in the cache key and derives train size.
+  Per-shape timing, single-call RSS and parity results are in `docs/CONTEXT_CACHE_PLAN.md`.
+
+### Changed
+- **Canonical support-row order for exact context-cache pairs** (#37). Models with exact pairs sort encoded
+  features lexicographically, then target, before target encoding and caching, with the cache on
+  or off. Shuffled identical encoded contexts now reuse the cache; fitted values return in caller
+  order. The accepted one-time shift against previous caller-order execution is up to 1.6e-4 in
+  log-probability / 5.2e-5 × std(y) for `tabicl-v2`. Orion MSP measured up to 5.716e-4
+  log-probability with zero label flips; the other measured shifts are in the plan.
+  Categorical first-appearance feature encoding is preserved.
+
 ## [v2026.12.08] - 2026-12-08
 
 ### Changed

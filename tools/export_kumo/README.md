@@ -64,3 +64,27 @@ both sides. So the graph takes standardised features (profile `kumo_tabular_v1_m
 | large | 213.7 M / 215.7 M | labels 100 %, probs ≤ 1.5e-5; diabetes ≤ 4.1e-4 |
 
 See docs/REAL_MODELS.md for the engine numbers and what is not reproduced.
+
+## Exact context pair (#37)
+
+```sh
+uv run export_kumo --size small --task classification --split-context --out ../../resources
+uv run export_kumo --size small --task regression --split-context --out ../../resources
+```
+
+Repeat with `medium` and `large`. The pinned upstream `Cache` records imputation
+means, column-block K/V and ICL K/V, including grouped-query attention. Prepare
+returns fitted context logits; query replays the frozen cache. Export is seeded
+and architecture-only; initializer names are checked against the existing
+checkpoint namespace and no new weight files are produced. The combined graphs
+are not overwritten by `--split-context`.
+
+The five-input combined contract is preserved: prepare derives `train_size`
+from the support length and receives `cat_mask` and `d` explicitly. The engine
+includes both auxiliary values in the hash **and full equality check**; the
+query graph receives them in prepared state. Tests change each independently,
+require a new encode, and compare with the original combined graph. This is in
+addition to the frozen Stage 1 outputs, shuffled SQL contexts, fitted rows,
+and one prepare across query batches. Run the `[context_phase4_real]` gate with
+`TABFM_REAL_WEIGHTS=1 TABFM_CONTEXT_MODEL=kumo-tabular-small` (and each other size).
+Measured results and the canonical-order shift are in `docs/CONTEXT_CACHE_PLAN.md`.

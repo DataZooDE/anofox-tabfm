@@ -4,7 +4,7 @@
 // This is a completeness test, not a parity test: the weights are a constant (the graphs are weight-free stubs and real weights are never
 // committed), so it proves that no op, attribute, shape pattern or input type makes the engine refuse a bundled graph, and that nothing in
 // the output is NaN on well-formed input. Numerical agreement with ONNX Runtime is proven per op (test_tabfm_ggml_ops.cpp) and, with real
-// weights, per model (test_tabfm_ggml_nori.cpp, local). Prepare/query pairs (tabicl) are chained: the prepare graph's outputs feed the query graph.
+// weights, per model (test_tabfm_ggml_nori.cpp, local). Prepare/query pairs are chained: the prepare graph's outputs feed the query graph.
 //===----------------------------------------------------------------------===//
 
 #include "catch.hpp"
@@ -92,13 +92,13 @@ TEST_CASE("ggml_graphs: every bundled CPU graph lowers and runs on ggml", "[tabf
 		}
 	}
 	std::sort(files.begin(), files.end());
-	REQUIRE(files.size() == 51);
+	REQUIRE(files.size() == 75); // 51 existing graphs + 12 Phase 4 prepare/query pairs
 
-	std::map<std::string, HostTensors> prepared; // "tabicl_classification" -> outputs of its prepare graph
+	std::map<std::string, HostTensors> prepared; // "<model>_<task>" -> outputs of its prepare graph
 	int checked = 0;
 	for (const auto &file : files) {
 		const std::string name = fs::path(file).stem().string().substr(6); // without "graph_"
-		const bool is_query = name.rfind("query_tabicl", 0) == 0, is_prepare = name.rfind("prepare_tabicl", 0) == 0;
+		const bool is_query = name.rfind("query_", 0) == 0, is_prepare = name.rfind("prepare_", 0) == 0;
 		const auto graph = ::anofox::onnxread::ParseModelFile(file);
 		std::set<std::string> input_names(graph.inputs.begin(), graph.inputs.end());
 		HostTensors in;
@@ -107,7 +107,7 @@ TEST_CASE("ggml_graphs: every bundled CPU graph lowers and runs on ggml", "[tabf
 		options.weights = HashedWeights();
 		const bool has_train_size = input_names.count("train_size") != 0;
 		if (is_query) {
-			const std::string kind = name.substr(std::string("query_tabicl_").size());
+			const std::string kind = name.substr(std::string("query_").size());
 			const auto &prep = prepared.at(kind);
 			in["x"] = Filled({1, 6, kFeatures}, 1);
 			for (const auto &kv : prep) {
@@ -126,6 +126,8 @@ TEST_CASE("ggml_graphs: every bundled CPU graph lowers and runs on ggml", "[tabf
 		}
 		if (has_train_size) {
 			options.int_inputs["train_size"] = {{1}, {kTrain}};
+		}
+		if (input_names.count("d")) {
 			options.int_inputs["d"] = {{1}, {kFeatures}};
 		}
 		if (input_names.count("cat_mask")) {
@@ -243,7 +245,7 @@ TEST_CASE("ggml_graphs: every bundled CPU graph lowers and runs on ggml", "[tabf
 			}
 		}
 		if (is_prepare) {
-			prepared[name.substr(std::string("prepare_tabicl_").size())] = out;
+			prepared[name.substr(std::string("prepare_").size())] = out;
 		}
 		if (out.count("logits")) {
 			size_t bad = 0, nans = 0;
@@ -263,5 +265,5 @@ TEST_CASE("ggml_graphs: every bundled CPU graph lowers and runs on ggml", "[tabf
 		}
 		checked++;
 	}
-	REQUIRE(checked == 51);
+	REQUIRE(static_cast<size_t>(checked) == files.size());
 }

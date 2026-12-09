@@ -1,0 +1,154 @@
+{
+  "affinity": "0-3",
+  "engine": "ggml CPU",
+  "fixtures": {
+    "kumo-tabular-large_classification_12_5_4.txt": "c136cbaadf5ca628b1e16078d78ce139e54d93c0acf8a22936681f6d9d4bf9df",
+    "kumo-tabular-large_classification_33_9_7.txt": "eb37e7a2c5e15fd948ac2ff01249b81031e4986347332d1e754db31ea317a5b2",
+    "kumo-tabular-large_regression_12_5_4.txt": "bde581645ea85f126558a56dc72569beffdd645524735cff6b980bb83bbdb28d",
+    "kumo-tabular-large_regression_33_9_7.txt": "bd193f2a5a836af6c775471c1b42656d8eb57f53af5a884b0c1c5aad78b6162e",
+    "kumo-tabular-medium_classification_12_5_4.txt": "744d49109ccbc9e04ee56db65a9140af79cae36da2005fe148290bbd904d2cc6",
+    "kumo-tabular-medium_classification_33_9_7.txt": "7d5ead6123d36c2c3be60421f2e71d7fada02f397f64380b8e4b25eff8293078",
+    "kumo-tabular-medium_regression_12_5_4.txt": "6133786d6309b941706dfd2433927b95d3bbfa3b58a2b21c27d6a3c03d4951b4",
+    "kumo-tabular-medium_regression_33_9_7.txt": "d03c719e9070238a2c54c5ba42076564f67accb744ea190c84c8a7228e6ad29d",
+    "kumo-tabular-small_classification_12_5_4.txt": "b3f71796034507c655ea7d304d195b1b358740c62df733cf1064ff268c2880ba",
+    "kumo-tabular-small_classification_33_9_7.txt": "37e6d42c05061da22d88cd7b6b330d5740fec6638ee6deaf4153d6434c01f621",
+    "kumo-tabular-small_regression_12_5_4.txt": "f89e15c6f2ce9c93d54013942a40f730c6003b08f9eec02d6c2556251a05d983",
+    "kumo-tabular-small_regression_33_9_7.txt": "f24aa072512597d107d6d3466fe748a8094428f9a8556cf17069af556f2ce416",
+    "orion-bix_classification_12_5_4.txt": "5574153a5306c787c9712dba0ca7464eaf64f87a5207fd2124c0106e79fbc932",
+    "orion-bix_classification_33_9_7.txt": "25a654c973253de802cefe8de051f1325bf5615a74abc6b659fe870a9c10b885",
+    "orion-msp_classification_12_5_4.txt": "01fb45e654e39f4236319aebc37b821f043a7477013e8c61f12b3997be595bdf",
+    "orion-msp_classification_33_9_7.txt": "3926a042bbfba7b5bce0a9af477826773073e037c373d45ad2a82cfdcffcef39",
+    "tabdpt-v1-3_classification_12_5_4.txt": "95adaf9b87396b408846dc18a356692e058f44881775910d66a105281f783d4b",
+    "tabdpt-v1-3_classification_33_9_7.txt": "77a29c91af6d46bcc7876993181c47ef19aaa9c61532d5dc4bd2f03dd1a6b1c4",
+    "tabdpt-v1-3_regression_12_5_4.txt": "5dcf285c69aa260ed31edfead89b67dfcc79285662f54f19c73c56c17b9c17ce",
+    "tabdpt-v1-3_regression_33_9_7.txt": "ecfff9ad402fd59e5c8f7c3c38253418ef27b7e9b4de82196a312b86c4076e33",
+    "tabdpt_classification_12_5_4.txt": "40ede96ab4d25074003a5a5855dcd82895ad4df96072802683efa5efa952fffc",
+    "tabdpt_classification_33_9_7.txt": "b101783209f03aff253c2b83113112c755b205e00ae0865b4c930a76f033840a",
+    "tabdpt_regression_12_5_4.txt": "60bc939bcd816400d0b10e88bd8f3c1d89681ea950b4ddfeabf6b2d6ce2534ce",
+    "tabdpt_regression_33_9_7.txt": "6bf48e06d91caacf3225757f824a8be9d18cf13d787bc726731edc41fed9d6c6"
+  },
+  "graphs": {
+    "resources/graph_kumo_large_classification.onnx": "3faf303989e6703ab49cdb6ac35ced04a5f7f6dbc2985b5adacf6cff56ba57e4",
+    "resources/graph_kumo_large_regression.onnx": "29670074068c1339d0f97f9aa927d057567421a2c6103b50a45341ae64e81efb",
+    "resources/graph_kumo_medium_classification.onnx": "df13ed56f0318b97506a23516f273852d392ca2c08ef809fb592f1df72cdf6b4",
+    "resources/graph_kumo_medium_regression.onnx": "a58e1eba33a0d25ef6c8d478313f9b121bedb6de9a82980d0feeba2a67bd8a15",
+    "resources/graph_kumo_small_classification.onnx": "7f514964dc360fc6172418adc67c8d5a77f5c2ecf3b2ddb623408b3a48bebeca",
+    "resources/graph_kumo_small_regression.onnx": "06bad0fa483be4c125c076a3ceded3ce7b87e0bfe8ca091ddc814a78c2e0feff",
+    "resources/graph_orion_bix_classification.onnx": "3842d9f81964174d78ec753843963018458796e1074e2d4c5400dd61af556fd9",
+    "resources/graph_orion_msp_classification.onnx": "2965a647a7873dfd5deb17cccd6ad398496ded25ceeb02a139beaff2d5a07ac8",
+    "resources/graph_tabdpt13_classification.onnx": "9f629ccf8390beae0f060328eff6705494cace2872cbd41c6b20d7b9e9c323dd",
+    "resources/graph_tabdpt13_regression.onnx": "368be413262ecb2a9c12b84454a0dcdc851d6f9c9c88f4c423b9dbceaf048eb7",
+    "resources/graph_tabdpt_classification.onnx": "e535536c8b7456e666cd7dbec0292b36655fb2c7f7c127ad68f122bfc85beaaf",
+    "resources/graph_tabdpt_regression.onnx": "6d0b06db6113978c7ba5573334dd5856abab629c0fb436a286b7958317f6ef15"
+  },
+  "production_source_sha256": {
+    "src/tabfm_engine.cpp": "a0e98dd96cdc4fe4785095a4fdf4201a604b6e8b5e28f2ce89fc0b749fa1aa13",
+    "src/tabfm_ggml_session.cpp": "9fa4c495e2accfbea337d92a73b94244249fb303c3a15faab0fe02d937f4c27c",
+    "src/tabfm_preprocess.cpp": "8b59c0f4dccbf51daaeec9acf946b97f2beac5120bfe4e05ee6e49cfe386d099"
+  },
+  "shape_order": [
+    "support",
+    "query",
+    "features"
+  ],
+  "shapes": [
+    [
+      12,
+      5,
+      4
+    ],
+    [
+      33,
+      9,
+      7
+    ]
+  ],
+  "source_commit": "98f8149875a2246427a0a074a45b84c94e309ed5",
+  "threads": 4,
+  "weights": [
+    {
+      "bytes": 108241488,
+      "mirror_url": "https://huggingface.co/datazoo/anofox-tabfm-models/resolve/c84cb90e5e6821a10e756d96968944c71744f78b/orion-bix/classification/model.safetensors",
+      "model": "orion-bix",
+      "sha256": "6d84106b1c8109cf66941f036a7405fc6c19bc34b1a04bc253f09daf8fe5c8ee",
+      "task": "classification"
+    },
+    {
+      "bytes": 111629240,
+      "mirror_url": "https://huggingface.co/datazoo/anofox-tabfm-models/resolve/c84cb90e5e6821a10e756d96968944c71744f78b/orion-msp/classification/model.safetensors",
+      "model": "orion-msp",
+      "sha256": "19412fd3b2d4dadcc0a80168751286dc82cf3fc5f1bb4ffea6f2b4024ad5cf6b",
+      "task": "classification"
+    },
+    {
+      "bytes": 109871224,
+      "mirror_url": "https://huggingface.co/datazoo/anofox-tabfm-models/resolve/c84cb90e5e6821a10e756d96968944c71744f78b/kumo-tabular-small/classification/model.safetensors",
+      "model": "kumo-tabular-small",
+      "sha256": "fe55113ae955f991942fe92a595d1bea3dc58176081f8c2bcdd981733c417990",
+      "task": "classification"
+    },
+    {
+      "bytes": 113903108,
+      "mirror_url": "https://huggingface.co/datazoo/anofox-tabfm-models/resolve/c84cb90e5e6821a10e756d96968944c71744f78b/kumo-tabular-small/regression/model.safetensors",
+      "model": "kumo-tabular-small",
+      "sha256": "fd77cabc96866b6708231fa53e31da79a46a8902db219078fed2fcc75d5493aa",
+      "task": "regression"
+    },
+    {
+      "bytes": 246006440,
+      "mirror_url": "https://huggingface.co/datazoo/anofox-tabfm-models/resolve/c84cb90e5e6821a10e756d96968944c71744f78b/kumo-tabular-medium/classification/model.safetensors",
+      "model": "kumo-tabular-medium",
+      "sha256": "77359664b29c4f55876f3ecd73a7bc55a4d32a4fe2b2d4f61b873f81dd65301b",
+      "task": "classification"
+    },
+    {
+      "bytes": 250033716,
+      "mirror_url": "https://huggingface.co/datazoo/anofox-tabfm-models/resolve/c84cb90e5e6821a10e756d96968944c71744f78b/kumo-tabular-medium/regression/model.safetensors",
+      "model": "kumo-tabular-medium",
+      "sha256": "ace4bdfa861bb308f708050d3017806d4f8ce2b900012bd37776253239ad6b09",
+      "task": "regression"
+    },
+    {
+      "bytes": 854738672,
+      "mirror_url": "https://huggingface.co/datazoo/anofox-tabfm-models/resolve/c84cb90e5e6821a10e756d96968944c71744f78b/kumo-tabular-large/classification/model.safetensors",
+      "model": "kumo-tabular-large",
+      "sha256": "2e398863274d3b8088af5dd6dd5464dfc91a459c515f02872abf03709050386a",
+      "task": "classification"
+    },
+    {
+      "bytes": 862798444,
+      "mirror_url": "https://huggingface.co/datazoo/anofox-tabfm-models/resolve/c84cb90e5e6821a10e756d96968944c71744f78b/kumo-tabular-large/regression/model.safetensors",
+      "model": "kumo-tabular-large",
+      "sha256": "ed84296ce00d436847baff6411835a436b61d0490124cf22c9b0943c86b7085e",
+      "task": "regression"
+    },
+    {
+      "bytes": 254098072,
+      "mirror_url": "https://huggingface.co/datazoo/anofox-tabfm-models/resolve/c84cb90e5e6821a10e756d96968944c71744f78b/tabdpt/model.safetensors",
+      "model": "tabdpt",
+      "sha256": "06680220fd66c4524051706b98c1c659a674d19d3a766cd0bb276505e99faccd",
+      "task": "classification"
+    },
+    {
+      "bytes": 254098072,
+      "mirror_url": "https://huggingface.co/datazoo/anofox-tabfm-models/resolve/c84cb90e5e6821a10e756d96968944c71744f78b/tabdpt/model.safetensors",
+      "model": "tabdpt",
+      "sha256": "06680220fd66c4524051706b98c1c659a674d19d3a766cd0bb276505e99faccd",
+      "task": "regression"
+    },
+    {
+      "bytes": 252233296,
+      "mirror_url": "https://huggingface.co/datazoo/anofox-tabfm-models/resolve/c84cb90e5e6821a10e756d96968944c71744f78b/tabdpt-v1-3/model.safetensors",
+      "model": "tabdpt-v1-3",
+      "sha256": "97dc3b60bfad6b42ec1a07b7e121d86b0fc7c9fd67c8d2eaac3d815da197eacb",
+      "task": "classification"
+    },
+    {
+      "bytes": 252233296,
+      "mirror_url": "https://huggingface.co/datazoo/anofox-tabfm-models/resolve/c84cb90e5e6821a10e756d96968944c71744f78b/tabdpt-v1-3/model.safetensors",
+      "model": "tabdpt-v1-3",
+      "sha256": "97dc3b60bfad6b42ec1a07b7e121d86b0fc7c9fd67c8d2eaac3d815da197eacb",
+      "task": "regression"
+    }
+  ]
+}

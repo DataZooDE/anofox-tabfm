@@ -30,6 +30,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--skip-parity", action="store_true")
+    ap.add_argument("--split-context", action="store_true", help="export prepare/query graphs using unchanged weights")
     args = ap.parse_args(argv)
 
     cfg = configs.get(args.size)
@@ -47,6 +48,11 @@ def main(argv=None) -> int:
                         num_quantiles=cfg.quantiles)
     n_params = sum(p.numel() for p in model.parameters())
     print(f"[export_kumo] {n_params:,} params ({time.time()-t0:.1f}s)", flush=True)
+
+    if args.split_context:
+        from .split import export_pair, finish
+        paths = export_pair(model, cfg, out, args.task, export)
+        return finish(model, cfg, out, args.task, export, paths)
 
     t0 = time.time()
     wrapper = export.export_graph(model, graph_path, example=cfg.example, classes=classes,
