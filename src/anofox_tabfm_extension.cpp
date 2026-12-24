@@ -3,7 +3,7 @@
 #include "anofox_tabfm_extension.hpp"
 #include "tabfm_registration.hpp"
 #include "tabfm_peg_dialect.hpp"
-#include "telemetry.hpp"
+#include "telemetry_duckdb.hpp"
 
 #include "duckdb/main/extension/extension_loader.hpp"
 
@@ -97,6 +97,8 @@ static void LoadInternal(ExtensionLoader &loader) {
 		}
 	}
 
+	// Before any event: none is sent while enable_external_access is false.
+	FollowExternalAccess(loader.GetDatabaseInstance());
 	auto &telemetry = PostHogTelemetry::Instance();
 	telemetry.SetEnabled(telemetry_enabled);
 
