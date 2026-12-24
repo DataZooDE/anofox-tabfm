@@ -61,6 +61,20 @@ SELECT * FROM tabfm_cross_validate('sold_homes', 'price', 'home_id', k := 3, tas
 -- tabfm_fold_assign('customers', 5, 'id', 42) exposes the fold ids directly (data, k, row_key, seed)
 ```
 
+On DuckDB 2.0 the [SQL dialect](../guides/07-sql-dialect.md) has a statement for it. `KEY` is the `row_key`,
+`FOLDS` is `k`, `CLASS` / `VALUE` sets the task, and `WITH` takes `seed` and `metric` only. There is no `MODEL`
+clause: the default model is used. Select the columns in the source.
+
+```sql
+-- DuckDB 2.0+
+SET current_dialect = 'tabfm';
+SET anofox_tabfm_default_model = 'mitra';
+CROSS VALIDATE CLASS churned FROM history KEY customer_id FOLDS 5 WITH (seed := 42);
+CROSS VALIDATE VALUE price
+    FROM (SELECT home_id, area_sqm, rooms, district, built_year, price FROM sold_homes)
+    KEY home_id FOLDS 3 WITH (metric := 'tabfm_mae');
+```
+
 ## Scoring rules for a predictive distribution
 
 **Proper scoring rules** for a regression predictive distribution shaped

@@ -11,6 +11,7 @@ description: >
   `tabfm_f1` / `tabfm_roc_auc` / `tabfm_rmse` aggregates, or plotting ROC,
   calibration, confusion-matrix or model-comparison charts with
   `tabfm_classification_metrics_by` and friends.
+  Also for `CROSS VALIDATE` statements in the SQL dialect (DuckDB 2.0+).
 version: 2026.12.09
 user-invocable: false
 ---
@@ -115,6 +116,21 @@ SELECT * FROM tabfm_cross_validate('customers', 'churned', 'id', k := 5, seed :=
 SELECT * FROM tabfm_cross_validate('sold_homes', 'price', 'home_id', k := 3,
                                    task := 'regression', metric := 'tabfm_mae');
 ```
+
+On DuckDB 2.0+ the SQL dialect has a statement for it:
+`CROSS VALIDATE CLASS|VALUE <target> FROM <source> KEY <column> [FOLDS <k>] [WITH (seed := ..., metric := ...)]`.
+It has no `MODEL`, `FEATURES` or `KEEP`: set the default model and select the columns in the source.
+
+```sql
+-- DuckDB 2.0+
+SET current_dialect = 'tabfm';
+SET anofox_tabfm_default_model = 'mitra';
+CROSS VALIDATE CLASS churned
+    FROM (SELECT customer_id, tenure_months, monthly_spend, plan, support_tickets, churned FROM history)
+    KEY customer_id FOLDS 5;
+```
+
+Use the function on DuckDB 1.5.6, on an unknown version, or in a script that must run on both.
 
 Comparing models by CV means one run per model, switching the default:
 

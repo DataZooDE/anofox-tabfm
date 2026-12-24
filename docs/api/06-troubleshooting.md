@@ -15,6 +15,7 @@ If an error does not tell you what to do, please
 - [Choosing a model](#choosing-a-model)
 - [Downloading weights](#downloading-weights)
 - [Predicting](#predicting)
+- [SQL dialect](#sql-dialect)
 - [GPU](#gpu)
 
 ## Installing
@@ -61,6 +62,32 @@ If an error does not tell you what to do, please
 | `unknown option '<key>'; valid options are ...` | a typo in `opts` | the message lists the keys ([Options](05-settings.md#options)) |
 | an infinite target value is an error naming the column | `+Infinity`, `-Infinity` or a date infinity in the target | `CASE WHEN isfinite(y) THEN y END` turns them into `NULL` ([missing targets](01-functions.md#classification-and-regression)) |
 | `... is refused rather than risking an OOM kill` | `anofox_tabfm_max_memory` is set and the process is at or above it | send fewer rows per call, raise the ceiling, or `CALL tabfm_unload();` |
+
+## SQL dialect
+
+These apply to the statements of the [SQL dialect](../guides/07-sql-dialect.md) (DuckDB 2.0+). They are parser
+errors. Errors of the functions behind the statements (unknown column, unknown option key, missing model) are
+the ones listed under [Predicting](#predicting) and [Choosing a model](#choosing-a-model).
+
+If `PREDICT`, `IMPUTE`, `GENERATE` or `CROSS VALIDATE` is a plain syntax error, the dialect is not on in this
+session (`SET current_dialect = 'tabfm';`), or the DuckDB is older than 2.0.
+
+| You see | It means | Do this |
+|---|---|---|
+| `PREDICT needs a task: write PREDICT CLASS <target> for a label or PREDICT VALUE <target> for a number.` | `CLASS` / `VALUE` is missing | add `CLASS` for a label or `VALUE` for a number |
+| `CROSS VALIDATE needs a task: write CROSS VALIDATE CLASS <target> for a label or CROSS VALIDATE VALUE <target> for a number.` | `CLASS` / `VALUE` is missing | add `CLASS` or `VALUE` |
+| `<CLAUSE> is given twice in <STATEMENT>.` | a clause is repeated | keep one and list all its columns or options in it |
+| `GENERATE has no KEEP: a synthetic row has no source row to carry a key from.` | `KEEP` in `GENERATE` | drop it; leave the key out of the source and mint new keys |
+| `CROSS VALIDATE uses the default model: run SET anofox_tabfm_default_model = '<model>' first.` | `MODEL` in `CROSS VALIDATE` | run that `SET` and remove the clause |
+| `CROSS VALIDATE has no <CLAUSE>: select the columns in the source, for example FROM (SELECT ... FROM t).` | `FEATURES` or `KEEP` in `CROSS VALIDATE` | use a subquery as the source |
+| `Use the MODEL clause instead of WITH (model := ...).` | `model` inside `WITH` | `MODEL '<id>'` |
+| `Use the FEATURES clause instead of WITH (features := ...).` | `features` inside `WITH` | `FEATURES (col, ...)` |
+| `Use the KEEP clause instead of WITH (keep := ...).` | `keep` inside `WITH` | `KEEP (col, ...)` |
+| `The task is set by CLASS or VALUE, not by WITH (task := ...).` | `task` inside `WITH` | remove it and write `CLASS` or `VALUE` |
+| `CROSS VALIDATE accepts WITH (seed := ..., metric := ...), not <name>.` | another option in `CROSS VALIDATE` | keep `seed` and `metric` only |
+| `WITH (<name> := ...) in <STATEMENT> takes a constant.` | an option value is an expression or a column | write a literal |
+| `Option <name> is given twice in WITH (...).` | a repeated option | keep one |
+| `A prepared parameter cannot be used inside a <STATEMENT> source: the source is passed to the function as text.` | `?` or `$1` in a source subquery | filter into a table or view first, then use that as the source |
 
 ## GPU
 

@@ -27,6 +27,9 @@ claude --plugin-dir ./plugins/anofox-tabfm
 ## The skills
 
 Claude loads a skill by itself when a request matches it; you do not call them.
+The predict, generate and evaluate skills also cover the [SQL dialect](07-sql-dialect.md) (`PREDICT`, `IMPUTE`,
+`GENERATE`, `CROSS VALIDATE`), which needs DuckDB 2.0. Tell Claude your DuckDB version; on 1.5.6 it has to use
+the functions.
 
 | Skill | Covers | Ask, for example |
 |---|---|---|

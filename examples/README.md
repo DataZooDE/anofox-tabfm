@@ -27,6 +27,17 @@ download beyond the weights).
 | [`generate_conditional.sql`](generate_conditional.sql) | conditional generation: filter the source relation, or complete partially-specified rows |
 | [`generate_breast_cancer.sql`](generate_breast_cancer.sql) | **the benchmark** — reproduces the [Prior Labs cookbook](https://docs.priorlabs.ai/cookbook/generate_synthetic_data) on the breast-cancer dataset: 30 features, 2× sample count, marginals + 435-pair correlation structure + a train-on-synthetic/test-on-real utility score |
 
+### SQL dialect (DuckDB 2.0+)
+
+These create their own data and use `mitra`. They do not run on DuckDB 1.5.6
+([guide](../docs/guides/07-sql-dialect.md)).
+
+| example | what it shows |
+|---|---|
+| [`dialect_churn.sql`](dialect_churn.sql) | cross-validate, then `PREDICT CLASS` the 10 riskiest prospects, `INSERT` dated scores, `GENERATE` 500 test rows |
+| [`dialect_house_prices.sql`](dialect_house_prices.sql) | `PREDICT VALUE` for new listings, and `CROSS VALIDATE VALUE` with the mean absolute error |
+| [`dialect_clean_crm.sql`](dialect_clean_crm.sql) | `IMPUTE` gaps in a CRM table and predict from the filled rows in one statement |
+
 ## Running
 
 ```bash
@@ -47,6 +58,11 @@ duckdb :memory: < examples/generate_synthetic.sql     # synthesize rows
 duckdb :memory: < examples/impute_missing.sql         # fill NULLs (needs both tasks)
 duckdb :memory: < examples/generate_fidelity.sql      # marginals + correlation checks
 duckdb :memory: < examples/generate_conditional.sql   # constrained generation
+
+# DuckDB 2.0+, after CALL tabfm_download for mitra (classification and regression)
+duckdb :memory: < examples/dialect_churn.sql
+duckdb :memory: < examples/dialect_house_prices.sql
+duckdb :memory: < examples/dialect_clean_crm.sql
 ```
 
 The generation examples need only the **classification** weights, except
