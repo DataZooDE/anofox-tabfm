@@ -1,5 +1,5 @@
 -- Pricing listings from sold homes with the tabfm SQL dialect. Needs DuckDB 2.0+ and an
--- anofox_tabfm release newer than 2026.12.09.
+-- anofox_tabfm 2026.12.24 or newer.
 --
 -- Run:  duckdb :memory: < examples/dialect_house_prices.sql
 -- Needs: CALL tabfm_download('regression', model := 'mitra');

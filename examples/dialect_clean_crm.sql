@@ -1,6 +1,6 @@
 -- A CRM table with gaps: fill them and predict from the result, with the tabfm
 -- SQL dialect. Needs DuckDB 2.0+ and an
--- anofox_tabfm release newer than 2026.12.09.
+-- anofox_tabfm 2026.12.24 or newer.
 --
 -- Run:  duckdb :memory: < examples/dialect_clean_crm.sql
 -- Needs: CALL tabfm_download('classification', model := 'mitra');

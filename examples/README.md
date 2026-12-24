@@ -29,7 +29,7 @@ download beyond the weights).
 
 ### SQL dialect (DuckDB 2.0+)
 
-These need DuckDB 2.0 and an anofox_tabfm release newer than 2026.12.09; they create their own data and use
+These need DuckDB 2.0 and anofox_tabfm 2026.12.24 or newer; they create their own data and use
 `mitra` ([guide](../docs/guides/07-sql-dialect.md)).
 
 | example | what it shows |

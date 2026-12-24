@@ -9,13 +9,13 @@ description: >
   generation options (seed, temperature, bins, column_order, rounds), checking
   the fidelity and limits of generated data, or writing `IMPUTE` and `GENERATE`
   statements in the SQL dialect (DuckDB 2.0+).
-version: 2026.12.09
+version: 2026.12.24
 user-invocable: false
 ---
 
 # Anofox TabFM — Generate and Impute Cheat Sheet
 
-**Extension:** anofox_tabfm v2026.12.09 | **DuckDB:** v1.5.6 / v2.0 | **Dual naming:** `tabfm_*` and `anofox_tabfm_*` (identical)
+**Extension:** anofox_tabfm v2026.12.24 | **DuckDB:** v1.5.6 / v2.0 | **Dual naming:** `tabfm_*` and `anofox_tabfm_*` (identical)
 
 The in-context engine used backwards: instead of predicting one column it models the table as a joint
 distribution, one column at a time (the chain rule), so relationships between columns survive, not only each
@@ -60,7 +60,7 @@ tabfm_impute  (data [, columns] [, features] [, opts] [, model] [, keep])  -- fi
 
 ### SQL dialect (DuckDB 2.0+ only)
 
-The SQL dialect needs DuckDB 2.0+ and an anofox_tabfm release newer than 2026.12.09. If either is not met or is
+The SQL dialect needs DuckDB 2.0+ and anofox_tabfm 2026.12.24 or newer. If either is not met or is
 unknown, use the function form.
 
 ```text
@@ -78,7 +78,7 @@ GENERATE 500 ROWS FROM (SELECT * EXCLUDE (customer_id) FROM history) MODEL 'mitr
 ```
 
 Same results as the functions. `GENERATE` has no `KEEP`. Use the function form on DuckDB 1.5.6, on an extension
-release 2026.12.09 or older, when either version is unknown, in scripts that must run on both, and in application code with prepared statements.
+release older than 2026.12.24, when either version is unknown, in scripts that must run on both, and in application code with prepared statements.
 
 ## Options
 

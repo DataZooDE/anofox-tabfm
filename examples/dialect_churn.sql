@@ -1,6 +1,6 @@
 -- Churn with the tabfm SQL dialect: check the model, rank the risk, keep the
 -- scores, and make test data. Needs DuckDB 2.0+ and an
--- anofox_tabfm release newer than 2026.12.09.
+-- anofox_tabfm 2026.12.24 or newer.
 --
 -- Run:  duckdb :memory: < examples/dialect_churn.sql
 -- Needs: CALL tabfm_download('classification', model := 'mitra');
