@@ -453,6 +453,28 @@ CROSS VALIDATE CLASS churned FROM history KEY customer_id WITH (metric := 'tabfm
 ----
 unknown metric tabfm_nope
 
+# --- WITH reaches every function: the error names the option and carries its value ---
+
+statement error
+IMPUTE ALL FROM history WITH (nonsense := 1);
+----
+unknown option 'nonsense'
+
+statement error
+IMPUTE ALL FROM history WITH (rounds := 99);
+----
+rounds must be an integer between 1 and 16, got '99'
+
+statement error
+PREDICT VALUE price FROM sold_homes FOR listings WITH (nonsense := 1);
+----
+unknown option 'nonsense'
+
+statement error
+PREDICT VALUE price FROM sold_homes FOR listings WITH (softmax_temperature := -0.5);
+----
+softmax_temperature must be a positive number, got '-0.5'
+
 # --- A failed statement leaves the session usable ---
 
 statement ok

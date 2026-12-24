@@ -131,15 +131,15 @@ string SourceSql(PEGTransformer &transformer, ParseResult &pr, const char *state
 		return "(" + stmt->ToString() + ")";
 	}
 	auto table = transformer.Transform<unique_ptr<BaseTableRef>>(source);
-	auto &name = table->GetQualifiedName();
+	// Every component, not Catalog/Schema/Name: with nested schemas those give
+	// only the innermost schema and would name another table.
 	string sql;
-	if (!name.Catalog().empty()) {
-		sql += SQLQuotedIdentifier::ToString(name.Catalog()) + ".";
+	for (auto &part : table->GetQualifiedName().Path()) {
+		if (!part.empty()) {
+			sql += (sql.empty() ? "" : ".") + SQLQuotedIdentifier::ToString(part);
+		}
 	}
-	if (!name.Schema().empty()) {
-		sql += SQLQuotedIdentifier::ToString(name.Schema()) + ".";
-	}
-	return sql + SQLQuotedIdentifier::ToString(name.Name());
+	return sql;
 }
 
 string ColumnName(PEGTransformer &transformer, ParseResult &pr) {

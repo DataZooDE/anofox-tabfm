@@ -565,6 +565,24 @@ SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
 ----
 0	0	true	true
 
+# An option that changes the result on the fixture, so that dropping WITH cannot
+# go unnoticed (seed, above, does not).
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM history FOR prospects WITH (softmax_temperature := 0.2);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'prospects', opts := MAP{'softmax_temperature': '0.2'});
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'prospects'))) > 0;
+----
+0	0	true	true
+
 statement ok
 CREATE OR REPLACE TABLE d AS
 PREDICT VALUE price FROM sold_homes FOR listings WITH (seed := 7);
@@ -612,6 +630,12 @@ SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
        (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
 ----
 0	0	true	true
+
+# The seed reaches the function: without it the rows are others.
+query I
+SELECT count(*) > 0 FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM anofox_tabfm_generate('history', 12));
+----
+true
 
 statement ok
 CREATE OR REPLACE TABLE d AS
@@ -1425,6 +1449,98 @@ SELECT (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round
        (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
 ----
 0	0	true	true
+
+# --- Parameters outside a statement survive a subquery source ---
+# The source is collected apart to reject parameters inside it; the ones already
+# seen have to come back afterwards.
+
+statement ok
+PREPARE outer_parameters AS
+SELECT ?::INTEGER AS tag, count(*) FROM (PREDICT CLASS churned FROM (SELECT * FROM history)) WHERE customer_id > ? GROUP BY 1;
+
+query II
+EXECUTE outer_parameters(7, 20);
+----
+7	4
+
+# --- Every schema level of a source name counts ---
+# w.s2 holds decoys at the path left when the middle level s1 is dropped: other
+# keys and other values, so reading one of them cannot go unnoticed.
+
+statement ok
+ATTACH ':memory:' AS w;
+
+statement ok
+CREATE SCHEMA w.s1;
+
+statement ok
+CREATE SCHEMA w.s1.s2;
+
+statement ok
+CREATE SCHEMA w.s2;
+
+statement ok
+CREATE TABLE w.s1.s2.history AS FROM history;
+
+statement ok
+CREATE TABLE w.s1.s2.prospects AS FROM prospects;
+
+statement ok
+CREATE TABLE w.s2.history AS SELECT * REPLACE (customer_id + 1000 AS customer_id, monthly_spend * 3 AS monthly_spend) FROM history;
+
+statement ok
+CREATE TABLE w.s2.prospects AS SELECT * REPLACE (customer_id + 1000 AS customer_id, monthly_spend * 3 AS monthly_spend) FROM prospects;
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM w.s1.s2.history;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('w.s1.s2.history', 'churned');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM history FOR w.s1.s2.prospects KEEP (customer_id);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'w.s1.s2.prospects', keep := ['customer_id']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+IMPUTE ALL FROM w.s1.s2.history;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_impute('w.s1.s2.history');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+DETACH w;
 
 # --- Parquet file literal (last: `require parquet` skips what follows when absent) ---
 
