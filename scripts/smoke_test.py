@@ -67,6 +67,17 @@ SELECT DISTINCT device FROM anofox_tabfm_models() WHERE model = 'smoke-fixture';
 # non-NULL prediction count (a session emitting NaN/garbage still counts
 # plain rows -- yhat must actually exist), then the serving device.
 INFERENCE_EXPECT = ["8", "cpu"]
+
+# DuckDB 2.0+ only: the `tabfm` SQL dialect, run on the same fixture model after
+# the statements above. A dialect compiled out of the artifact fails here: the
+# build stays green and its sqllogictests are skipped, so nothing else in the
+# build matrix would notice.
+DIALECT_QUERY = """
+SET current_dialect = 'tabfm';
+SELECT count(*) FILTER (WHERE yhat IS NOT NULL)
+FROM (PREDICT CLASS label FROM smoke_t MODEL 'smoke-fixture');
+"""
+DIALECT_EXPECT = "8"
 # ─────────────────────────────────────────────────────────────────────────────
 
 ARCH_TO_CLI_ZIP: dict[str, str] = {
@@ -237,6 +248,13 @@ def run_smoke_test(extension_path: str, duckdb_version: str, arch: str) -> None:
                 proc,
             )
         print(f"      -> rows={lines[-2]} served_by={lines[-1]}")
+        if int(duckdb_version.lstrip("v").split(".")[0]) >= 2:
+            print("[dialect] A `tabfm` dialect statement on the same model")
+            dialect = _run_sql(duckdb_bin, f"LOAD {EXTENSION_NAME};\n{sql}\n{DIALECT_QUERY}", home)
+            rows = [ln.strip() for ln in (dialect.stdout or "").splitlines() if ln.strip()]
+            if dialect.returncode != 0 or rows[-1:] != [DIALECT_EXPECT]:
+                _fail("the `tabfm` SQL dialect did not work", dialect)
+            print(f"      -> rows={rows[-1]}")
         # Regression guard: no onnx library is linked any more (the engine parses the graph itself). One that
         # registered the ONNX operator schemas at static-init time printed hundreds of "Schema error ... already
         # registered" lines on the first model run.
