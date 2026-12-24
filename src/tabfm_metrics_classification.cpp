@@ -1103,6 +1103,8 @@ void RegisterClassificationMetrics(ExtensionLoader &loader) {
 		                      {LogicalType::ANY, LogicalType::ANY, LogicalType::VARCHAR},
 		                      LogicalType::DOUBLE, duckdb_compat::AggregateStateSize<sizeof(F1StateSlot)>(), duckdb_compat::AggregateInit<F1StateInit>(), F1Update, F1Combine,
 		                      duckdb_compat::AggregateFinalize<F1Finalize>(), /*simple_update=*/nullptr, duckdb_compat::AggregateBind<PrecisionBind>(), F1StateDestroy);
+		// DuckDB 2.0: constructor parameters are positional-only; `avg :=` needs names.
+		duckdb_compat::NameArguments(fn3, {"actual", "predicted", "avg"});
 		set.AddFunction(fn3);
 		AggregateFunction fn2(
 		    "anofox_tabfm_precision", {LogicalType::ANY, LogicalType::ANY}, LogicalType::DOUBLE,
@@ -1129,6 +1131,7 @@ void RegisterClassificationMetrics(ExtensionLoader &loader) {
 		                      {LogicalType::ANY, LogicalType::ANY, LogicalType::VARCHAR},
 		                      LogicalType::DOUBLE, duckdb_compat::AggregateStateSize<sizeof(F1StateSlot)>(), duckdb_compat::AggregateInit<F1StateInit>(), F1Update, F1Combine,
 		                      duckdb_compat::AggregateFinalize<F1Finalize>(), /*simple_update=*/nullptr, duckdb_compat::AggregateBind<RecallBind>(), F1StateDestroy);
+		duckdb_compat::NameArguments(fn3, {"actual", "predicted", "avg"});
 		set.AddFunction(fn3);
 		AggregateFunction fn2(
 		    "anofox_tabfm_recall", {LogicalType::ANY, LogicalType::ANY}, LogicalType::DOUBLE,
@@ -1155,6 +1158,7 @@ void RegisterClassificationMetrics(ExtensionLoader &loader) {
 		                      {LogicalType::ANY, LogicalType::ANY, LogicalType::VARCHAR},
 		                      LogicalType::DOUBLE, duckdb_compat::AggregateStateSize<sizeof(F1StateSlot)>(), duckdb_compat::AggregateInit<F1StateInit>(), F1Update, F1Combine,
 		                      duckdb_compat::AggregateFinalize<F1Finalize>(), /*simple_update=*/nullptr, duckdb_compat::AggregateBind<F1ScoreBind>(), F1StateDestroy);
+		duckdb_compat::NameArguments(fn3, {"actual", "predicted", "avg"});
 		set.AddFunction(fn3);
 		AggregateFunction fn2(
 		    "anofox_tabfm_f1", {LogicalType::ANY, LogicalType::ANY}, LogicalType::DOUBLE,
@@ -1205,6 +1209,7 @@ void RegisterClassificationMetrics(ExtensionLoader &loader) {
 		                       LogicalType::VARCHAR},
 		                      LogicalType::DOUBLE, duckdb_compat::AggregateStateSize<sizeof(AUCStateSlot)>(), duckdb_compat::AggregateInit<AUCStateInit>(), AUCUpdate, AUCCombine,
 		                      duckdb_compat::AggregateFinalize<AUCFinalize>(), /*simple_update=*/nullptr, duckdb_compat::AggregateBind<AUCBind>(), AUCStateDestroy);
+		duckdb_compat::NameArguments(fn3, {"actual", "proba", "avg"});
 		set.AddFunction(fn3);
 		AggregateFunction fn2(
 		    "anofox_tabfm_roc_auc",

@@ -1,0 +1,169 @@
+# name: test/sql/tabfm_named_arguments.test
+# description: The documented named arguments of the metric aggregates (avg, coverage)
+#              bind and equal the positional form, on DuckDB 1.5.6 and 2.0.
+# group: [anofox_tabfm]
+
+require anofox_tabfm
+
+statement ok
+LOAD anofox_tabfm
+
+# Unbalanced 3-class labels, so 'micro', 'macro' and 'weighted' differ: a lost avg shows.
+statement ok
+CREATE TABLE scored AS SELECT actual, predicted,
+       MAP {'a': pa, 'b': pb, 'c': 1.0 - pa - pb}::MAP(VARCHAR, DOUBLE) AS proba
+FROM (VALUES ('a','a',0.7,0.2), ('a','a',0.6,0.3), ('a','a',0.5,0.1), ('a','b',0.3,0.6),
+             ('b','a',0.5,0.4), ('b','b',0.2,0.7), ('c','a',0.4,0.1), ('a','c',0.2,0.2))
+     t(actual, predicted, pa, pb);
+
+# Two rows of a bar distribution; the second lies in a tail, so coverage matters.
+statement ok
+CREATE TABLE dist_scored AS SELECT y,
+       {'logits': [0.1, 0.4, 0.4, 0.1]::DOUBLE[], 'borders': [0.0, 1.0, 2.0, 3.0, 4.0]::DOUBLE[]} AS dist
+FROM (VALUES (1.5::DOUBLE), (3.9::DOUBLE)) t(y);
+
+query I
+SELECT tabfm_precision(actual, predicted, avg := 'micro') = tabfm_precision(actual, predicted, 'micro') FROM scored
+----
+true
+
+query I
+SELECT tabfm_precision(actual, predicted, avg := 'macro') = tabfm_precision(actual, predicted, 'macro') FROM scored
+----
+true
+
+query I
+SELECT tabfm_precision(actual, predicted, avg := 'weighted') = tabfm_precision(actual, predicted, 'weighted') FROM scored
+----
+true
+
+query I
+SELECT tabfm_recall(actual, predicted, avg := 'micro') = tabfm_recall(actual, predicted, 'micro') FROM scored
+----
+true
+
+query I
+SELECT tabfm_recall(actual, predicted, avg := 'macro') = tabfm_recall(actual, predicted, 'macro') FROM scored
+----
+true
+
+query I
+SELECT tabfm_recall(actual, predicted, avg := 'weighted') = tabfm_recall(actual, predicted, 'weighted') FROM scored
+----
+true
+
+query I
+SELECT tabfm_f1(actual, predicted, avg := 'micro') = tabfm_f1(actual, predicted, 'micro') FROM scored
+----
+true
+
+query I
+SELECT tabfm_f1(actual, predicted, avg := 'macro') = tabfm_f1(actual, predicted, 'macro') FROM scored
+----
+true
+
+query I
+SELECT tabfm_f1(actual, predicted, avg := 'weighted') = tabfm_f1(actual, predicted, 'weighted') FROM scored
+----
+true
+
+query I
+SELECT tabfm_roc_auc(actual, proba, avg := 'ovr') = tabfm_roc_auc(actual, proba, 'ovr') FROM scored
+----
+true
+
+query I
+SELECT tabfm_roc_auc(actual, proba, avg := 'ovo') = tabfm_roc_auc(actual, proba, 'ovo') FROM scored
+----
+true
+
+query I
+SELECT anofox_tabfm_precision(actual, predicted, avg := 'micro') = anofox_tabfm_precision(actual, predicted, 'micro') FROM scored
+----
+true
+
+query I
+SELECT anofox_tabfm_precision(actual, predicted, avg := 'macro') = anofox_tabfm_precision(actual, predicted, 'macro') FROM scored
+----
+true
+
+query I
+SELECT anofox_tabfm_precision(actual, predicted, avg := 'weighted') = anofox_tabfm_precision(actual, predicted, 'weighted') FROM scored
+----
+true
+
+query I
+SELECT anofox_tabfm_recall(actual, predicted, avg := 'micro') = anofox_tabfm_recall(actual, predicted, 'micro') FROM scored
+----
+true
+
+query I
+SELECT anofox_tabfm_recall(actual, predicted, avg := 'macro') = anofox_tabfm_recall(actual, predicted, 'macro') FROM scored
+----
+true
+
+query I
+SELECT anofox_tabfm_recall(actual, predicted, avg := 'weighted') = anofox_tabfm_recall(actual, predicted, 'weighted') FROM scored
+----
+true
+
+query I
+SELECT anofox_tabfm_f1(actual, predicted, avg := 'micro') = anofox_tabfm_f1(actual, predicted, 'micro') FROM scored
+----
+true
+
+query I
+SELECT anofox_tabfm_f1(actual, predicted, avg := 'macro') = anofox_tabfm_f1(actual, predicted, 'macro') FROM scored
+----
+true
+
+query I
+SELECT anofox_tabfm_f1(actual, predicted, avg := 'weighted') = anofox_tabfm_f1(actual, predicted, 'weighted') FROM scored
+----
+true
+
+query I
+SELECT anofox_tabfm_roc_auc(actual, proba, avg := 'ovr') = anofox_tabfm_roc_auc(actual, proba, 'ovr') FROM scored
+----
+true
+
+query I
+SELECT anofox_tabfm_roc_auc(actual, proba, avg := 'ovo') = anofox_tabfm_roc_auc(actual, proba, 'ovo') FROM scored
+----
+true
+
+query II
+SELECT tabfm_interval_score(y, dist, coverage := 0.5) = tabfm_interval_score(y, dist, 0.5),
+       tabfm_interval_score(y, dist, coverage := 0.5) <> tabfm_interval_score(y, dist)
+FROM dist_scored
+----
+true	true
+
+# The named form reaches the same errors as the positional one.
+statement error
+SELECT tabfm_interval_score(y, dist, coverage := 1.0) FROM dist_scored
+----
+coverage must be in (0, 1)
+
+statement error
+SELECT tabfm_interval_score(y, y, coverage := 0.5) FROM dist_scored
+----
+tabfm_interval_score: second argument must be a distribution
+
+query II
+SELECT anofox_tabfm_interval_score(y, dist, coverage := 0.5) = anofox_tabfm_interval_score(y, dist, 0.5),
+       anofox_tabfm_interval_score(y, dist, coverage := 0.5) <> anofox_tabfm_interval_score(y, dist)
+FROM dist_scored
+----
+true	true
+
+# The named form reaches the same errors as the positional one.
+statement error
+SELECT anofox_tabfm_interval_score(y, dist, coverage := 1.0) FROM dist_scored
+----
+coverage must be in (0, 1)
+
+statement error
+SELECT anofox_tabfm_interval_score(y, y, coverage := 0.5) FROM dist_scored
+----
+tabfm_interval_score: second argument must be a distribution
