@@ -1,0 +1,464 @@
+# name: test/sql/tabfm_dialect_errors.test
+# description: every parser error of the `tabfm` dialect, with its exact text
+#              (each names the fix), and the functions' own errors passing through.
+# group: [anofox_tabfm]
+
+require anofox_tabfm
+
+require-env TABFM_DIALECT_TESTS 1
+
+statement ok
+LOAD anofox_tabfm
+
+# Random-weight fixture (classification + regression, max_classes 4): assert
+# parity and structure, never particular labels or values.
+statement ok
+CALL tabfm_register_model(
+  id := 'fixture', base_dir := 'test/fixtures/tabpfn',
+  classification_graph := 'graph_tabpfn_classification.onnx',
+  regression_graph := 'graph_tabpfn_regression.onnx',
+  classification_weights := 'model.safetensors',
+  regression_weights := 'model_regression.safetensors',
+  classification_tensor_map := 'tensor_map_tabpfn_classification.json',
+  regression_tensor_map := 'tensor_map_tabpfn_regression.json',
+  license := 'apache-2.0', commercial := true,
+  preprocessing_profile := 'tabpfn_v2_raw',
+  max_rows := 4096, max_features := 64, max_classes := 4)
+
+statement ok
+SET anofox_tabfm_default_model = 'fixture';
+
+statement ok
+CREATE TABLE history AS SELECT * FROM (VALUES
+  (1, 9, 42.5, 'plus', 5, true),
+  (2, 16, 55.5, 'premium', 2, false),
+  (3, 23, 68.5, 'basic', 7, true),
+  (4, 30, 81.5, 'plus', 4, true),
+  (5, 37, 94.5, 'premium', 1, false),
+  (6, 44, 107.5, 'basic', 6, true),
+  (7, 4, 30.5, 'plus', 3, false),
+  (8, 11, 43.5, 'premium', 0, false),
+  (9, 18, 56.5, 'basic', 5, true),
+  (10, 25, 69.5, 'plus', 2, false),
+  (11, 32, 82.5, 'premium', 7, true),
+  (12, 39, 95.5, 'basic', 4, true),
+  (13, 46, 108.5, 'plus', 1, false),
+  (14, 6, 31.5, 'premium', 6, true),
+  (15, 13, 44.5, 'basic', 3, false),
+  (16, 20, 57.5, 'plus', 0, false),
+  (17, 27, 70.5, 'premium', 5, true),
+  (18, 34, 83.5, 'basic', 2, false),
+  (19, 41, 96.5, 'plus', 7, true),
+  (20, 48, 109.5, 'premium', 4, true),
+  (21, 8, 32.5, 'basic', 1, false),
+  (22, 15, 45.5, 'plus', 6, true),
+  (23, 22, 58.5, 'premium', 3, false),
+  (24, 29, 71.5, 'basic', 0, false))
+  t(customer_id, tenure_months, monthly_spend, plan, support_tickets, churned);
+
+statement ok
+CREATE TABLE prospects AS SELECT * FROM (VALUES
+  (101, 12, 48.5, 'premium', 3),
+  (102, 23, 65.5, 'basic', 6),
+  (103, 34, 82.5, 'plus', 1),
+  (104, 45, 99.5, 'premium', 4),
+  (105, 11, 31.5, 'basic', 7),
+  (106, 22, 48.5, 'plus', 2),
+  (107, 33, 65.5, 'premium', 5),
+  (108, 44, 82.5, 'basic', 0),
+  (109, 10, 99.5, 'plus', 3),
+  (110, 21, 31.5, 'premium', 6),
+  (111, 32, 48.5, 'basic', 1),
+  (112, 43, 65.5, 'plus', 4),
+  (113, 9, 82.5, 'premium', 7),
+  (114, 20, 99.5, 'basic', 2))
+  t(customer_id, tenure_months, monthly_spend, plan, support_tickets);
+
+statement ok
+CREATE TABLE sold_homes AS SELECT * FROM (VALUES
+  (1, 62, 2, 'south', 1957, 367200),
+  (2, 79, 3, 'centre', 1964, 444900),
+  (3, 96, 4, 'north', 1971, 447600),
+  (4, 113, 5, 'south', 1978, 525300),
+  (5, 130, 1, 'centre', 1985, 603000),
+  (6, 147, 2, 'north', 1992, 605700),
+  (7, 164, 3, 'south', 1999, 683400),
+  (8, 51, 4, 'centre', 2006, 358100),
+  (9, 68, 5, 'north', 2013, 360800),
+  (10, 85, 1, 'south', 1950, 438500),
+  (11, 102, 2, 'centre', 1957, 516200),
+  (12, 119, 3, 'north', 1964, 518900),
+  (13, 136, 4, 'south', 1971, 596600),
+  (14, 153, 5, 'centre', 1978, 674300),
+  (15, 170, 1, 'north', 1985, 677000),
+  (16, 57, 2, 'south', 1992, 351700),
+  (17, 74, 3, 'centre', 1999, 429400),
+  (18, 91, 4, 'north', 2006, 432100))
+  t(home_id, area_sqm, rooms, district, built_year, price);
+
+statement ok
+CREATE TABLE listings AS SELECT * FROM (VALUES
+  (501, 73, 2, 'north', 1971),
+  (502, 96, 3, 'south', 1982),
+  (503, 119, 4, 'centre', 1993),
+  (504, 142, 1, 'north', 2004),
+  (505, 165, 2, 'south', 2015),
+  (506, 68, 3, 'centre', 1966),
+  (507, 91, 4, 'north', 1977),
+  (508, 114, 1, 'south', 1988),
+  (509, 137, 2, 'centre', 1999),
+  (510, 160, 3, 'north', 2010),
+  (511, 63, 4, 'south', 1961),
+  (512, 86, 1, 'centre', 1972))
+  t(home_id, area_sqm, rooms, district, built_year);
+
+statement ok
+SET current_dialect = 'tabfm';
+
+# --- No task ---
+
+statement error
+PREDICT churned FROM history;
+----
+PREDICT needs a task: write PREDICT CLASS <target> for a label or PREDICT VALUE <target> for a number.
+
+statement error
+PREDICT price FROM sold_homes FOR listings;
+----
+PREDICT needs a task: write PREDICT CLASS <target> for a label or PREDICT VALUE <target> for a number.
+
+statement error
+CROSS VALIDATE churned FROM history KEY customer_id;
+----
+CROSS VALIDATE needs a task: write CROSS VALIDATE CLASS <target> for a label or CROSS VALIDATE VALUE <target> for a number.
+
+# --- A clause given twice ---
+
+statement error
+PREDICT CLASS churned FROM history FOR prospects FEATURES (plan) FEATURES (plan);
+----
+FEATURES is given twice in PREDICT.
+
+statement error
+IMPUTE ALL FROM history FEATURES (plan) FEATURES (plan);
+----
+FEATURES is given twice in IMPUTE.
+
+statement error
+PREDICT CLASS churned FROM history FOR prospects KEEP (customer_id) KEEP (customer_id);
+----
+KEEP is given twice in PREDICT.
+
+statement error
+IMPUTE ALL FROM history KEEP (customer_id) KEEP (customer_id);
+----
+KEEP is given twice in IMPUTE.
+
+statement error
+PREDICT CLASS churned FROM history FOR prospects MODEL 'fixture' MODEL 'fixture';
+----
+MODEL is given twice in PREDICT.
+
+statement error
+IMPUTE ALL FROM history MODEL 'fixture' MODEL 'fixture';
+----
+MODEL is given twice in IMPUTE.
+
+statement error
+PREDICT CLASS churned FROM history FOR prospects WITH (seed := 1) WITH (seed := 1);
+----
+WITH is given twice in PREDICT.
+
+statement error
+IMPUTE ALL FROM history WITH (seed := 1) WITH (seed := 1);
+----
+WITH is given twice in IMPUTE.
+
+statement error
+GENERATE 3 ROWS FROM history FEATURES (plan) FEATURES (plan);
+----
+FEATURES is given twice in GENERATE.
+
+statement error
+GENERATE 3 ROWS FROM history MODEL 'fixture' MODEL 'fixture';
+----
+MODEL is given twice in GENERATE.
+
+statement error
+GENERATE 3 ROWS FROM history WITH (seed := 1) WITH (seed := 1);
+----
+WITH is given twice in GENERATE.
+
+statement error
+CROSS VALIDATE CLASS churned FROM history KEY customer_id WITH (seed := 1) WITH (seed := 2);
+----
+WITH is given twice in CROSS VALIDATE.
+
+statement error
+PREDICT VALUE price FROM sold_homes KEEP (home_id) FEATURES (rooms) keep (rooms);
+----
+KEEP is given twice in PREDICT.
+
+# --- Clauses a statement does not have ---
+
+statement error
+GENERATE 3 ROWS FROM history KEEP (customer_id);
+----
+GENERATE has no KEEP: a synthetic row has no source row to carry a key from.
+
+statement error
+CROSS VALIDATE CLASS churned FROM history KEY customer_id MODEL 'fixture';
+----
+<REGEX>:.*CROSS VALIDATE uses the default model: run SET anofox_tabfm_default_model = '.*' first\..*
+
+statement error
+CROSS VALIDATE CLASS churned FROM history KEY customer_id FOLDS 3 FEATURES (plan);
+----
+CROSS VALIDATE has no FEATURES: select the columns in the source, for example FROM (SELECT ... FROM t).
+
+statement error
+CROSS VALIDATE CLASS churned FROM history KEY customer_id FOLDS 3 KEEP (plan);
+----
+CROSS VALIDATE has no KEEP: select the columns in the source, for example FROM (SELECT ... FROM t).
+
+# --- What has its own clause (or keyword) is not a WITH option ---
+
+statement error
+PREDICT CLASS churned FROM history FOR prospects WITH (model := 'fixture');
+----
+Use the MODEL clause instead of WITH (model := ...).
+
+statement error
+PREDICT CLASS churned FROM history FOR prospects WITH (features := 'plan');
+----
+Use the FEATURES clause instead of WITH (features := ...).
+
+statement error
+PREDICT CLASS churned FROM history FOR prospects WITH (keep := 'plan');
+----
+Use the KEEP clause instead of WITH (keep := ...).
+
+statement error
+IMPUTE ALL FROM history WITH (model := 'fixture');
+----
+Use the MODEL clause instead of WITH (model := ...).
+
+statement error
+IMPUTE ALL FROM history WITH (features := 'plan');
+----
+Use the FEATURES clause instead of WITH (features := ...).
+
+statement error
+IMPUTE ALL FROM history WITH (keep := 'plan');
+----
+Use the KEEP clause instead of WITH (keep := ...).
+
+statement error
+GENERATE 3 ROWS FROM history WITH (model = 'fixture');
+----
+Use the MODEL clause instead of WITH (model := ...).
+
+statement error
+PREDICT CLASS churned FROM history WITH (task := 'regression');
+----
+The task is set by CLASS or VALUE, not by WITH (task := ...).
+
+statement error
+PREDICT VALUE price FROM sold_homes WITH (seed := 1, task = 'classification');
+----
+The task is set by CLASS or VALUE, not by WITH (task := ...).
+
+# --- CROSS VALIDATE takes seed and metric only ---
+
+statement error
+CROSS VALIDATE CLASS churned FROM history KEY customer_id WITH (k := 3);
+----
+CROSS VALIDATE accepts WITH (seed := ..., metric := ...), not k.
+
+statement error
+CROSS VALIDATE CLASS churned FROM history KEY customer_id WITH (output_mode := 3);
+----
+CROSS VALIDATE accepts WITH (seed := ..., metric := ...), not output_mode.
+
+statement error
+CROSS VALIDATE CLASS churned FROM history KEY customer_id WITH (softmax_temperature := 3);
+----
+CROSS VALIDATE accepts WITH (seed := ..., metric := ...), not softmax_temperature.
+
+# --- Option values are constants ---
+
+statement error
+PREDICT CLASS churned FROM history WITH (seed := random());
+----
+WITH (seed := ...) in PREDICT takes a constant.
+
+statement error
+IMPUTE ALL FROM history WITH (rounds := tenure_months);
+----
+WITH (rounds := ...) in IMPUTE takes a constant.
+
+statement error
+GENERATE 3 ROWS FROM history WITH (seed := (SELECT 1));
+----
+WITH (seed := ...) in GENERATE takes a constant.
+
+statement error
+CROSS VALIDATE CLASS churned FROM history KEY customer_id WITH (seed := random());
+----
+WITH (seed := ...) in CROSS VALIDATE takes a constant.
+
+# --- An option given twice ---
+
+statement error
+PREDICT CLASS churned FROM history WITH (seed := 1, seed := 2);
+----
+Option seed is given twice in WITH (...).
+
+statement error
+GENERATE 3 ROWS FROM history WITH (bins := 3, seed := 1, bins = 3);
+----
+Option bins is given twice in WITH (...).
+
+statement error
+CROSS VALIDATE CLASS churned FROM history KEY customer_id WITH (seed := 1, seed := 1);
+----
+Option seed is given twice in WITH (...).
+
+# --- No prepared parameter inside a source subquery: the source is passed on as text ---
+
+statement error
+PREPARE p1 AS PREDICT CLASS churned FROM (SELECT * FROM history WHERE tenure_months > ?);
+----
+A prepared parameter cannot be used inside a PREDICT source: the source is passed to the function as text.
+
+statement error
+PREPARE p2 AS PREDICT CLASS churned FROM history FOR (SELECT * FROM prospects WHERE plan = $1);
+----
+A prepared parameter cannot be used inside a PREDICT source: the source is passed to the function as text.
+
+statement error
+PREPARE p3 AS IMPUTE ALL FROM (SELECT * FROM history WHERE plan = $plan);
+----
+A prepared parameter cannot be used inside a IMPUTE source: the source is passed to the function as text.
+
+statement error
+PREPARE p4 AS GENERATE 3 ROWS FROM (SELECT * FROM history WHERE tenure_months > $1);
+----
+A prepared parameter cannot be used inside a GENERATE source: the source is passed to the function as text.
+
+statement error
+PREPARE p5 AS CROSS VALIDATE CLASS churned FROM (SELECT * FROM history WHERE tenure_months > ?) KEY customer_id;
+----
+A prepared parameter cannot be used inside a CROSS VALIDATE source: the source is passed to the function as text.
+
+# --- The functions' own errors pass through unchanged ---
+
+statement error
+SELECT * FROM anofox_tabfm_classify('history', 'churn_typo');
+----
+churn_typo
+
+statement error
+PREDICT CLASS churn_typo FROM history;
+----
+churn_typo
+
+statement error
+SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'prospects', features := ['plan', 'plam']);
+----
+features := [...] names 'plam', which matched no column
+
+statement error
+PREDICT CLASS churned FROM history FOR prospects FEATURES (plan, plam);
+----
+features := [...] names 'plam', which matched no column
+
+statement error
+SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'prospects', keep := ['id_typo']);
+----
+keep := [...] names 'id_typo', which matched no column
+
+statement error
+PREDICT CLASS churned FROM history FOR prospects KEEP (id_typo);
+----
+keep := [...] names 'id_typo', which matched no column
+
+statement error
+SELECT * FROM anofox_tabfm_impute('history', keep := ['id_typo']);
+----
+keep := [...] names 'id_typo', which matched no column
+
+statement error
+IMPUTE ALL FROM history KEEP (id_typo);
+----
+keep := [...] names 'id_typo', which matched no column
+
+statement error
+SELECT * FROM anofox_tabfm_classify('history', 'churned', opts := MAP{'nonsense': '1'});
+----
+unknown option 'nonsense'
+
+statement error
+PREDICT CLASS churned FROM history WITH (nonsense := 1);
+----
+unknown option 'nonsense'
+
+statement error
+SELECT * FROM anofox_tabfm_generate('history', 3, opts := MAP{'nonsense': '1'});
+----
+unknown option 'nonsense'
+
+statement error
+GENERATE 3 ROWS FROM history WITH (nonsense := 1);
+----
+unknown option 'nonsense'
+
+statement error
+SELECT * FROM anofox_tabfm_classify('history', 'churned', model := 'no-such-model');
+----
+unknown model 'no-such-model'
+
+statement error
+PREDICT CLASS churned FROM history MODEL 'no-such-model';
+----
+unknown model 'no-such-model'
+
+statement error
+SELECT * FROM anofox_tabfm_classify('no_such_table', 'churned');
+----
+no_such_table
+
+statement error
+PREDICT CLASS churned FROM no_such_table;
+----
+no_such_table
+
+statement error
+SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'listings');
+----
+must expose the same feature
+
+statement error
+PREDICT CLASS churned FROM history FOR listings;
+----
+must expose the same feature
+
+statement error
+SELECT * FROM anofox_tabfm_cross_validate('history', 'churned', 'customer_id', metric := 'tabfm_nope');
+----
+unknown metric tabfm_nope
+
+statement error
+CROSS VALIDATE CLASS churned FROM history KEY customer_id WITH (metric := 'tabfm_nope');
+----
+unknown metric tabfm_nope
+
+# --- A failed statement leaves the session usable ---
+
+statement ok
+CREATE TABLE after_errors AS PREDICT CLASS churned FROM history FOR prospects;
+
+query I
+SELECT count(*) FROM after_errors;
+----
+14

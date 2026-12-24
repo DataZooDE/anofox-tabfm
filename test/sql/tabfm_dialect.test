@@ -1,0 +1,1450 @@
+# name: test/sql/tabfm_dialect.test
+# description: every statement of the `tabfm` SQL dialect returns exactly what
+#              the anofox_tabfm_* call it stands for returns. Each check runs
+#              both sides into d and f and asserts EXCEPT ALL is empty in both
+#              directions, d is not empty and the column names and types match.
+# group: [anofox_tabfm]
+
+require anofox_tabfm
+
+require-env TABFM_DIALECT_TESTS 1
+
+statement ok
+LOAD anofox_tabfm
+
+# Random-weight fixture (classification + regression, max_classes 4): assert
+# parity and structure, never particular labels or values.
+statement ok
+CALL tabfm_register_model(
+  id := 'fixture', base_dir := 'test/fixtures/tabpfn',
+  classification_graph := 'graph_tabpfn_classification.onnx',
+  regression_graph := 'graph_tabpfn_regression.onnx',
+  classification_weights := 'model.safetensors',
+  regression_weights := 'model_regression.safetensors',
+  classification_tensor_map := 'tensor_map_tabpfn_classification.json',
+  regression_tensor_map := 'tensor_map_tabpfn_regression.json',
+  license := 'apache-2.0', commercial := true,
+  preprocessing_profile := 'tabpfn_v2_raw',
+  max_rows := 4096, max_features := 64, max_classes := 4)
+
+statement ok
+SET anofox_tabfm_default_model = 'fixture';
+
+statement ok
+CREATE TABLE history AS SELECT * FROM (VALUES
+  (1, 9, 42.5, 'plus', 5, true),
+  (2, 16, 55.5, 'premium', 2, false),
+  (3, 23, 68.5, 'basic', 7, true),
+  (4, 30, 81.5, 'plus', 4, true),
+  (5, 37, 94.5, 'premium', 1, false),
+  (6, 44, 107.5, 'basic', 6, true),
+  (7, 4, 30.5, 'plus', 3, false),
+  (8, 11, 43.5, 'premium', 0, false),
+  (9, 18, 56.5, 'basic', 5, true),
+  (10, 25, 69.5, 'plus', 2, false),
+  (11, 32, 82.5, 'premium', 7, true),
+  (12, 39, 95.5, 'basic', 4, true),
+  (13, 46, 108.5, 'plus', 1, false),
+  (14, 6, 31.5, 'premium', 6, true),
+  (15, 13, 44.5, 'basic', 3, false),
+  (16, 20, 57.5, 'plus', 0, false),
+  (17, 27, 70.5, 'premium', 5, true),
+  (18, 34, 83.5, 'basic', 2, false),
+  (19, 41, 96.5, 'plus', 7, true),
+  (20, 48, 109.5, 'premium', 4, true),
+  (21, 8, 32.5, 'basic', 1, false),
+  (22, 15, 45.5, 'plus', 6, true),
+  (23, 22, 58.5, 'premium', 3, false),
+  (24, 29, 71.5, 'basic', 0, false))
+  t(customer_id, tenure_months, monthly_spend, plan, support_tickets, churned);
+
+statement ok
+CREATE TABLE prospects AS SELECT * FROM (VALUES
+  (101, 12, 48.5, 'premium', 3),
+  (102, 23, 65.5, 'basic', 6),
+  (103, 34, 82.5, 'plus', 1),
+  (104, 45, 99.5, 'premium', 4),
+  (105, 11, 31.5, 'basic', 7),
+  (106, 22, 48.5, 'plus', 2),
+  (107, 33, 65.5, 'premium', 5),
+  (108, 44, 82.5, 'basic', 0),
+  (109, 10, 99.5, 'plus', 3),
+  (110, 21, 31.5, 'premium', 6),
+  (111, 32, 48.5, 'basic', 1),
+  (112, 43, 65.5, 'plus', 4),
+  (113, 9, 82.5, 'premium', 7),
+  (114, 20, 99.5, 'basic', 2))
+  t(customer_id, tenure_months, monthly_spend, plan, support_tickets);
+
+statement ok
+CREATE TABLE sold_homes AS SELECT * FROM (VALUES
+  (1, 62, 2, 'south', 1957, 367200),
+  (2, 79, 3, 'centre', 1964, 444900),
+  (3, 96, 4, 'north', 1971, 447600),
+  (4, 113, 5, 'south', 1978, 525300),
+  (5, 130, 1, 'centre', 1985, 603000),
+  (6, 147, 2, 'north', 1992, 605700),
+  (7, 164, 3, 'south', 1999, 683400),
+  (8, 51, 4, 'centre', 2006, 358100),
+  (9, 68, 5, 'north', 2013, 360800),
+  (10, 85, 1, 'south', 1950, 438500),
+  (11, 102, 2, 'centre', 1957, 516200),
+  (12, 119, 3, 'north', 1964, 518900),
+  (13, 136, 4, 'south', 1971, 596600),
+  (14, 153, 5, 'centre', 1978, 674300),
+  (15, 170, 1, 'north', 1985, 677000),
+  (16, 57, 2, 'south', 1992, 351700),
+  (17, 74, 3, 'centre', 1999, 429400),
+  (18, 91, 4, 'north', 2006, 432100))
+  t(home_id, area_sqm, rooms, district, built_year, price);
+
+statement ok
+CREATE TABLE listings AS SELECT * FROM (VALUES
+  (501, 73, 2, 'north', 1971),
+  (502, 96, 3, 'south', 1982),
+  (503, 119, 4, 'centre', 1993),
+  (504, 142, 1, 'north', 2004),
+  (505, 165, 2, 'south', 2015),
+  (506, 68, 3, 'centre', 1966),
+  (507, 91, 4, 'north', 1977),
+  (508, 114, 1, 'south', 1988),
+  (509, 137, 2, 'centre', 1999),
+  (510, 160, 3, 'north', 2010),
+  (511, 63, 4, 'south', 1961),
+  (512, 86, 1, 'centre', 1972))
+  t(home_id, area_sqm, rooms, district, built_year);
+
+statement ok
+CREATE TABLE gappy AS SELECT customer_id, CASE WHEN customer_id % 5 = 0 THEN NULL ELSE tenure_months END AS tenure_months,
+  CASE WHEN customer_id % 7 = 0 THEN NULL ELSE monthly_spend END AS monthly_spend,
+  CASE WHEN customer_id % 6 = 0 THEN NULL ELSE plan END AS plan, support_tickets FROM history;
+
+statement ok
+CREATE TABLE open_book AS SELECT * FROM history UNION ALL BY NAME SELECT * FROM prospects;
+
+statement ok
+CREATE TABLE home_book AS SELECT * FROM sold_homes UNION ALL BY NAME SELECT * FROM listings;
+
+# --- Enabling: the dialect is a per-session setting ---
+
+statement ok
+SET current_dialect = 'tabfm';
+
+# --- Mapping table: PREDICT CLASS / VALUE, with and without FOR ---
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM history FOR prospects;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'prospects');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM open_book;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('open_book', 'churned');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT VALUE price FROM sold_homes FOR listings;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_regress('sold_homes', 'price', test := 'listings');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT VALUE price FROM home_book;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_regress('home_book', 'price');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS PREDICT VALUE price FROM home_book;
+
+query III
+SELECT count(*), count(*) FILTER (WHERE is_training), count(*) FILTER (WHERE NOT is_training) FROM d;
+----
+30	18	12
+
+# --- Mapping table: IMPUTE columns / ALL ---
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+IMPUTE tenure_months, plan FROM gappy;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_impute('gappy', columns := ['tenure_months', 'plan']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+IMPUTE plan FROM gappy;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_impute('gappy', columns := ['plan']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+IMPUTE ALL FROM gappy;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_impute('gappy');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+# --- Mapping table: GENERATE n ROWS ---
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+GENERATE 9 ROWS FROM history;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_generate('history', 9);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+GENERATE 1 ROWS FROM history;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_generate('history', 1);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+# --- Mapping table: CROSS VALIDATE (FOLDS given and omitted) ---
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+CROSS VALIDATE CLASS churned FROM history KEY customer_id FOLDS 3;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_cross_validate('history', 'churned', 'customer_id', k := 3, task := 'classification');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f)),
+       (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+CROSS VALIDATE CLASS churned FROM history KEY customer_id;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_cross_validate('history', 'churned', 'customer_id', task := 'classification');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f)),
+       (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+CROSS VALIDATE VALUE price FROM sold_homes KEY home_id FOLDS 3;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_cross_validate('sold_homes', 'price', 'home_id', k := 3, task := 'regression');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f)),
+       (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+# --- Each clause alone ---
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM history FOR prospects FEATURES (tenure_months, plan);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'prospects', features := ['tenure_months', 'plan']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM history FOR prospects KEEP (customer_id);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'prospects', keep := ['customer_id']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT VALUE price FROM sold_homes FOR listings KEEP (home_id);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_regress('sold_homes', 'price', test := 'listings', keep := ['home_id']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT VALUE price FROM home_book FEATURES (area_sqm, rooms);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_regress('home_book', 'price', features := ['area_sqm', 'rooms']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+IMPUTE plan FROM gappy FEATURES (plan, support_tickets);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_impute('gappy', columns := ['plan'], features := ['plan', 'support_tickets']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+IMPUTE ALL FROM gappy KEEP (customer_id);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_impute('gappy', keep := ['customer_id']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+GENERATE 6 ROWS FROM history FEATURES (plan, support_tickets);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_generate('history', 6, features := ['plan', 'support_tickets']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+# --- MODEL: a second model with other weights, so a dropped clause changes the result ---
+
+statement ok
+CALL tabfm_register_model(
+  id := 'clf-only', base_dir := 'test/fixtures',
+  classification_graph := 'graph_fixture.onnx',
+  classification_weights := 'model.safetensors',
+  classification_tensor_map := 'tensor_map_fixture.json',
+  license := 'fixture-mit', preprocessing_profile := 'tabfm_v1_minimal', max_classes := 3);
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM history FOR prospects MODEL 'clf-only';
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'prospects', model := 'clf-only');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+IMPUTE plan FROM gappy FEATURES (plan, support_tickets) MODEL 'clf-only';
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_impute('gappy', columns := ['plan'], features := ['plan', 'support_tickets'], model := 'clf-only');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+GENERATE 6 ROWS FROM history FEATURES (plan) MODEL 'clf-only';
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_generate('history', 6, features := ['plan'], model := 'clf-only');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement error
+PREDICT VALUE price FROM sold_homes FOR listings MODEL 'clf-only';
+----
+does not support task 'regression'
+
+# --- WITH: options become opts := MAP{...} with text values; := and = both work ---
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM history FOR prospects WITH (seed := 7);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'prospects', opts := MAP{'seed': '7'});
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM history FOR prospects WITH (output_mode := 'compact');
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'prospects', opts := MAP{'output_mode': 'compact'});
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM history FOR prospects WITH (softmax_temperature = 2.5, seed = 3);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'prospects', opts := MAP{'softmax_temperature': '2.5', 'seed': '3'});
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT VALUE price FROM sold_homes FOR listings WITH (seed := 7);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_regress('sold_homes', 'price', test := 'listings', opts := MAP{'seed': '7'});
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+IMPUTE ALL FROM gappy WITH (rounds := 2, seed = 5);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_impute('gappy', opts := MAP{'rounds': '2', 'seed': '5'});
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+GENERATE 12 ROWS FROM history WITH (seed := 42, temperature = 2.0, bins := 3);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_generate('history', 12, opts := MAP{'seed': '42', 'temperature': '2.0', 'bins': '3'});
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+CROSS VALIDATE VALUE price FROM sold_homes KEY home_id FOLDS 3 WITH (seed := 7, metric := 'tabfm_mae');
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_cross_validate('sold_homes', 'price', 'home_id', k := 3, task := 'regression', seed := 7, metric := 'tabfm_mae');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f)),
+       (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+CROSS VALIDATE CLASS churned FROM history KEY customer_id WITH (seed = 11);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_cross_validate('history', 'churned', 'customer_id', task := 'classification', seed := 11);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f)),
+       (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+# --- Clauses combined, in every kind of order ---
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM history FOR prospects FEATURES (tenure_months, plan) KEEP (customer_id) MODEL 'fixture' WITH (seed := 9);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'prospects', features := ['tenure_months', 'plan'], keep := ['customer_id'], model := 'fixture', opts := MAP{'seed': '9'});
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM history FOR prospects WITH (seed := 9) MODEL 'fixture' KEEP (customer_id) FEATURES (tenure_months, plan);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'prospects', features := ['tenure_months', 'plan'], keep := ['customer_id'], model := 'fixture', opts := MAP{'seed': '9'});
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM history FOR prospects KEEP (customer_id) FEATURES (tenure_months, plan) WITH (seed := 9) MODEL 'fixture';
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'prospects', features := ['tenure_months', 'plan'], keep := ['customer_id'], model := 'fixture', opts := MAP{'seed': '9'});
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM history FOR prospects MODEL 'fixture' WITH (seed := 9) FEATURES (tenure_months, plan) KEEP (customer_id);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'prospects', features := ['tenure_months', 'plan'], keep := ['customer_id'], model := 'fixture', opts := MAP{'seed': '9'});
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+IMPUTE plan FROM gappy WITH (seed := 9) MODEL 'fixture' KEEP (customer_id) FEATURES (plan, tenure_months);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_impute('gappy', columns := ['plan'], features := ['plan', 'tenure_months'], keep := ['customer_id'], model := 'fixture', opts := MAP{'seed': '9'});
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+GENERATE 7 ROWS FROM history WITH (seed := 9) MODEL 'fixture' FEATURES (plan, tenure_months);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_generate('history', 7, features := ['plan', 'tenure_months'], model := 'fixture', opts := MAP{'seed': '9'});
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+# --- Keywords are case-insensitive ---
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+predict class churned from history for prospects features (tenure_months, plan) keep (customer_id) model 'fixture' with (seed := 9);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'prospects', features := ['tenure_months', 'plan'], keep := ['customer_id'], model := 'fixture', opts := MAP{'seed': '9'});
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+Predict Value price From sold_homes For listings;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_regress('sold_homes', 'price', test := 'listings');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+impute all from gappy;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_impute('gappy');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+generate 4 rows from history;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_generate('history', 4);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+cross validate class churned from history key customer_id folds 3;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_cross_validate('history', 'churned', 'customer_id', k := 3, task := 'classification');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f)),
+       (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+# --- Qualified names: schema and attached database ---
+
+statement ok
+CREATE SCHEMA "Sales Ops";
+
+statement ok
+CREATE TABLE "Sales Ops"."Churn History" AS SELECT * FROM history;
+
+statement ok
+ATTACH ':memory:' AS warehouse;
+
+statement ok
+CREATE TABLE warehouse.main.prospects AS SELECT * FROM prospects;
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM "Sales Ops"."Churn History" FOR warehouse.main.prospects;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('"Sales Ops"."Churn History"', 'churned', test := 'warehouse.main.prospects');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+GENERATE 3 ROWS FROM main.history;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_generate('main.history', 3);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+# --- Quoted names: spaces, mixed case, an embedded quote ---
+
+statement ok
+CREATE TABLE "O'Brien ""VIP"" Customers" AS SELECT customer_id AS "Customer Id", tenure_months AS "Tenure (months)",
+  monthly_spend AS "Monthly'Spend", plan AS "Plan ""Type""", churned AS "Has Churned?" FROM history;
+
+statement ok
+CREATE TABLE "Open Leads" AS SELECT * EXCLUDE ("Has Churned?") FROM "O'Brien ""VIP"" Customers" WHERE "Customer Id" <= 12;
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS "Has Churned?" FROM "O'Brien ""VIP"" Customers" FOR "Open Leads" FEATURES ("Tenure (months)", "Monthly'Spend", "Plan ""Type""") KEEP ("Customer Id");
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('"O''Brien ""VIP"" Customers"', 'Has Churned?', test := '"Open Leads"', features := ['Tenure (months)', 'Monthly''Spend', 'Plan "Type"'], keep := ['Customer Id']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+IMPUTE "Plan ""Type""" FROM "O'Brien ""VIP"" Customers" KEEP ("Customer Id");
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_impute('"O''Brien ""VIP"" Customers"', columns := ['Plan "Type"'], keep := ['Customer Id']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS "Plan ""Type""" FROM "O'Brien ""VIP"" Customers";
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('"O''Brien ""VIP"" Customers"', 'Plan "Type"');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+GENERATE 5 ROWS FROM "O'Brien ""VIP"" Customers";
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_generate('"O''Brien ""VIP"" Customers"', 5);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE TABLE "VIP ""Gold"" Customers" AS SELECT * FROM "O'Brien ""VIP"" Customers";
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+CROSS VALIDATE CLASS "Has Churned?" FROM "VIP ""Gold"" Customers" KEY "Customer Id" FOLDS 3;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_cross_validate('"VIP ""Gold"" Customers"', 'Has Churned?', '"Customer Id"', k := 3, task := 'classification');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f)),
+       (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+# --- File literals: the path is passed on as a quoted string ---
+
+statement ok
+COPY history TO '__TEST_DIR__/dialect_history.csv' (HEADER);
+
+statement ok
+COPY prospects TO '__TEST_DIR__/dialect_prospects.csv' (HEADER);
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM '__TEST_DIR__/dialect_history.csv' FOR '__TEST_DIR__/dialect_prospects.csv' KEEP (customer_id);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('''__TEST_DIR__/dialect_history.csv''', 'churned', test := '''__TEST_DIR__/dialect_prospects.csv''', keep := ['customer_id']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+IMPUTE ALL FROM '__TEST_DIR__/dialect_history.csv';
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_impute('''__TEST_DIR__/dialect_history.csv''');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+GENERATE 5 ROWS FROM '__TEST_DIR__/dialect_history.csv';
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_generate('''__TEST_DIR__/dialect_history.csv''', 5);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+# --- Subquery sources, including string literals with quotes ---
+
+statement ok
+CREATE TABLE noted AS SELECT *, CASE WHEN customer_id % 4 = 0 THEN 'o''brien' ELSE 'say "hi"; -- no' END AS note FROM history;
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM (SELECT * FROM noted WHERE note <> 'o''brien' AND note LIKE '%"hi"; --%') FOR (SELECT *, 'it''s new' AS note FROM prospects WHERE plan IN ('basic', 'plus')) KEEP (customer_id);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('(SELECT * FROM noted WHERE note <> ''o''''brien'' AND note LIKE ''%"hi"; --%'')', 'churned', test := '(SELECT *, ''it''''s new'' AS note FROM prospects WHERE plan IN (''basic'', ''plus''))', keep := ['customer_id']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+IMPUTE ALL FROM (SELECT * FROM gappy WHERE plan IS NULL OR plan <> 'x''y');
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_impute('(SELECT * FROM gappy WHERE plan IS NULL OR plan <> ''x''''y'')');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+GENERATE 6 ROWS FROM (SELECT plan, support_tickets FROM history WHERE plan <> 'o''brien');
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_generate('(SELECT plan, support_tickets FROM history WHERE plan <> ''o''''brien'')', 6);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+CROSS VALIDATE CLASS churned FROM (SELECT customer_id, tenure_months, plan, churned FROM history WHERE tenure_months > 3) KEY customer_id FOLDS 3;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_cross_validate('(SELECT customer_id, tenure_months, plan, churned FROM history WHERE tenure_months > 3)', 'churned', 'customer_id', k := 3, task := 'classification');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f)),
+       (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+# --- Composition: ORDER BY / LIMIT, FROM, CTE, CTAS, INSERT, EXPLAIN ---
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM history FOR prospects KEEP (customer_id) ORDER BY customer_id DESC LIMIT 5;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'prospects', keep := ['customer_id']) ORDER BY customer_id DESC LIMIT 5;
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+query I
+SELECT string_agg(customer_id, ',' ORDER BY customer_id) FROM d;
+----
+110,111,112,113,114
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+SELECT p.customer_id, p.yhat FROM (PREDICT CLASS churned FROM history FOR prospects KEEP (customer_id)) p WHERE p.customer_id > 105;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT p.customer_id, p.yhat FROM anofox_tabfm_classify('history', 'churned', test := 'prospects', keep := ['customer_id']) p WHERE p.customer_id > 105;
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+WITH scored AS (PREDICT CLASS churned FROM history FOR prospects KEEP (customer_id)) SELECT yhat, count(*) AS n FROM scored GROUP BY yhat;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+WITH scored AS (SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'prospects', keep := ['customer_id'])) SELECT yhat, count(*) AS n FROM scored GROUP BY yhat;
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+SELECT s.customer_id, pr.plan, s.yhat FROM (PREDICT CLASS churned FROM history FOR prospects KEEP (customer_id)) s JOIN prospects pr USING (customer_id);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT s.customer_id, pr.plan, s.yhat FROM anofox_tabfm_classify('history', 'churned', test := 'prospects', keep := ['customer_id']) s JOIN prospects pr USING (customer_id);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE TABLE ins (customer_id BIGINT, tenure_months BIGINT, monthly_spend DOUBLE, plan VARCHAR, support_tickets BIGINT, churned BOOLEAN, yhat VARCHAR, yhat_score DOUBLE, is_training BOOLEAN, proba MAP(VARCHAR, DOUBLE));
+
+statement ok
+INSERT INTO ins PREDICT CLASS churned FROM history FOR prospects KEEP (customer_id);
+
+query II
+SELECT count(*), count(DISTINCT customer_id) FROM ins;
+----
+14	14
+
+statement ok
+EXPLAIN PREDICT CLASS churned FROM history FOR prospects KEEP (customer_id);
+
+statement ok
+EXPLAIN IMPUTE ALL FROM gappy;
+
+statement ok
+EXPLAIN GENERATE 3 ROWS FROM history;
+
+statement ok
+EXPLAIN CROSS VALIDATE CLASS churned FROM history KEY customer_id;
+
+statement ok
+CREATE VIEW scored_view AS PREDICT CLASS churned FROM history FOR prospects KEEP (customer_id);
+
+query I
+SELECT count(*) FROM scored_view;
+----
+14
+
+# --- Composition: a statement as the source of another statement ---
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM (IMPUTE ALL FROM history) FOR (IMPUTE ALL FROM prospects) KEEP (customer_id);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('(SELECT * FROM anofox_tabfm_impute(''history''))', 'churned', test := '(SELECT * FROM anofox_tabfm_impute(''prospects''))', keep := ['customer_id']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM (IMPUTE plan FROM open_book KEEP (customer_id)) KEEP (customer_id);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('(SELECT * FROM anofox_tabfm_impute(''open_book'', columns := [''plan''], keep := [''customer_id'']))', 'churned', keep := ['customer_id']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+GENERATE 5 ROWS FROM (IMPUTE ALL FROM gappy);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_generate('(SELECT * FROM anofox_tabfm_impute(''gappy''))', 5);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+# --- An outer CTE IS visible inside a source (as it is to the function form) ---
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+WITH recent_only AS (SELECT * FROM open_book WHERE customer_id > 10)
+PREDICT CLASS churned FROM recent_only;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+WITH recent_only AS (SELECT * FROM open_book WHERE customer_id > 10)
+SELECT * FROM anofox_tabfm_classify('recent_only', 'churned');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+WITH recent_only AS (SELECT * FROM open_book WHERE customer_id > 10)
+PREDICT CLASS churned FROM (SELECT * FROM recent_only);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+WITH recent_only AS (SELECT * FROM open_book WHERE customer_id > 10)
+SELECT * FROM anofox_tabfm_classify('(SELECT * FROM recent_only)', 'churned');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+WITH recent_only AS (SELECT * FROM open_book WHERE customer_id > 10)
+IMPUTE ALL FROM recent_only;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+WITH recent_only AS (SELECT * FROM open_book WHERE customer_id > 10)
+SELECT * FROM anofox_tabfm_impute('recent_only');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+WITH recent_only AS (SELECT * FROM open_book WHERE customer_id > 10)
+GENERATE 4 ROWS FROM recent_only;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+WITH recent_only AS (SELECT * FROM open_book WHERE customer_id > 10)
+SELECT * FROM anofox_tabfm_generate('recent_only', 4);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+WITH recent_only AS (SELECT * FROM open_book WHERE customer_id > 10)
+CROSS VALIDATE CLASS churned FROM recent_only KEY customer_id FOLDS 3;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+WITH recent_only AS (SELECT * FROM open_book WHERE customer_id > 10)
+SELECT * FROM anofox_tabfm_cross_validate('recent_only', 'churned', 'customer_id', k := 3, task := 'classification');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f)),
+       (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+query I
+SELECT count(*) FROM (IMPUTE ALL FROM open_book);
+----
+38
+
+# --- RESET current_dialect: the statements are gone, the functions remain ---
+
+statement ok
+RESET current_dialect;
+
+statement error
+PREDICT CLASS churned FROM history FOR prospects;
+----
+Parser Error
+
+statement error
+IMPUTE ALL FROM gappy;
+----
+Parser Error
+
+query I
+SELECT count(*) FROM anofox_tabfm_classify('history', 'churned', test := 'prospects', keep := ['customer_id']);
+----
+14
+
+statement ok
+SET current_dialect = 'tabfm';
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS churned FROM history FOR prospects KEEP (customer_id);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('history', 'churned', test := 'prospects', keep := ['customer_id']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+# --- CROSS VALIDATE over a source that carries a single quote (string literal, file, table name) ---
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+CROSS VALIDATE CLASS churned FROM (SELECT customer_id, tenure_months, plan, churned FROM history WHERE plan <> 'it''s') KEY customer_id FOLDS 3;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_cross_validate('(SELECT customer_id, tenure_months, plan, churned FROM history WHERE plan <> ''it''''s'')', 'churned', 'customer_id', k := 3, task := 'classification');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f)),
+       (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+CROSS VALIDATE CLASS churned FROM '__TEST_DIR__/dialect_history.csv' KEY customer_id FOLDS 3;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_cross_validate('''__TEST_DIR__/dialect_history.csv''', 'churned', 'customer_id', k := 3, task := 'classification');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f)),
+       (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+CROSS VALIDATE CLASS "Has Churned?" FROM "O'Brien ""VIP"" Customers" KEY "Customer Id" FOLDS 3;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_cross_validate('"O''Brien ""VIP"" Customers"', 'Has Churned?', '"Customer Id"', k := 3, task := 'classification');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f)),
+       (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+# --- Parquet file literal (last: `require parquet` skips what follows when absent) ---
+
+require parquet
+
+statement ok
+COPY history TO '__TEST_DIR__/dialect_history.parquet' (FORMAT parquet);
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+IMPUTE ALL FROM '__TEST_DIR__/dialect_history.parquet';
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_impute('''__TEST_DIR__/dialect_history.parquet''');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true

@@ -32,6 +32,14 @@ BUILD_ROOT:=$(or $(TABFM_BUILD_ROOT),build)
 # No LSan suppressions: the one leak that needed them was inside ONNX Runtime, which no build links any more.
 TABFM_TEST_ENV = DATAZOO_DISABLE_TELEMETRY=1
 
+# The `tabfm` SQL dialect needs DuckDB 2.0+ and sqllogictest cannot test the version, so the dialect test files
+# `require-env TABFM_DIALECT_TESTS 1`. Set it exactly when the DuckDB tree being built (DUCKDB_SRCDIR, from
+# extension-ci-tools; its default carries literal quotes) has the dialect extension point.
+TABFM_DUCKDB_SRC := $(patsubst %/,%,$(subst ",,$(DUCKDB_SRCDIR)))
+ifneq ($(wildcard $(TABFM_DUCKDB_SRC)/src/include/duckdb/parser/peg/dialect_extension.hpp),)
+TABFM_TEST_ENV += TABFM_DIALECT_TESTS=1
+endif
+
 test_release_internal:
 	$(TABFM_TEST_ENV) ./$(BUILD_ROOT)/release/test/unittest "test/*"
 	$(TABFM_TEST_ENV) ./$(BUILD_ROOT)/release/test/unittest "[tabfm]"
