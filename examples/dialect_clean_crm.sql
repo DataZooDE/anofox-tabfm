@@ -1,5 +1,6 @@
 -- A CRM table with gaps: fill them and predict from the result, with the tabfm
--- SQL dialect. DuckDB 2.0+ only.
+-- SQL dialect. Needs DuckDB 2.0+ and an
+-- anofox_tabfm release newer than 2026.12.09.
 --
 -- Run:  duckdb :memory: < examples/dialect_clean_crm.sql
 -- Needs: CALL tabfm_download('classification', model := 'mitra');
@@ -36,10 +37,10 @@ SELECT count(*) FILTER (age IS NULL) AS no_age, count(*) FILTER (income IS NULL)
        count(*) FILTER (segment IS NULL) AS no_segment, count(*) FILTER (responded IS NULL) AS to_score
 FROM crm_contacts;
 
--- 2. Look at the filled table on its own. KEEP passes the id through without
---    letting it influence the fills.
+-- 2. Look at the filled table on its own. KEEP passes the id and the answer
+--    through without letting them influence the fills.
 CREATE TABLE crm_filled AS
-IMPUTE age, income, segment FROM crm_contacts KEEP (contact_id) MODEL 'mitra';
+IMPUTE age, income, segment FROM crm_contacts KEEP (contact_id, responded) MODEL 'mitra';
 
 SELECT count(*) FILTER (age IS NULL OR income IS NULL OR segment IS NULL) AS still_missing FROM crm_filled;
 
@@ -47,7 +48,7 @@ SELECT count(*) FILTER (age IS NULL OR income IS NULL OR segment IS NULL) AS sti
 .print 'Contacts without an answer, most likely responders first'
 SELECT contact_id, yhat AS will_respond, proba['true'] AS response_probability
 FROM (PREDICT CLASS responded
-      FROM (IMPUTE age, income, segment FROM crm_contacts KEEP (contact_id) MODEL 'mitra')
+      FROM (IMPUTE age, income, segment FROM crm_contacts KEEP (contact_id, responded) MODEL 'mitra')
       KEEP (contact_id)
       MODEL 'mitra')
 WHERE NOT is_training

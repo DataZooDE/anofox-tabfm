@@ -60,6 +60,9 @@ tabfm_impute  (data [, columns] [, features] [, opts] [, model] [, keep])  -- fi
 
 ### SQL dialect (DuckDB 2.0+ only)
 
+The SQL dialect needs DuckDB 2.0+ and an anofox_tabfm release newer than 2026.12.09. If either is not met or is
+unknown, use the function form.
+
 ```text
 IMPUTE <column>[, <column>...] | ALL FROM <source> [FEATURES (...)] [KEEP (...)] [MODEL '<id>'] [WITH (...)]
 GENERATE <n> ROWS FROM <source> [FEATURES (...)] [MODEL '<id>'] [WITH (...)]
@@ -68,14 +71,14 @@ GENERATE <n> ROWS FROM <source> [FEATURES (...)] [MODEL '<id>'] [WITH (...)]
 ```sql
 -- DuckDB 2.0+
 SET current_dialect = 'tabfm';
-IMPUTE age, income, segment FROM crm_contacts KEEP (contact_id) MODEL 'mitra';
+IMPUTE age, income, segment FROM crm_contacts KEEP (contact_id, responded) MODEL 'mitra';
 
 CREATE TABLE synthetic_customers AS
 GENERATE 500 ROWS FROM (SELECT * EXCLUDE (customer_id) FROM history) MODEL 'mitra' WITH (seed := 7);
 ```
 
-Same results as the functions. `GENERATE` has no `KEEP`. Use the function form on DuckDB 1.5.6 or an unknown
-version, in scripts that must run on both, and in application code with prepared statements.
+Same results as the functions. `GENERATE` has no `KEEP`. Use the function form on DuckDB 1.5.6, on an extension
+release 2026.12.09 or older, when either version is unknown, in scripts that must run on both, and in application code with prepared statements.
 
 ## Options
 

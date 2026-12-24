@@ -117,7 +117,10 @@ SELECT * FROM tabfm_cross_validate('sold_homes', 'price', 'home_id', k := 3,
                                    task := 'regression', metric := 'tabfm_mae');
 ```
 
-On DuckDB 2.0+ the SQL dialect has a statement for it:
+The SQL dialect needs DuckDB 2.0+ and an anofox_tabfm release newer than 2026.12.09. If either is not met or is
+unknown, use the function form.
+
+The dialect's statement for cross-validation:
 `CROSS VALIDATE CLASS|VALUE <target> FROM <source> KEY <column> [FOLDS <k>] [WITH (seed := ..., metric := ...)]`.
 It has no `MODEL`, `FEATURES` or `KEEP`: set the default model and select the columns in the source.
 
@@ -130,7 +133,8 @@ CROSS VALIDATE CLASS churned
     KEY customer_id FOLDS 5;
 ```
 
-Use the function on DuckDB 1.5.6, on an unknown version, or in a script that must run on both.
+Use the function on DuckDB 1.5.6, on an extension release 2026.12.09 or older, when either version is unknown, or
+in a script that must run on both DuckDB versions.
 
 Comparing models by CV means one run per model, switching the default:
 

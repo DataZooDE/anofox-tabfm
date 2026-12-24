@@ -196,7 +196,7 @@ statement ok
 CREATE TABLE will_respond AS
 SELECT contact_id, yhat AS will_respond, proba['true'] AS response_probability
 FROM (PREDICT CLASS responded
-      FROM (IMPUTE age, income, segment FROM crm_contacts KEEP (contact_id) MODEL 'fixture')
+      FROM (IMPUTE age, income, segment FROM crm_contacts KEEP (contact_id, responded) MODEL 'fixture')
       KEEP (contact_id)
       MODEL 'fixture')
 WHERE NOT is_training
@@ -215,7 +215,7 @@ SELECT string_agg(contact_id, ',' ORDER BY contact_id) FROM will_respond;
 statement ok
 CREATE TABLE crm_scored AS
 PREDICT CLASS responded
-      FROM (IMPUTE age, income, segment FROM crm_contacts KEEP (contact_id) MODEL 'fixture')
+      FROM (IMPUTE age, income, segment FROM crm_contacts KEEP (contact_id, responded) MODEL 'fixture')
       KEEP (contact_id)
       MODEL 'fixture';
 
@@ -229,6 +229,27 @@ SELECT count(*) FROM crm_scored s JOIN crm_contacts c USING (contact_id)
 WHERE s.age <> c.age OR s.income <> c.income OR s.segment <> c.segment;
 ----
 0
+
+# The inner KEEP holds `responded` back, so the contacts without an answer are
+# really scored.
+
+query II
+SELECT count(*) FILTER (WHERE NOT is_training) = (SELECT count(*) FROM crm_contacts WHERE responded IS NULL),
+       count(*) FILTER (WHERE NOT is_training) > 0
+FROM crm_scored;
+----
+true	true
+
+# The pitfall: IMPUTE ALL fills the target too, so PREDICT without FOR scores nothing.
+
+query II
+SELECT count(*), count(*) FILTER (WHERE NOT is_training)
+FROM (PREDICT CLASS responded
+      FROM (IMPUTE ALL FROM crm_contacts KEEP (contact_id) MODEL 'fixture')
+      KEEP (contact_id)
+      MODEL 'fixture') p;
+----
+24	0
 
 # --- 4. Make test data without customer ids: 500 synthetic customers in a table ---
 

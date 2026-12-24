@@ -109,6 +109,9 @@ FROM tabfm_classify(
 
 ## SQL dialect (DuckDB 2.0+ only)
 
+The SQL dialect needs DuckDB 2.0+ and an anofox_tabfm release newer than 2026.12.09. If either is not met or is
+unknown, use the function form.
+
 `SET current_dialect = 'tabfm';` adds statements that call the functions above; results are the same.
 
 ```text
@@ -118,6 +121,8 @@ PREDICT CLASS|VALUE <target> FROM <source> [FOR <source>]
 
 `CLASS` is `tabfm_classify`, `VALUE` is `tabfm_regress`, `FOR` is `test :=`; without `FOR`, rows with a missing
 target are scored. `<source>` is a table or view, `(SELECT ...)`, or a `'file.csv'` / `'file.parquet'` literal.
+The keys of `proba` are the target labels as text: `proba['true']` for a BOOLEAN target, `proba['1']` for 0/1,
+`proba['yes']` for yes/no. A key that does not exist gives `NULL`, without an error.
 Clauses come in any order, each once. `WITH` takes `opts` keys, not `model` / `features` / `keep` / `task`.
 
 ```sql
@@ -132,10 +137,13 @@ PREDICT VALUE price FROM sold_homes FOR listings
 ```
 
 It composes as a `SELECT` does: `FROM (PREDICT ...) p`, CTE bodies, `CREATE TABLE ... AS`, `INSERT INTO`, and as
-the source of another statement (`FROM (IMPUTE ALL FROM t)`). There is no `WHERE` after a statement: wrap it.
+the source of another statement (`FROM (IMPUTE x, y FROM t KEEP (target))`).
+Do not feed `IMPUTE ALL` into `PREDICT` without `FOR`: it fills the target too, so no row is left to score.
+There is no `WHERE` after a statement: wrap it.
 A source can name an outer CTE: `WITH recent AS (SELECT ...) PREDICT CLASS churned FROM recent FOR prospects`.
 
-**Prefer the function form** when the DuckDB is 1.5.6 (no dialect there) or the version is unknown, when the SQL
+**Prefer the function form** when the DuckDB is 1.5.6 (no dialect there), the extension is 2026.12.09 or older, or
+either version is unknown, when the SQL
 runs from application code or prepared statements (no `?` inside a source), when the script must run on both
 versions, or when another dialect is in use. **One dialect per session**: `tabfm` and anofox-decide's `decide`
 cannot be active together; both extensions' functions work at the same time.

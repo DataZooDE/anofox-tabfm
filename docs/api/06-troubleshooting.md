@@ -70,7 +70,8 @@ errors. Errors of the functions behind the statements (unknown column, unknown o
 the ones listed under [Predicting](#predicting) and [Choosing a model](#choosing-a-model).
 
 If `PREDICT`, `IMPUTE`, `GENERATE` or `CROSS VALIDATE` is a plain syntax error, the dialect is not on in this
-session (`SET current_dialect = 'tabfm';`), or the DuckDB is older than 2.0.
+session (`SET current_dialect = 'tabfm';`), the DuckDB is older than 2.0, or the
+extension is 2026.12.09 or older.
 
 | You see | It means | Do this |
 |---|---|---|

@@ -8,6 +8,9 @@ SET current_dialect = 'tabfm';
 PREDICT CLASS churned FROM history FOR prospects KEEP (customer_id) MODEL 'mitra';
 ```
 
+You need DuckDB 2.0 and an anofox_tabfm release newer than 2026.12.09. In every new session run
+`LOAD anofox_tabfm;`, then `SET current_dialect = 'tabfm';`.
+
 You get four statements: `PREDICT`, `IMPUTE`, `GENERATE` and `CROSS VALIDATE`. Each one calls the matching
 `tabfm_*` table function, so the results are those of the function form. Ordinary SQL keeps working while the
 dialect is on, and tables or columns called `predict`, `class`, `value`, `model`, `key` or `rows` need no
@@ -45,6 +48,9 @@ Runnable files with their own data: [`dialect_churn.sql`](../../examples/dialect
 ## Six tasks
 
 ### 1. Who is about to churn
+
+These examples use BOOLEAN targets (`churned`, `responded`). The keys of `proba` are the target labels as text:
+for a 0/1 target use `proba['1']`, for yes/no use `proba['yes']`.
 
 `history` holds past customers with the outcome in `churned`; `prospects` holds the customers to score.
 
@@ -84,15 +90,15 @@ contacts. One statement fills the gaps and then predicts:
 SET current_dialect = 'tabfm';
 SELECT contact_id, yhat AS will_respond, proba['true'] AS response_probability
 FROM (PREDICT CLASS responded
-      FROM (IMPUTE age, income, segment FROM crm_contacts KEEP (contact_id) MODEL 'mitra')
+      FROM (IMPUTE age, income, segment FROM crm_contacts KEEP (contact_id, responded) MODEL 'mitra')
       KEEP (contact_id)
       MODEL 'mitra')
 WHERE NOT is_training
 ORDER BY response_probability DESC;
 ```
 
-The result lists the contacts without an answer, most likely responders first. The imputation can use the
-known `responded` values when it fills a gap; if you evaluate the prediction, hold those labels out first.
+The result lists the contacts without an answer, most likely responders first. `responded` is passed through
+with `KEEP`, so it cannot influence the filled values.
 
 ### 4. Make test data without customer ids
 
@@ -119,12 +125,15 @@ CROSS VALIDATE CLASS churned
 ```
 
 The result has one accuracy per fold, and a row with `fold_id = -1` with the mean and standard deviation.
+`KEY` must be a unique, non-NULL column: it assigns the folds and joins the true labels back.
 
 ### 6. Score every night
 
 ```sql
 -- DuckDB 2.0+
 SET current_dialect = 'tabfm';
+CREATE TABLE IF NOT EXISTS churn_scores (run_date DATE, customer_id BIGINT, churned BOOLEAN, churn_probability DOUBLE);
+
 INSERT INTO churn_scores
 SELECT current_date, customer_id, yhat, proba['true']
 FROM (PREDICT CLASS churned FROM history FOR prospects
@@ -133,9 +142,8 @@ FROM (PREDICT CLASS churned FROM history FOR prospects
           MODEL 'mitra');
 ```
 
-Every run appends one row per prospect with the run date. The target table is
-`churn_scores (run_date DATE, customer_id BIGINT, churned BOOLEAN, churn_probability DOUBLE)`. A scheduled
-job starts a new session, so it has to `SET current_dialect` itself.
+Every run appends one row per prospect with the run date. A scheduled
+job starts a new session, so it has to `LOAD anofox_tabfm` and `SET current_dialect` itself.
 
 ## Statements and clauses
 
@@ -195,7 +203,9 @@ A statement can stand wherever a `SELECT` can:
 | a CTE | `WITH scored AS (PREDICT ...) SELECT * FROM scored` |
 | save | `CREATE TABLE x AS PREDICT ...`, `INSERT INTO x PREDICT ...` |
 | see the plan | `EXPLAIN PREDICT ...` |
-| feed another statement | `PREDICT CLASS c FROM (IMPUTE ALL FROM raw)` |
+| feed another statement | `PREDICT CLASS c FROM (IMPUTE x, y FROM raw KEEP (c))` |
+
+Do not feed `IMPUTE ALL` into `PREDICT` without `FOR`: it fills the target too, so no row is left to score. Name the feature columns, and pass the target through with `KEEP`.
 
 There is no `WHERE` directly after a statement. Filter the rows going in with a subquery as the source, and
 the rows coming out with `FROM (PREDICT ...)`.

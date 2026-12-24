@@ -128,7 +128,8 @@ target, or a name also in `features` is an error: a column is either modelled or
 
 ## SQL dialect (DuckDB 2.0+)
 
-On DuckDB 2.0 the same calls can be written as statements. `PREDICT CLASS` calls `tabfm_classify`, `PREDICT VALUE`
+On DuckDB 2.0, with an anofox_tabfm release newer than 2026.12.09,
+the same calls can be written as statements. `PREDICT CLASS` calls `tabfm_classify`, `PREDICT VALUE`
 calls `tabfm_regress`, `FOR` is `test :=`:
 
 ```sql
