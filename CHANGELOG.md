@@ -3,7 +3,7 @@
 All notable changes to `anofox_tabfm` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/); this project uses SemVer.
 
-## [Unreleased]
+## [v2026.12.24] - 2026-12-24
 
 ### Added
 - **SQL dialect for DuckDB 2.0+**: after `SET current_dialect = 'tabfm';` you can write `PREDICT CLASS|VALUE`,
@@ -12,6 +12,9 @@ All notable changes to `anofox_tabfm` are documented here. The format follows
   1.5.6 builds are unaffected: the functions remain the interface there. Guide:
   `docs/guides/07-sql-dialect.md`; examples: `examples/dialect_*.sql`; the predict, generate and evaluate skills
   cover it.
+
+### Changed
+- `tabfm_cross_validate` always reads `row_key` as a column name (bare or `"quoted"`), no longer as an expression.
 
 ### Fixed
 - On DuckDB 2.0, `avg :=` (`tabfm_precision`, `tabfm_recall`, `tabfm_f1`, `tabfm_roc_auc`) and `coverage :=`

@@ -29,7 +29,7 @@ stored: repeat them in each new process.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `current_dialect` | DuckDB's own dialect | DuckDB 2.0+ and an anofox_tabfm release newer than 2026.12.09 only. `SET current_dialect = 'tabfm';` adds the `PREDICT`, `IMPUTE`, `GENERATE` and `CROSS VALIDATE` statements for this session; `RESET current_dialect;` removes them. It holds one dialect at a time ([SQL dialect](../guides/07-sql-dialect.md)) |
+| `current_dialect` | DuckDB's own dialect | DuckDB 2.0+ and anofox_tabfm 2026.12.24 or newer only. `SET current_dialect = 'tabfm';` adds the `PREDICT`, `IMPUTE`, `GENERATE` and `CROSS VALIDATE` statements for this session; `RESET current_dialect;` removes them. It holds one dialect at a time ([SQL dialect](../guides/07-sql-dialect.md)) |
 
 ## Deprecated settings (no effect)
 

@@ -10,13 +10,13 @@ description: >
   choosing features or `opts`, keeping a row key with `keep`, reading `yhat` /
   `yhat_score` / `proba`, scoring
   per segment, or bounding memory with `query_batch`.
-version: 2026.12.09
+version: 2026.12.24
 user-invocable: false
 ---
 
 # Anofox TabFM — Predict Cheat Sheet
 
-**Extension:** anofox_tabfm v2026.12.09 | **DuckDB:** v1.5.6 / v2.0 | **Dual naming:** `tabfm_*` and `anofox_tabfm_*` (identical)
+**Extension:** anofox_tabfm v2026.12.24 | **DuckDB:** v1.5.6 / v2.0 | **Dual naming:** `tabfm_*` and `anofox_tabfm_*` (identical)
 
 A tabular foundation model is an in-context learner: it reads your labelled rows as context and predicts
 the rest in one forward pass. There is no fit step, no training loop and no saved model: each call sees
@@ -109,7 +109,7 @@ FROM tabfm_classify(
 
 ## SQL dialect (DuckDB 2.0+ only)
 
-The SQL dialect needs DuckDB 2.0+ and an anofox_tabfm release newer than 2026.12.09. If either is not met or is
+The SQL dialect needs DuckDB 2.0+ and anofox_tabfm 2026.12.24 or newer. If either is not met or is
 unknown, use the function form.
 
 `SET current_dialect = 'tabfm';` adds statements that call the functions above; results are the same.
@@ -142,7 +142,7 @@ Do not feed `IMPUTE ALL` into `PREDICT` without `FOR`: it fills the target too, 
 There is no `WHERE` after a statement: wrap it.
 A source can name an outer CTE: `WITH recent AS (SELECT ...) PREDICT CLASS churned FROM recent FOR prospects`.
 
-**Prefer the function form** when the DuckDB is 1.5.6 (no dialect there), the extension is 2026.12.09 or older, or
+**Prefer the function form** when the DuckDB is 1.5.6 (no dialect there), the extension is older than 2026.12.24, or
 either version is unknown, when the SQL
 runs from application code or prepared statements (no `?` inside a source), when the script must run on both
 versions, or when another dialect is in use. **One dialect per session**: `tabfm` and anofox-decide's `decide`

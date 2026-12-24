@@ -8,7 +8,7 @@ SET current_dialect = 'tabfm';
 PREDICT CLASS churned FROM history FOR prospects KEEP (customer_id) MODEL 'mitra';
 ```
 
-You need DuckDB 2.0 and an anofox_tabfm release newer than 2026.12.09. In every new session run
+You need DuckDB 2.0 and anofox_tabfm 2026.12.24 or newer. In every new session run
 `LOAD anofox_tabfm;`, then `SET current_dialect = 'tabfm';`.
 
 You get four statements: `PREDICT`, `IMPUTE`, `GENERATE` and `CROSS VALIDATE`. Each one calls the matching

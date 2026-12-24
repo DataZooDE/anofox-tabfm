@@ -22,7 +22,7 @@ no source row to carry a key from. Generation needs only classification weights,
 with classify-only models; imputing a numeric column also needs the model's regression weights. A `NaN` in
 a `FLOAT`/`DOUBLE` column being filled counts as missing, like `NULL`; `+/-Infinity` there is an error.
 
-On DuckDB 2.0, with an anofox_tabfm release newer than 2026.12.09, the
+On DuckDB 2.0, with anofox_tabfm 2026.12.24 or newer, the
 [SQL dialect](../guides/07-sql-dialect.md) writes both as statements. `GENERATE` has no
 `KEEP`, for the reason above.
 

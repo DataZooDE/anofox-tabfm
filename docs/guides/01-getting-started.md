@@ -148,7 +148,7 @@ FROM (PREDICT CLASS species FROM iris MODEL 'mitra')
 WHERE species IS NULL;
 ```
 
-This needs an anofox_tabfm release newer than 2026.12.09. `RESET current_dialect;` turns it off. See [SQL dialect](07-sql-dialect.md).
+This needs anofox_tabfm 2026.12.24 or newer. `RESET current_dialect;` turns it off. See [SQL dialect](07-sql-dialect.md).
 
 ## Next
 

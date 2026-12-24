@@ -17,7 +17,7 @@ SELECT customer_id, yhat AS will_churn, yhat_score
 FROM tabfm_classify('history', 'churned', test := 'prospects', keep := ['customer_id'], model := 'mitra');
 ```
 
-On DuckDB 2.0, with an anofox_tabfm release newer than 2026.12.09, the same prediction can be written as a statement ([SQL dialect](docs/guides/07-sql-dialect.md)):
+On DuckDB 2.0, with anofox_tabfm 2026.12.24 or newer, the same prediction can be written as a statement ([SQL dialect](docs/guides/07-sql-dialect.md)):
 
 ```sql
 -- DuckDB 2.0+
@@ -49,7 +49,7 @@ shift](docs/api/02-models-and-weights.md#context-cache).
 - **Classification and regression** in one call: `tabfm_classify`, `tabfm_regress`
 - **Two forms**: an explicit train / test pair, or one table whose missing targets are the rows to score
 - **Probabilities**, not just labels: `yhat_score` and a `proba` map per row
-- **SQL statements on DuckDB 2.0** (release newer than 2026.12.09): `PREDICT`, `IMPUTE`, `GENERATE`, `CROSS VALIDATE` ([SQL dialect](docs/guides/07-sql-dialect.md))
+- **SQL statements on DuckDB 2.0** (release 2026.12.24 or newer): `PREDICT`, `IMPUTE`, `GENERATE`, `CROSS VALIDATE` ([SQL dialect](docs/guides/07-sql-dialect.md))
 
 Permissively licensed defaults for Mitra, TabDPT, Orion, TabICL v2, Nori and Kumo
 come from the pinned [DataZoo model mirror](https://huggingface.co/datazoo/anofox-tabfm-models),
@@ -248,7 +248,7 @@ directly with `claude --plugin-dir ./plugins/anofox-tabfm`.
 | [GPU acceleration](docs/guides/04-gpu-acceleration.md) | `tabfm_accelerate()`, checking which device served a query, what each plugin needs |
 | [Generate and impute](docs/guides/05-generate-and-impute.md) | Synthetic rows and filling NULL cells |
 | [Claude Code skills](docs/guides/06-claude-code.md) | Installing the plugin, what each skill covers, how they stay in sync |
-| [SQL dialect](docs/guides/07-sql-dialect.md) | `PREDICT`, `IMPUTE`, `GENERATE`, `CROSS VALIDATE` as statements; needs DuckDB 2.0 and an anofox_tabfm release newer than 2026.12.09 |
+| [SQL dialect](docs/guides/07-sql-dialect.md) | `PREDICT`, `IMPUTE`, `GENERATE`, `CROSS VALIDATE` as statements; needs DuckDB 2.0 and anofox_tabfm 2026.12.24 or newer |
 
 ### API reference
 

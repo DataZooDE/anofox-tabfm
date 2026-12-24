@@ -61,7 +61,7 @@ SELECT * FROM tabfm_cross_validate('sold_homes', 'price', 'home_id', k := 3, tas
 -- tabfm_fold_assign('customers', 5, 'id', 42) exposes the fold ids directly (data, k, row_key, seed)
 ```
 
-On DuckDB 2.0, with an anofox_tabfm release newer than 2026.12.09, the
+On DuckDB 2.0, with anofox_tabfm 2026.12.24 or newer, the
 [SQL dialect](../guides/07-sql-dialect.md) has a statement for it. `KEY` is the `row_key`,
 `FOLDS` is `k`, `CLASS` / `VALUE` sets the task, and `WITH` takes `seed` and `metric` only. There is no `MODEL`
 clause: the default model is used. Select the columns in the source.
