@@ -138,11 +138,24 @@ WHERE species IS NULL;
 That's it — a foundation model scoring your data, from SQL. (On a held-out split
 `mitra` gets iris **96%** right; see [`examples/`](../../examples/README.md).)
 
+### On DuckDB 2.0: the same prediction as a statement
+
+```sql
+-- DuckDB 2.0+
+SET current_dialect = 'tabfm';
+SELECT sepal_len, sepal_wid, petal_len, petal_wid, yhat AS predicted_species, yhat_score
+FROM (PREDICT CLASS species FROM iris MODEL 'mitra')
+WHERE species IS NULL;
+```
+
+This needs an anofox_tabfm release newer than 2026.12.09. `RESET current_dialect;` turns it off. See [SQL dialect](07-sql-dialect.md).
+
 ## Next
 
 - Score a separate test table, choose features, options and output columns: [Functions](../api/01-functions.md)
 - Compare models and pick one: [Choosing a model](02-choosing-a-model.md)
 - Measure the predictions: [Evaluate and compare](03-evaluate-and-compare.md)
 - Use a GPU: [GPU acceleration](04-gpu-acceleration.md)
+- Write predictions as statements on DuckDB 2.0: [SQL dialect](07-sql-dialect.md)
 
 Permissively licensed default models use the [pinned compute-format mirror](../api/02-models-and-weights.md#pinned-model-mirror). Existing caches are reused; local staging is selectable with `anofox_tabfm_model_base_url`. Mirror files need no first-use conversion.

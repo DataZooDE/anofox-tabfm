@@ -44,7 +44,11 @@ Block statuses: PASS, FAIL, EXPECTED-ERROR (keyed in expected_errors.txt -- it m
 fail), SYNOPSIS (keyed in synopsis.txt, a signature or placeholder, never run), SKIP-NETWORK
 (INSTALL, a URL, hf://, CREATE SECRET, tabfm_download / _runtime / _accelerate, or another
 extension), SKIP-VERSION (first line `-- DuckDB 2.0+` on an older binary). Keys are
-"<file><TAB><first non-comment line>". On a full scan, a support-file entry that matches
+"<file><TAB><first non-comment line>", not counting a `SET current_dialect` line.
+
+Dialect examples are a ```sql block whose first line is `-- DuckDB 2.0+` and which runs
+`SET current_dialect = 'tabfm';` before its statements. A model named by their `MODEL '<id>'`
+clause is checked and stood in for like one named by `model := '<id>'`. On a full scan, a support-file entry that matches
 nothing is STALE.
 
 Writes a TSV (status, file, line, first SQL line, detail) to --out (default
@@ -95,7 +99,7 @@ MODEL_TABLE_FILES = [
 # tabfm-v1 is the one built-in assembled in C++ from the manifests rather than a JSON entry.
 REGISTRY_CPP_MODELS = {"tabfm-v1"}
 # Model ids the docs use as placeholders or for a user's own registration.
-PLACEHOLDER_MODELS = {"my", "fixture", "<id>", "<model>"}
+PLACEHOLDER_MODELS = {"my", "fixture", "<id>", "<model>", "...", "…"}
 CLASSIFY_ONLY = {"orion-bix", "orion-msp"}
 REGRESS_ONLY = {"nori-30m", "nori-1-5"}
 
@@ -119,6 +123,11 @@ IDENT_RE = re.compile(r"(?<![A-Za-z0-9_])" + NAME_PAT)
 BACKTICK_SPAN_RE = re.compile(r"`([^`\n]+)`")
 CALL_IDENT_RE = re.compile(r"(?<![A-Za-z0-9_.])((?:anofox_)?tabfm_[a-z0-9_]+)\s*\(")
 MODEL_ARG_RE = re.compile(r"\b(?:model\s*:=\s*|default_model\s*=\s*)'([^']*)'")
+# The dialect's `MODEL '<id>'` clause. Keywords are case-insensitive, but outside a dialect block only
+# the upper-case spelling counts: prose and error texts say "model 'x' ...".
+MODEL_CLAUSE_RE = re.compile(r"\bMODEL\s+'([^']*)'")
+MODEL_CLAUSE_ANY_CASE_RE = re.compile(MODEL_CLAUSE_RE.pattern, re.IGNORECASE)
+SET_DIALECT_RE = re.compile(r"\bSET\s+current_dialect\b", re.IGNORECASE)
 MODEL_ROW_RE = re.compile(r"^\|\s*`([a-z0-9][a-z0-9.-]*)`\s*\|")
 MODELS_HEADING_RE = re.compile(r"^###\s+(\d+)\s+models\b", re.IGNORECASE)
 HEADER_VERSION_RE = re.compile(r"\*\*Extension:\*\*\s*anofox_tabfm\s+v?(\d{4}\.\d{2}\.\d{2})")
@@ -192,7 +201,8 @@ def extract_sql_blocks(text):
 def first_non_comment_line(block_text):
     for line in block_text.splitlines():
         s = line.strip()
-        if s and not s.startswith("--"):
+        # Every dialect block starts with the SET, so it cannot tell two blocks apart.
+        if s and not s.startswith("--") and not SET_DIALECT_RE.match(s):
             return s
     return next((l.strip() for l in block_text.splitlines() if l.strip()), "")
 
@@ -421,8 +431,13 @@ def check_model_tables(report, models, files):
 
 
 def check_model_mentions(report, rel_path, text, models):
+    dialect_lines = set()
+    for block, start in extract_sql_blocks(text):
+        if SET_DIALECT_RE.search(strip_sql_comments(block)):
+            dialect_lines.update(range(start + 2, start + 2 + len(block.splitlines())))
     for n, line in enumerate(text.splitlines(), 1):
-        for m in MODEL_ARG_RE.finditer(line):
+        clause_re = MODEL_CLAUSE_ANY_CASE_RE if n in dialect_lines else MODEL_CLAUSE_RE
+        for m in [*MODEL_ARG_RE.finditer(line), *clause_re.finditer(line)]:
             mid = m.group(1)
             if mid and mid not in models and mid not in PLACEHOLDER_MODELS:
                 report.fail(rel_path, n, f"unknown model {mid!r}")
@@ -532,6 +547,10 @@ def run_binary_checks(report, runner, files, models, full_scan):
     expected_errors = load_key_set(EXPECTED_ERRORS_FILE)
     synopsis = load_key_set(SYNOPSIS_FILE)
     major = runner.duckdb_major()
+    if not major:
+        # Treating an unreadable version as "old" would silently skip every 2.0+ block.
+        print("ERROR: cannot read the DuckDB major version from SELECT version()", file=sys.stderr)
+        sys.exit(2)
     fixtures = read_text(FIXTURES_FILE) if os.path.exists(FIXTURES_FILE) else ""
     fixture_names = set(CREATE_NAME_RE.findall(strip_sql_comments(fixtures)))
     model_lit_re = re.compile(r"'(" + "|".join(re.escape(m) for m in sorted(models, key=len, reverse=True)) + r")'")
@@ -554,9 +573,10 @@ def run_binary_checks(report, runner, files, models, full_scan):
             first = first_non_comment_line(block)
             key = f"{rel_path}\t{first}"
             all_keys.add(key)
+            too_new = major < 2 and bool(V2_ONLY_RE.search(block))
             if NETWORK_RE.search(strip_sql_comments(block)):
                 status, detail = "SKIP-NETWORK", "needs the network or another extension"
-            elif V2_ONLY_RE.search(block) and major < 2:
+            elif too_new:
                 status, detail = "SKIP-VERSION", "DuckDB 2.0+ block, binary is older"
             elif key in synopsis:
                 status, detail = "SYNOPSIS", ""
@@ -573,10 +593,12 @@ def run_binary_checks(report, runner, files, models, full_scan):
                     status, detail = ("EXPECTED-ERROR", "") if key in expected_errors \
                         else ("FAIL", first_error_line(err, out))
             report.add(status, rel_path, start + 1, first[:100], detail)
-            if SETUP_RE.search(block) and not PLACEHOLDER_ELLIPSIS_RE.search(block):
+            if not too_new and SETUP_RE.search(block) and not PLACEHOLDER_ELLIPSIS_RE.search(block):
                 name = setup_created_name(block)
                 if name:
-                    setup_accum.append((name, block))
+                    # A dialect block pulled in as setup must not leave the dialect on for its user.
+                    reset = "\nRESET current_dialect;" if SET_DIALECT_RE.search(block) else ""
+                    setup_accum.append((name, block + reset))
 
     if full_scan:
         for key in sorted(expected_errors - all_keys):

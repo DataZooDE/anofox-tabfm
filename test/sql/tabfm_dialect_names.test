@@ -1,0 +1,867 @@
+# name: test/sql/tabfm_dialect_names.test
+# description: with the `tabfm` dialect on, ordinary SQL keeps working and none of
+#              the dialect's words became reserved: tables, columns, aliases and
+#              functions may be named with any of them.
+# group: [anofox_tabfm]
+
+require anofox_tabfm
+
+require-env TABFM_DIALECT_TESTS 1
+
+statement ok
+LOAD anofox_tabfm
+
+# Random-weight fixture (classification + regression, max_classes 4): assert
+# parity and structure, never particular labels or values.
+statement ok
+CALL tabfm_register_model(
+  id := 'fixture', base_dir := 'test/fixtures/tabpfn',
+  classification_graph := 'graph_tabpfn_classification.onnx',
+  regression_graph := 'graph_tabpfn_regression.onnx',
+  classification_weights := 'model.safetensors',
+  regression_weights := 'model_regression.safetensors',
+  classification_tensor_map := 'tensor_map_tabpfn_classification.json',
+  regression_tensor_map := 'tensor_map_tabpfn_regression.json',
+  license := 'apache-2.0', commercial := true,
+  preprocessing_profile := 'tabpfn_v2_raw',
+  max_rows := 4096, max_features := 64, max_classes := 4)
+
+statement ok
+SET anofox_tabfm_default_model = 'fixture';
+
+statement ok
+SET current_dialect = 'tabfm';
+
+# --- Every dialect word as a table, a column, an alias ---
+
+statement ok
+CREATE TABLE predict (predict INTEGER);
+
+statement ok
+INSERT INTO predict VALUES (1), (2), (3);
+
+statement ok
+UPDATE predict SET predict = predict + 10 WHERE predict = 3;
+
+statement ok
+DELETE FROM predict WHERE predict = 2;
+
+query II
+SELECT sum(predict) AS predict, count(predict.predict) FROM predict AS predict;
+----
+14	2
+
+query I
+FROM predict SELECT max(predict) AS predict ORDER BY predict LIMIT 1;
+----
+13
+
+statement ok
+CREATE TABLE class (class INTEGER);
+
+statement ok
+INSERT INTO class VALUES (1), (2), (3);
+
+statement ok
+UPDATE class SET class = class + 10 WHERE class = 3;
+
+statement ok
+DELETE FROM class WHERE class = 2;
+
+query II
+SELECT sum(class) AS class, count(class.class) FROM class AS class;
+----
+14	2
+
+query I
+FROM class SELECT max(class) AS class ORDER BY class LIMIT 1;
+----
+13
+
+statement ok
+CREATE TABLE value (value INTEGER);
+
+statement ok
+INSERT INTO value VALUES (1), (2), (3);
+
+statement ok
+UPDATE value SET value = value + 10 WHERE value = 3;
+
+statement ok
+DELETE FROM value WHERE value = 2;
+
+query II
+SELECT sum(value) AS value, count(value.value) FROM value AS value;
+----
+14	2
+
+query I
+FROM value SELECT max(value) AS value ORDER BY value LIMIT 1;
+----
+13
+
+statement ok
+CREATE TABLE model (model INTEGER);
+
+statement ok
+INSERT INTO model VALUES (1), (2), (3);
+
+statement ok
+UPDATE model SET model = model + 10 WHERE model = 3;
+
+statement ok
+DELETE FROM model WHERE model = 2;
+
+query II
+SELECT sum(model) AS model, count(model.model) FROM model AS model;
+----
+14	2
+
+query I
+FROM model SELECT max(model) AS model ORDER BY model LIMIT 1;
+----
+13
+
+statement ok
+CREATE TABLE features (features INTEGER);
+
+statement ok
+INSERT INTO features VALUES (1), (2), (3);
+
+statement ok
+UPDATE features SET features = features + 10 WHERE features = 3;
+
+statement ok
+DELETE FROM features WHERE features = 2;
+
+query II
+SELECT sum(features) AS features, count(features.features) FROM features AS features;
+----
+14	2
+
+query I
+FROM features SELECT max(features) AS features ORDER BY features LIMIT 1;
+----
+13
+
+statement ok
+CREATE TABLE keep (keep INTEGER);
+
+statement ok
+INSERT INTO keep VALUES (1), (2), (3);
+
+statement ok
+UPDATE keep SET keep = keep + 10 WHERE keep = 3;
+
+statement ok
+DELETE FROM keep WHERE keep = 2;
+
+query II
+SELECT sum(keep) AS keep, count(keep.keep) FROM keep AS keep;
+----
+14	2
+
+query I
+FROM keep SELECT max(keep) AS keep ORDER BY keep LIMIT 1;
+----
+13
+
+statement ok
+CREATE TABLE key (key INTEGER);
+
+statement ok
+INSERT INTO key VALUES (1), (2), (3);
+
+statement ok
+UPDATE key SET key = key + 10 WHERE key = 3;
+
+statement ok
+DELETE FROM key WHERE key = 2;
+
+query II
+SELECT sum(key) AS key, count(key.key) FROM key AS key;
+----
+14	2
+
+query I
+FROM key SELECT max(key) AS key ORDER BY key LIMIT 1;
+----
+13
+
+statement ok
+CREATE TABLE rows (rows INTEGER);
+
+statement ok
+INSERT INTO rows VALUES (1), (2), (3);
+
+statement ok
+UPDATE rows SET rows = rows + 10 WHERE rows = 3;
+
+statement ok
+DELETE FROM rows WHERE rows = 2;
+
+query II
+SELECT sum(rows) AS rows, count(rows.rows) FROM rows AS rows;
+----
+14	2
+
+query I
+FROM rows SELECT max(rows) AS rows ORDER BY rows LIMIT 1;
+----
+13
+
+statement ok
+CREATE TABLE folds (folds INTEGER);
+
+statement ok
+INSERT INTO folds VALUES (1), (2), (3);
+
+statement ok
+UPDATE folds SET folds = folds + 10 WHERE folds = 3;
+
+statement ok
+DELETE FROM folds WHERE folds = 2;
+
+query II
+SELECT sum(folds) AS folds, count(folds.folds) FROM folds AS folds;
+----
+14	2
+
+query I
+FROM folds SELECT max(folds) AS folds ORDER BY folds LIMIT 1;
+----
+13
+
+statement ok
+CREATE TABLE generate (generate INTEGER);
+
+statement ok
+INSERT INTO generate VALUES (1), (2), (3);
+
+statement ok
+UPDATE generate SET generate = generate + 10 WHERE generate = 3;
+
+statement ok
+DELETE FROM generate WHERE generate = 2;
+
+query II
+SELECT sum(generate) AS generate, count(generate.generate) FROM generate AS generate;
+----
+14	2
+
+query I
+FROM generate SELECT max(generate) AS generate ORDER BY generate LIMIT 1;
+----
+13
+
+statement ok
+CREATE TABLE impute (impute INTEGER);
+
+statement ok
+INSERT INTO impute VALUES (1), (2), (3);
+
+statement ok
+UPDATE impute SET impute = impute + 10 WHERE impute = 3;
+
+statement ok
+DELETE FROM impute WHERE impute = 2;
+
+query II
+SELECT sum(impute) AS impute, count(impute.impute) FROM impute AS impute;
+----
+14	2
+
+query I
+FROM impute SELECT max(impute) AS impute ORDER BY impute LIMIT 1;
+----
+13
+
+statement ok
+CREATE TABLE validate (validate INTEGER);
+
+statement ok
+INSERT INTO validate VALUES (1), (2), (3);
+
+statement ok
+UPDATE validate SET validate = validate + 10 WHERE validate = 3;
+
+statement ok
+DELETE FROM validate WHERE validate = 2;
+
+query II
+SELECT sum(validate) AS validate, count(validate.validate) FROM validate AS validate;
+----
+14	2
+
+query I
+FROM validate SELECT max(validate) AS validate ORDER BY validate LIMIT 1;
+----
+13
+
+# --- ... as scalar and table functions, and as CTE names ---
+
+statement ok
+CREATE MACRO predict(x) AS x + 1;
+
+query I
+SELECT predict(41) AS predict;
+----
+42
+
+statement ok
+DROP MACRO predict;
+
+statement ok
+CREATE MACRO predict(x) AS TABLE SELECT x AS predict;
+
+query I
+SELECT predict FROM predict(7);
+----
+7
+
+statement ok
+DROP MACRO TABLE predict;
+
+query I
+WITH predict AS (SELECT 5 AS predict) SELECT predict FROM predict;
+----
+5
+
+statement ok
+CREATE MACRO class(x) AS x + 1;
+
+query I
+SELECT class(41) AS class;
+----
+42
+
+statement ok
+DROP MACRO class;
+
+statement ok
+CREATE MACRO class(x) AS TABLE SELECT x AS class;
+
+query I
+SELECT class FROM class(7);
+----
+7
+
+statement ok
+DROP MACRO TABLE class;
+
+query I
+WITH class AS (SELECT 5 AS class) SELECT class FROM class;
+----
+5
+
+statement ok
+CREATE MACRO value(x) AS x + 1;
+
+query I
+SELECT value(41) AS value;
+----
+42
+
+statement ok
+DROP MACRO value;
+
+statement ok
+CREATE MACRO value(x) AS TABLE SELECT x AS value;
+
+query I
+SELECT value FROM value(7);
+----
+7
+
+statement ok
+DROP MACRO TABLE value;
+
+query I
+WITH value AS (SELECT 5 AS value) SELECT value FROM value;
+----
+5
+
+statement ok
+CREATE MACRO model(x) AS x + 1;
+
+query I
+SELECT model(41) AS model;
+----
+42
+
+statement ok
+DROP MACRO model;
+
+statement ok
+CREATE MACRO model(x) AS TABLE SELECT x AS model;
+
+query I
+SELECT model FROM model(7);
+----
+7
+
+statement ok
+DROP MACRO TABLE model;
+
+query I
+WITH model AS (SELECT 5 AS model) SELECT model FROM model;
+----
+5
+
+statement ok
+CREATE MACRO features(x) AS x + 1;
+
+query I
+SELECT features(41) AS features;
+----
+42
+
+statement ok
+DROP MACRO features;
+
+statement ok
+CREATE MACRO features(x) AS TABLE SELECT x AS features;
+
+query I
+SELECT features FROM features(7);
+----
+7
+
+statement ok
+DROP MACRO TABLE features;
+
+query I
+WITH features AS (SELECT 5 AS features) SELECT features FROM features;
+----
+5
+
+statement ok
+CREATE MACRO keep(x) AS x + 1;
+
+query I
+SELECT keep(41) AS keep;
+----
+42
+
+statement ok
+DROP MACRO keep;
+
+statement ok
+CREATE MACRO keep(x) AS TABLE SELECT x AS keep;
+
+query I
+SELECT keep FROM keep(7);
+----
+7
+
+statement ok
+DROP MACRO TABLE keep;
+
+query I
+WITH keep AS (SELECT 5 AS keep) SELECT keep FROM keep;
+----
+5
+
+statement ok
+CREATE MACRO key(x) AS x + 1;
+
+query I
+SELECT key(41) AS key;
+----
+42
+
+statement ok
+DROP MACRO key;
+
+statement ok
+CREATE MACRO key(x) AS TABLE SELECT x AS key;
+
+query I
+SELECT key FROM key(7);
+----
+7
+
+statement ok
+DROP MACRO TABLE key;
+
+query I
+WITH key AS (SELECT 5 AS key) SELECT key FROM key;
+----
+5
+
+statement ok
+CREATE MACRO rows(x) AS x + 1;
+
+query I
+SELECT rows(41) AS rows;
+----
+42
+
+statement ok
+DROP MACRO rows;
+
+statement ok
+CREATE MACRO rows(x) AS TABLE SELECT x AS rows;
+
+query I
+SELECT rows FROM rows(7);
+----
+7
+
+statement ok
+DROP MACRO TABLE rows;
+
+query I
+WITH rows AS (SELECT 5 AS rows) SELECT rows FROM rows;
+----
+5
+
+statement ok
+CREATE MACRO folds(x) AS x + 1;
+
+query I
+SELECT folds(41) AS folds;
+----
+42
+
+statement ok
+DROP MACRO folds;
+
+statement ok
+CREATE MACRO folds(x) AS TABLE SELECT x AS folds;
+
+query I
+SELECT folds FROM folds(7);
+----
+7
+
+statement ok
+DROP MACRO TABLE folds;
+
+query I
+WITH folds AS (SELECT 5 AS folds) SELECT folds FROM folds;
+----
+5
+
+statement ok
+CREATE MACRO generate(x) AS x + 1;
+
+query I
+SELECT generate(41) AS generate;
+----
+42
+
+statement ok
+DROP MACRO generate;
+
+statement ok
+CREATE MACRO generate(x) AS TABLE SELECT x AS generate;
+
+query I
+SELECT generate FROM generate(7);
+----
+7
+
+statement ok
+DROP MACRO TABLE generate;
+
+query I
+WITH generate AS (SELECT 5 AS generate) SELECT generate FROM generate;
+----
+5
+
+statement ok
+CREATE MACRO impute(x) AS x + 1;
+
+query I
+SELECT impute(41) AS impute;
+----
+42
+
+statement ok
+DROP MACRO impute;
+
+statement ok
+CREATE MACRO impute(x) AS TABLE SELECT x AS impute;
+
+query I
+SELECT impute FROM impute(7);
+----
+7
+
+statement ok
+DROP MACRO TABLE impute;
+
+query I
+WITH impute AS (SELECT 5 AS impute) SELECT impute FROM impute;
+----
+5
+
+statement ok
+CREATE MACRO validate(x) AS x + 1;
+
+query I
+SELECT validate(41) AS validate;
+----
+42
+
+statement ok
+DROP MACRO validate;
+
+statement ok
+CREATE MACRO validate(x) AS TABLE SELECT x AS validate;
+
+query I
+SELECT validate FROM validate(7);
+----
+7
+
+statement ok
+DROP MACRO TABLE validate;
+
+query I
+WITH validate AS (SELECT 5 AS validate) SELECT validate FROM validate;
+----
+5
+
+# --- Ordinary joins, windows, set operations ---
+
+statement ok
+CREATE TABLE orders AS SELECT * FROM (VALUES
+  (1, 'eu', 10, 'a'), (2, 'eu', 20, 'b'), (3, 'us', 30, 'a'), (4, 'us', 40, 'b'), (5, 'us', 50, 'a'))
+  t(id, region, value, class);
+
+statement ok
+CREATE TABLE regions (region VARCHAR PRIMARY KEY, model VARCHAR);
+
+statement ok
+INSERT INTO regions VALUES ('eu', 'x'), ('us', 'y');
+
+query TII
+SELECT r.model, count(*), sum(o.value) FROM orders o JOIN regions r USING (region) GROUP BY ALL ORDER BY ALL;
+----
+x	2	30
+y	3	120
+
+query III
+SELECT id, sum(value) OVER (PARTITION BY region ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS rows, row_number() OVER w AS key FROM orders WINDOW w AS (ORDER BY id) ORDER BY id;
+----
+1	10	1
+2	30	2
+3	30	3
+4	70	4
+5	120	5
+
+query I
+WITH big AS (SELECT * FROM orders WHERE value > 20), agg AS (SELECT class, count(*) AS n FROM big GROUP BY class) SELECT sum(n) FROM agg;
+----
+3
+
+query I
+SELECT count(*) FROM (SELECT class FROM orders UNION ALL SELECT model FROM regions EXCEPT SELECT 'a');
+----
+3
+
+query I
+SELECT count(*) FROM orders o WHERE EXISTS (SELECT 1 FROM regions r WHERE r.region = o.region AND r.model = 'y');
+----
+3
+
+# --- DDL and DML ---
+
+statement ok
+ALTER TABLE orders ADD COLUMN features VARCHAR DEFAULT 'f';
+
+statement ok
+ALTER TABLE orders RENAME COLUMN features TO keep;
+
+statement ok
+CREATE VIEW validate_view AS SELECT keep, value FROM orders;
+
+statement ok
+CREATE INDEX folds_idx ON orders (value);
+
+statement ok
+INSERT INTO regions VALUES ('eu', 'z') ON CONFLICT (region) DO UPDATE SET model = excluded.model;
+
+query T
+SELECT model FROM regions WHERE region = 'eu';
+----
+z
+
+statement ok
+CREATE TABLE copy_of AS FROM orders;
+
+statement ok
+DELETE FROM copy_of USING regions WHERE copy_of.region = regions.region AND regions.model = 'z';
+
+query I
+SELECT count(*) FROM copy_of;
+----
+3
+
+statement ok
+BEGIN;
+
+statement ok
+DROP VIEW validate_view;
+
+statement ok
+ROLLBACK;
+
+query I
+SELECT count(*) FROM validate_view;
+----
+5
+
+statement ok
+COPY orders TO '__TEST_DIR__/dialect_orders.csv' (HEADER);
+
+query I
+SELECT sum(value) FROM '__TEST_DIR__/dialect_orders.csv';
+----
+150
+
+# --- PIVOT and UNPIVOT ---
+
+query III
+SELECT region, a, b FROM (PIVOT orders ON class USING sum(value) GROUP BY region) ORDER BY region;
+----
+eu	10	20
+us	80	40
+
+query I
+SELECT count(*) FROM (UNPIVOT (SELECT id, id AS key, value FROM orders) ON key, value INTO NAME class VALUE model);
+----
+10
+
+# --- Prepared statements, ? and $1 ---
+
+statement ok
+PREPARE q1 AS SELECT count(*) FROM orders WHERE value > ?;
+
+query I
+EXECUTE q1(25);
+----
+3
+
+statement ok
+PREPARE q2 AS SELECT sum(value) FROM orders WHERE region = $1 AND value > $2;
+
+query I
+EXECUTE q2('us', 30);
+----
+90
+
+statement ok
+PREPARE q3 AS INSERT INTO key VALUES (?);
+
+statement ok
+EXECUTE q3(100);
+
+query I
+SELECT max(key) FROM key;
+----
+100
+
+# --- Dialect statements over objects named with the dialect's words ---
+
+statement ok
+DROP TABLE predict;
+
+statement ok
+DROP TABLE rows;
+
+statement ok
+DROP TABLE model;
+
+statement ok
+CREATE TABLE predict AS SELECT i AS key, (i * 7) % 13 AS value, (i * 3) % 5 AS model,
+  CASE WHEN i % 2 = 0 THEN 'a' ELSE 'b' END AS features,
+  CASE WHEN i > 12 THEN NULL WHEN i % 3 = 0 THEN 'x' ELSE 'y' END AS class FROM range(1, 17) t(i);
+
+statement ok
+CREATE TABLE rows AS SELECT key, CASE WHEN key % 5 = 0 THEN NULL ELSE value END AS value, features FROM predict;
+
+statement ok
+CREATE TABLE model AS SELECT * FROM predict WHERE class IS NOT NULL;
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT CLASS class FROM predict KEEP (key) FEATURES (value, model, features);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_classify('predict', 'class', keep := ['key'], features := ['value', 'model', 'features']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+PREDICT VALUE value FROM rows KEEP (key);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_regress('rows', 'value', keep := ['key']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+IMPUTE value FROM rows KEEP (key);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_impute('rows', columns := ['value'], keep := ['key']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+GENERATE 5 ROWS FROM model FEATURES (class, features);
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_generate('model', 5, features := ['class', 'features']);
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT * FROM d EXCEPT ALL SELECT * FROM f)),
+       (SELECT count(*) FROM (SELECT * FROM f EXCEPT ALL SELECT * FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true
+
+statement ok
+CREATE OR REPLACE TABLE d AS
+CROSS VALIDATE CLASS class FROM model KEY key FOLDS 3;
+
+statement ok
+CREATE OR REPLACE TABLE f AS
+SELECT * FROM anofox_tabfm_cross_validate('model', 'class', 'key', k := 3, task := 'classification');
+
+query IIII
+SELECT (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f)),
+       (SELECT count(*) FROM (SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM f EXCEPT ALL SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s FROM d)),
+       (SELECT count(*) FROM d) > 0,
+       (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'd') = (SELECT string_agg(column_name || ' ' || data_type, ', ' ORDER BY column_index) FROM duckdb_columns() WHERE table_name = 'f');
+----
+0	0	true	true

@@ -25,6 +25,12 @@ stored: repeat them in each new process.
 | `anofox_telemetry_enabled` | `true` | Anonymous usage telemetry, see [TELEMETRY.md](../../TELEMETRY.md) |
 | `datazoo_banner` | `true` | The once-a-day feedback banner in interactive terminals |
 
+## DuckDB settings used by the extension
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `current_dialect` | DuckDB's own dialect | DuckDB 2.0+ and an anofox_tabfm release newer than 2026.12.09 only. `SET current_dialect = 'tabfm';` adds the `PREDICT`, `IMPUTE`, `GENERATE` and `CROSS VALIDATE` statements for this session; `RESET current_dialect;` removes them. It holds one dialect at a time ([SQL dialect](../guides/07-sql-dialect.md)) |
+
 ## Deprecated settings (no effect)
 
 Accepted so existing scripts keep working; setting them changes nothing.

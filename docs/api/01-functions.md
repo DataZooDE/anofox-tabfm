@@ -6,6 +6,7 @@ Every function is available as `anofox_tabfm_<name>` and as the short alias `tab
 - [Classification and regression](#classification-and-regression)
 - [Output columns](#output-columns)
 - [Every function](#every-function)
+- [SQL dialect](#sql-dialect-duckdb-20)
 
 The examples name `model := 'mitra'` and assume its weights are downloaded, for both tasks:
 
@@ -124,6 +125,22 @@ FROM tabfm_classify('history', 'churned', test := 'prospects',
 
 A kept column may have any type and may exist in `test` only. A `keep` name that matches no column, the
 target, or a name also in `features` is an error: a column is either modelled or passed through.
+
+## SQL dialect (DuckDB 2.0+)
+
+On DuckDB 2.0, with an anofox_tabfm release newer than 2026.12.09,
+the same calls can be written as statements. `PREDICT CLASS` calls `tabfm_classify`, `PREDICT VALUE`
+calls `tabfm_regress`, `FOR` is `test :=`:
+
+```sql
+-- DuckDB 2.0+
+SET current_dialect = 'tabfm';
+PREDICT CLASS churned FROM history FOR prospects KEEP (customer_id) MODEL 'mitra';
+PREDICT VALUE price FROM sold_homes FOR listings
+    FEATURES (area_sqm, rooms, district, built_year) KEEP (home_id) MODEL 'mitra';
+```
+
+The output columns are those of the functions. All statements and clauses: [SQL dialect](../guides/07-sql-dialect.md).
 
 ## Output columns
 

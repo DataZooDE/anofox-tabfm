@@ -2,6 +2,7 @@
 
 #include "anofox_tabfm_extension.hpp"
 #include "tabfm_registration.hpp"
+#include "tabfm_peg_dialect.hpp"
 #include "telemetry.hpp"
 
 #include "duckdb/main/extension/extension_loader.hpp"
@@ -134,6 +135,7 @@ static void LoadInternal(ExtensionLoader &loader) {
 	anofox::RegisterScoringFunctions(loader);
 	anofox::RegisterContractFunctions(loader);
 	anofox::ApplyContractTags(loader, preexisting);
+	anofox::RegisterPegDialect(loader);
 
 	datazoo::RegisterBannerOption(loader);
 	// Last, so a load that fails earlier never advertises itself. Silent unless

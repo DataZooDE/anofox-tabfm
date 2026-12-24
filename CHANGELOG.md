@@ -5,6 +5,21 @@ All notable changes to `anofox_tabfm` are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **SQL dialect for DuckDB 2.0+**: after `SET current_dialect = 'tabfm';` you can write `PREDICT CLASS|VALUE`,
+  `IMPUTE`, `GENERATE n ROWS` and `CROSS VALIDATE` statements. Each calls the existing table function, so the
+  results are those of the function form. Ordinary SQL keeps working and the keywords are not reserved. DuckDB
+  1.5.6 builds are unaffected: the functions remain the interface there. Guide:
+  `docs/guides/07-sql-dialect.md`; examples: `examples/dialect_*.sql`; the predict, generate and evaluate skills
+  cover it.
+
+### Fixed
+- On DuckDB 2.0, `avg :=` (`tabfm_precision`, `tabfm_recall`, `tabfm_f1`, `tabfm_roc_auc`) and `coverage :=`
+  (`tabfm_interval_score`) failed to bind.
+- `tabfm_cross_validate` failed on a source containing a single quote, such as a string filter in a subquery or a
+  file name.
+- On DuckDB 2.0, a model registered with an absolute weights path failed with "cannot join incompatible paths".
+
 ## [v2026.12.09] - 2026-12-09
 
 ### Added

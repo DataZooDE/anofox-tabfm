@@ -1,0 +1,184 @@
+# name: test/sql/tabfm_crossval_quoting.test
+# description: tabfm_cross_validate over sources, targets and row keys that need quoting:
+#              a single quote, a double quote or a space. Values are compared with the
+#              same rows in a plain table. Passes on DuckDB 1.5.6 and 2.0.
+# group: [anofox_tabfm]
+
+require anofox_tabfm
+
+statement ok
+LOAD anofox_tabfm
+
+statement ok
+CALL tabfm_register_model(
+  id := 'cvq-reg', base_dir := 'test/fixtures/regression',
+  regression_graph := 'graph_fixture.onnx',
+  regression_weights := 'model.safetensors',
+  regression_tensor_map := 'tensor_map_fixture.json',
+  license := 'fixture-mit', preprocessing_profile := 'tabfm_v1_minimal')
+
+statement ok
+SET anofox_tabfm_default_model = 'cvq-reg'
+
+# Regression and k = 3: RMSE moves with any change of the fold members.
+statement ok
+CREATE TABLE cvq AS
+SELECT i AS id, CASE WHEN i % 4 = 0 THEN 'us' ELSE 'eu' END AS region,
+       ((i * 0.37) % 3)::DOUBLE AS f1, ((i * 1.7) % 2 - 1)::DOUBLE AS f2,
+       (10 + i * 0.5 + (i % 4))::DOUBLE AS price
+FROM range(1, 41) t(i);
+
+statement ok
+CREATE TABLE eu AS SELECT * FROM cvq WHERE region = 'eu';
+
+statement ok
+CREATE TABLE want AS
+SELECT fold_id, round(metric_value, 9) AS v, round(metric_std, 9) AS s
+FROM tabfm_cross_validate('eu', 'price', 'id', k := 3, task := 'regression');
+
+query I
+SELECT count(*) FROM want
+----
+4
+
+statement ok
+COPY eu TO '__TEST_DIR__/cvq_eu.csv' (HEADER);
+
+statement ok
+CREATE TABLE "eu's ""best"" rows" AS SELECT * FROM eu;
+
+# The folds of the filtered source are those of the same rows in a table.
+query I
+SELECT count(*) FROM (
+  (SELECT id, fold_id FROM tabfm_fold_assign('(SELECT * FROM cvq WHERE region = ''eu'')', 3, 'id', 42)
+   EXCEPT ALL SELECT id, fold_id FROM tabfm_fold_assign('eu', 3, 'id', 42))
+  UNION ALL
+  (SELECT id, fold_id FROM tabfm_fold_assign('eu', 3, 'id', 42)
+   EXCEPT ALL SELECT id, fold_id FROM tabfm_fold_assign('(SELECT * FROM cvq WHERE region = ''eu'')', 3, 'id', 42)))
+----
+0
+
+# A source with a string literal.
+query II
+WITH got AS MATERIALIZED (
+  SELECT fold_id, round(metric_value, 9), round(metric_std, 9)
+  FROM tabfm_cross_validate('(SELECT * FROM cvq WHERE region = ''eu'')', 'price', 'id', k := 3, task := 'regression'))
+SELECT (SELECT count(*) FROM got),
+       (SELECT count(*) FROM (SELECT * FROM got EXCEPT ALL SELECT * FROM want))
+----
+4	0
+
+# A file source.
+query II
+WITH got AS MATERIALIZED (
+  SELECT fold_id, round(metric_value, 9), round(metric_std, 9)
+  FROM tabfm_cross_validate('''__TEST_DIR__/cvq_eu.csv''', 'price', 'id', k := 3, task := 'regression'))
+SELECT (SELECT count(*) FROM got),
+       (SELECT count(*) FROM (SELECT * FROM got EXCEPT ALL SELECT * FROM want))
+----
+4	0
+
+# A table name with a single and a double quote.
+query II
+WITH got AS MATERIALIZED (
+  SELECT fold_id, round(metric_value, 9), round(metric_std, 9)
+  FROM tabfm_cross_validate('"eu''s ""best"" rows"', 'price', 'id', k := 3, task := 'regression'))
+SELECT (SELECT count(*) FROM got),
+       (SELECT count(*) FROM (SELECT * FROM got EXCEPT ALL SELECT * FROM want))
+----
+4	0
+
+# Row key row id and target list price: bare names, and the key also "quoted".
+statement ok
+CREATE TABLE named0 AS SELECT id AS "row id", region, f1, f2, price AS "list price" FROM eu;
+
+query II
+WITH got AS MATERIALIZED (
+  SELECT fold_id, round(metric_value, 9), round(metric_std, 9)
+  FROM tabfm_cross_validate('named0', 'list price', 'row id', k := 3, task := 'regression'))
+SELECT (SELECT count(*) FROM got),
+       (SELECT count(*) FROM (SELECT * FROM got EXCEPT ALL SELECT * FROM want))
+----
+4	0
+
+query II
+WITH got AS MATERIALIZED (
+  SELECT fold_id, round(metric_value, 9), round(metric_std, 9)
+  FROM tabfm_cross_validate('named0', 'list price', '"row id"', k := 3, task := 'regression'))
+SELECT (SELECT count(*) FROM got),
+       (SELECT count(*) FROM (SELECT * FROM got EXCEPT ALL SELECT * FROM want))
+----
+4	0
+
+# Row key row's id and target seller's price: bare names, and the key also "quoted".
+statement ok
+CREATE TABLE named1 AS SELECT id AS "row's id", region, f1, f2, price AS "seller's price" FROM eu;
+
+query II
+WITH got AS MATERIALIZED (
+  SELECT fold_id, round(metric_value, 9), round(metric_std, 9)
+  FROM tabfm_cross_validate('named1', 'seller''s price', 'row''s id', k := 3, task := 'regression'))
+SELECT (SELECT count(*) FROM got),
+       (SELECT count(*) FROM (SELECT * FROM got EXCEPT ALL SELECT * FROM want))
+----
+4	0
+
+query II
+WITH got AS MATERIALIZED (
+  SELECT fold_id, round(metric_value, 9), round(metric_std, 9)
+  FROM tabfm_cross_validate('named1', 'seller''s price', '"row''s id"', k := 3, task := 'regression'))
+SELECT (SELECT count(*) FROM got),
+       (SELECT count(*) FROM (SELECT * FROM got EXCEPT ALL SELECT * FROM want))
+----
+4	0
+
+# Row key row "id" and target the "list" price: bare names, and the key also "quoted".
+statement ok
+CREATE TABLE named2 AS SELECT id AS "row ""id""", region, f1, f2, price AS "the ""list"" price" FROM eu;
+
+query II
+WITH got AS MATERIALIZED (
+  SELECT fold_id, round(metric_value, 9), round(metric_std, 9)
+  FROM tabfm_cross_validate('named2', 'the "list" price', 'row "id"', k := 3, task := 'regression'))
+SELECT (SELECT count(*) FROM got),
+       (SELECT count(*) FROM (SELECT * FROM got EXCEPT ALL SELECT * FROM want))
+----
+4	0
+
+query II
+WITH got AS MATERIALIZED (
+  SELECT fold_id, round(metric_value, 9), round(metric_std, 9)
+  FROM tabfm_cross_validate('named2', 'the "list" price', '"row ""id"""', k := 3, task := 'regression'))
+SELECT (SELECT count(*) FROM got),
+       (SELECT count(*) FROM (SELECT * FROM got EXCEPT ALL SELECT * FROM want))
+----
+4	0
+
+# Neither name can leave its quotes: both are read as column names.
+statement error
+SELECT * FROM tabfm_cross_validate('eu', 'price', 'id); DROP TABLE cvq; --', k := 3, task := 'regression')
+----
+id); DROP TABLE cvq; --
+
+statement error
+SELECT * FROM tabfm_cross_validate('eu', 'price', 'id'', 1) --', k := 3, task := 'regression')
+----
+id', 1) --
+
+statement error
+SELECT * FROM tabfm_cross_validate('eu', 'price'') --', 'id', k := 3, task := 'regression')
+----
+price') --
+
+statement error
+SELECT * FROM tabfm_cross_validate('eu', 'price', 'no such key', k := 3, task := 'regression')
+----
+no such key
+
+query I
+SELECT count(*) FROM cvq
+----
+40
+
+statement ok
+CALL tabfm_unregister_model('cvq-reg')

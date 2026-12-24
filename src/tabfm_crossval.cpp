@@ -34,6 +34,8 @@
 //     matching the quoting pattern in tabfm_macros.cpp:93.
 //
 // T-01-04-01 mitigation: replace(target, '"', '""') at every interpolation.
+// Inside a single-quoted argument of the generated SQL (train, test), every value is
+// also single-quote escaped; in its plain SQL (the join-back) it is not.
 // T-01-04-02 mitigation: two-table predict form per fold (test := held-out).
 //===----------------------------------------------------------------------===//
 
@@ -91,6 +93,19 @@ R"(
     "CV-01 compliant: not row_number()-based.",
     "SELECT id, label, fold_id FROM tabfm_fold_assign('my_table', 5, 'id', 42);"
 };
+
+// row_key of cross_validate is a column name, bare or "quoted". It is read as a name and
+// quoted again wherever it goes, so a space or a quote neither breaks the generated SQL
+// nor leaves the identifier.
+#define TABFM_CV_KEY_NAME                                                                                      \
+	R"SQL((CASE WHEN length(CAST(row_key AS VARCHAR)) > 1 AND starts_with(CAST(row_key AS VARCHAR), '"'))SQL"         \
+	R"SQL( AND ends_with(CAST(row_key AS VARCHAR), '"'))SQL"                                                          \
+	R"SQL( THEN replace(substr(CAST(row_key AS VARCHAR), 2, length(CAST(row_key AS VARCHAR)) - 2), '""', '"'))SQL"    \
+	R"SQL( ELSE CAST(row_key AS VARCHAR) END))SQL"
+// ... as an identifier in the plain SQL of the generated query
+#define TABFM_CV_KEY_IDENT R"SQL(('"' || replace()SQL" TABFM_CV_KEY_NAME R"SQL(, '"', '""') || '"'))SQL"
+// ... and inside one of its single-quoted arguments
+#define TABFM_CV_KEY_IN_LITERAL "replace(" TABFM_CV_KEY_IDENT R"SQL(, '''', ''''''))SQL"
 
 // ── tabfm_cross_validate ─────────────────────────────────────────────────────
 //
@@ -209,7 +224,7 @@ R"(
                -- Generates: '(SELECT * FROM (SELECT *, hash_expr AS _cv_fold_id FROM data) WHERE _cv_fold_id <> f)'
                -- Note: closing ')' is INSIDE the SQL string literal (before the closing '''').
                '''' ||
-               '(SELECT * FROM (SELECT *, (hash(' || CAST(row_key AS VARCHAR)
+               '(SELECT * FROM (SELECT *, (hash(' || )" TABFM_CV_KEY_IN_LITERAL R"(
                -- Emit CAST(seed AS BIGINT) in generated SQL to match tabfm_fold_assign
                -- which uses CAST(seed AS BIGINT) — DuckDB hash() is type-sensitive and
                -- hash(x,42::INTEGER) != hash(x,42::BIGINT) in general (WR-02).
@@ -229,8 +244,8 @@ R"(
                -- Actual labels recovered via JOIN below.
                ', test := ' ||
                '''' ||
-               '(SELECT * EXCLUDE ("' || replace(CAST(target AS VARCHAR), '"', '""')
-               || '") FROM (SELECT *, (hash(' || CAST(row_key AS VARCHAR)
+               '(SELECT * EXCLUDE ("' || replace(replace(CAST(target AS VARCHAR), '"', '""'), '''', '''''')
+               || '") FROM (SELECT *, (hash(' || )" TABFM_CV_KEY_IN_LITERAL R"(
                || ', CAST(' || CAST(CAST(seed AS BIGINT) AS VARCHAR) || ' AS BIGINT)'
                || ') % CAST(' || CAST(CAST(k AS BIGINT) AS VARCHAR) || ' AS UBIGINT)'
                -- Single-quote-escape data (WR-01); matches CR-02 fix in tabfm_compare_models.
@@ -241,22 +256,21 @@ R"(
                -- JOIN below without being a feature (an id carries no signal, only
                -- noise), and the fold id must never be one either: every test row
                -- carries the held-out fold's value, which no context row has.
-               -- row_key is a column name, optionally "quoted" ("" unescaped).
-               ', keep := [' || '''' || replace(replace(trim(CAST(row_key AS VARCHAR), '"'), '""', '"'), '''', '''''')
+               ', keep := [' || '''' || replace()" TABFM_CV_KEY_NAME R"(, '''', '''''')
                || '''' || ', ''_cv_fold_id'']' ||
                ') p JOIN ('
                -- JOIN back to original fold data to recover actual labels (lost when
                -- tabfm_classify forces label=NULL for test rows in two-table form).
                -- row_key is the join key; orig.__cv_actual is the ground-truth label.
-               ' SELECT (' || CAST(row_key AS VARCHAR) || ') AS __cv_rk,'
+               ' SELECT ' || )" TABFM_CV_KEY_IDENT R"( || ' AS __cv_rk,'
                ' "' || replace(CAST(target AS VARCHAR), '"', '""') || '" AS __cv_actual'
-               ' FROM (SELECT *, (hash(' || CAST(row_key AS VARCHAR)
+               ' FROM (SELECT *, (hash(' || )" TABFM_CV_KEY_IDENT R"(
                || ', CAST(' || CAST(CAST(seed AS BIGINT) AS VARCHAR) || ' AS BIGINT)'
                || ') % CAST(' || CAST(CAST(k AS BIGINT) AS VARCHAR) || ' AS UBIGINT)'
-               -- Single-quote-escape data (WR-01); matches CR-02 fix in tabfm_compare_models.
-               || ')::INTEGER AS _cv_fold_id FROM (FROM ' || replace(CAST(data AS VARCHAR), '''', '''''') || '))'
+               -- Not inside a literal here, so data is taken as it is.
+               || ')::INTEGER AS _cv_fold_id FROM (FROM ' || CAST(data AS VARCHAR) || '))'
                || ' WHERE _cv_fold_id = ' || CAST(f AS VARCHAR) || ''
-               ') orig ON p.' || CAST(row_key AS VARCHAR) || ' = orig.__cv_rk)'
+               ') orig ON p.' || )" TABFM_CV_KEY_IDENT R"( || ' = orig.__cv_rk)'
              )
            ),
            ' UNION ALL '

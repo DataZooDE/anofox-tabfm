@@ -903,6 +903,8 @@ void RegisterScoringFunctions(ExtensionLoader &loader) {
 		                           IScoreUpdate, IScoreCombine, duckdb_compat::AggregateFinalize<IScoreFinalize>(),
 		                           /*simple_update=*/nullptr, duckdb_compat::AggregateBind<IScoreBind>(),
 		                           /*state_destroy=*/nullptr);
+		// DuckDB 2.0: constructor parameters are positional-only; `coverage :=` needs names.
+		duckdb_compat::NameArguments(fn_dist3, {"actual", "dist", "coverage"});
 		set.AddFunction(fn_dist3);
 
 		// Overload 3 — PSR-04 bind-gate (2-arg DOUBLE always throws)
@@ -924,6 +926,7 @@ void RegisterScoringFunctions(ExtensionLoader &loader) {
 		    /*simple_update=*/nullptr,
 		    duckdb_compat::AggregateBind<IntervalScoreRejectBind>(),
 		    /*state_destroy=*/nullptr);
+		duckdb_compat::NameArguments(fn_point3, {"actual", "dist", "coverage"});
 		set.AddFunction(fn_point3);
 
 		FunctionDescription fd;

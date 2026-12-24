@@ -16,6 +16,7 @@ make debug            # the ggml engine (vendor/anofox-ggml-adapter); no ONNX Ru
 make release
 make test_debug       # sqllogictests + C++ tests via build/debug/test/unittest
 ./build/debug/test/unittest test/sql/settings.test          # single file
+TABFM_DIALECT_TESTS=1 ./build/v2/release/test/unittest test/sql/tabfm_dialect.test  # single dialect file, 2.0 build
 # GPU plugins are the adapter's; build them inside vendor/anofox-ggml-adapter (docs/BUILDING.md)
 cmake -S tools/ggml_plugin -B build/ggml-cuda -G Ninja -DCMAKE_BUILD_TYPE=Release -DANOFOX_GGML_GPU=cuda -DCMAKE_CUDA_ARCHITECTURES=89
 cmake -S tools/ggml_plugin -B build/ggml-rocm -G Ninja -DCMAKE_BUILD_TYPE=Release -DANOFOX_GGML_GPU=hip -DAMDGPU_TARGETS=gfx1201
@@ -23,6 +24,8 @@ cmake -S tools/mlx_plugin -B build/mlx -G Ninja -DCMAKE_BUILD_TYPE=Release      
 ```
 
 - DuckDB pinned v1.5.6 (submodule), extension-ci-tools v1.5-variegata.
+- The `test/sql/tabfm_dialect*.test` files need DuckDB 2.0+ and `TABFM_DIALECT_TESTS=1`; without it they are
+  skipped and the run still passes. `make test_*` sets it from the tested build's CMakeCache.
 - Tests always run with `DATAZOO_DISABLE_TELEMETRY=1` (Makefile does this).
 - C++ tests: Catch2 TUs listed in `TABFM_CPP_TEST_SOURCES` in CMakeLists.txt,
   compiled into the unittest binary (use `#include "catch.hpp"`).
@@ -55,7 +58,9 @@ cmake -S tools/mlx_plugin -B build/mlx -G Ninja -DCMAKE_BUILD_TYPE=Release      
    `docs/api/` and the matching skill in `plugins/anofox-tabfm/skills/`: predict ← `tabfm_macros.cpp`,
    `tabfm_predict_agg.cpp`; models ← `tabfm_registry.cpp`, `tabfm_weights.cpp`, `tabfm_settings.cpp`;
    evaluate ← `tabfm_metrics_*.cpp`, `tabfm_scoring.cpp`, `tabfm_crossval.cpp`, `tabfm_contract.cpp`;
-   generate ← `tabfm_generate*.cpp`; gpu ← `tabfm_devices.cpp`, the plugins, `tabfm_backends`. A new model
+   generate ← `tabfm_generate*.cpp`; gpu ← `tabfm_devices.cpp`, the plugins, `tabfm_backends`. A change to the SQL
+   dialect (`tabfm_peg_dialect.cpp`: a statement, clause or error text) updates `docs/guides/07-sql-dialect.md`, the
+   dialect section of `docs/api/06-troubleshooting.md` and the predict, generate and evaluate skills. A new model
    gets a row in the README, `docs/api/02-models-and-weights.md` and the models skill. `make check-docs`
    (needs `make release`) must pass; CI runs it on the linux artifact. At a release,
    `scripts/bump_plugin_version.sh <YYYY.MM.DD>`.
@@ -75,6 +80,8 @@ cmake -S tools/mlx_plugin -B build/mlx -G Ninja -DCMAKE_BUILD_TYPE=Release      
 - `src/tabfm_weights.cpp` — WS-D (download/lifecycle/license gate)
 - `src/tabfm_predict_agg.cpp`, `tabfm_macros.cpp` — WS-E (predict surface)
 - `src/tabfm_preprocess.cpp`, `tabfm_ensemble.cpp` — WS-F
+- `src/tabfm_peg_dialect.cpp` — the `tabfm` SQL dialect (PREDICT, IMPUTE, GENERATE, CROSS VALIDATE): syntax only, each
+  statement becomes a call of an existing table macro. A no-op before DuckDB 2.0 (CMake sets `ANOFOX_TABFM_PEG_DIALECT`)
 - `tools/export_onnx`, `tools/make_fixture`, `tools/parity` — WS-A (uv projects)
 - `vendor/tabfm` — upstream Apache-2.0 submodule; never edit, patch copies in tools/
 - `plugins/anofox-tabfm/` — the Claude Code plugin (5 skills; marketplace in `.claude-plugin/`);

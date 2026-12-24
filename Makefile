@@ -32,17 +32,24 @@ BUILD_ROOT:=$(or $(TABFM_BUILD_ROOT),build)
 # No LSan suppressions: the one leak that needed them was inside ONNX Runtime, which no build links any more.
 TABFM_TEST_ENV = DATAZOO_DISABLE_TELEMETRY=1
 
+# The `tabfm` SQL dialect needs DuckDB 2.0+ and sqllogictest cannot test the version, so the dialect test files
+# `require-env TABFM_DIALECT_TESTS 1`. Set it exactly when the DuckDB tree the tested build was configured from has
+# the dialect extension point. Read from that build's CMakeCache (argument: its config), so that pointing
+# TABFM_BUILD_ROOT at a 2.0 build is enough and nothing is skipped silently.
+tabfm_duckdb_src = $(shell sed -n 's/^CMAKE_HOME_DIRECTORY:INTERNAL=//p' $(BUILD_ROOT)/$(1)/CMakeCache.txt 2>/dev/null)
+tabfm_dialect_env = $(if $(wildcard $(call tabfm_duckdb_src,$(1))/src/include/duckdb/parser/peg/dialect_extension.hpp),TABFM_DIALECT_TESTS=1)
+
 test_release_internal:
-	$(TABFM_TEST_ENV) ./$(BUILD_ROOT)/release/test/unittest "test/*"
-	$(TABFM_TEST_ENV) ./$(BUILD_ROOT)/release/test/unittest "[tabfm]"
+	$(TABFM_TEST_ENV) $(call tabfm_dialect_env,release) ./$(BUILD_ROOT)/release/test/unittest "test/*"
+	$(TABFM_TEST_ENV) $(call tabfm_dialect_env,release) ./$(BUILD_ROOT)/release/test/unittest "[tabfm]"
 
 test_debug_internal:
-	$(TABFM_TEST_ENV) ./$(BUILD_ROOT)/debug/test/unittest "test/*"
-	$(TABFM_TEST_ENV) ./$(BUILD_ROOT)/debug/test/unittest "[tabfm]"
+	$(TABFM_TEST_ENV) $(call tabfm_dialect_env,debug) ./$(BUILD_ROOT)/debug/test/unittest "test/*"
+	$(TABFM_TEST_ENV) $(call tabfm_dialect_env,debug) ./$(BUILD_ROOT)/debug/test/unittest "[tabfm]"
 
 test_reldebug_internal:
-	$(TABFM_TEST_ENV) ./$(BUILD_ROOT)/reldebug/test/unittest "test/*"
-	$(TABFM_TEST_ENV) ./$(BUILD_ROOT)/reldebug/test/unittest "[tabfm]"
+	$(TABFM_TEST_ENV) $(call tabfm_dialect_env,reldebug) ./$(BUILD_ROOT)/reldebug/test/unittest "test/*"
+	$(TABFM_TEST_ENV) $(call tabfm_dialect_env,reldebug) ./$(BUILD_ROOT)/reldebug/test/unittest "[tabfm]"
 
 # anofox-visualization picks up the contract producers (docs/ANOFOX_CONTRACT_PLAN.md): the
 # release artifact next to a released anofox_visualization in the official DuckDB CLI.

@@ -87,9 +87,16 @@ set(EXTENSION_SOURCES
         src/tabfm_metrics_regression.cpp
         src/tabfm_crossval.cpp
         src/tabfm_scoring.cpp
+        src/tabfm_peg_dialect.cpp
         ${TABFM_BUNDLED_RESOURCES_SRC}
 )
 list(APPEND EXTENSION_SOURCES src/tabfm_ggml_session.cpp ${ANOFOX_GGML_ADAPTER_SOURCES})
+
+# The `tabfm` SQL dialect needs DuckDB's PEG dialect extensions (2.0+). Looked up
+# in the DuckDB tree being built; elsewhere tabfm_peg_dialect.cpp is a no-op.
+if(EXISTS "${CMAKE_SOURCE_DIR}/src/include/duckdb/parser/peg/dialect_extension.hpp")
+    add_compile_definitions(ANOFOX_TABFM_PEG_DIALECT)
+endif()
 
 build_static_extension(${TARGET_NAME} ${EXTENSION_SOURCES})
 build_loadable_extension(${TARGET_NAME} " " ${EXTENSION_SOURCES})

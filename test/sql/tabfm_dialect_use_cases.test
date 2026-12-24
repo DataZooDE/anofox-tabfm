@@ -1,0 +1,345 @@
+# name: test/sql/tabfm_dialect_use_cases.test
+# description: six everyday jobs written in the `tabfm` dialect. The fixture model
+#              has random weights, so only what the user cares about structurally is
+#              asserted: ids kept, no NULL left, row counts, rows landed, scores per fold.
+# group: [anofox_tabfm]
+
+require anofox_tabfm
+
+require-env TABFM_DIALECT_TESTS 1
+
+statement ok
+LOAD anofox_tabfm
+
+# Random-weight fixture (classification + regression, max_classes 4): assert
+# parity and structure, never particular labels or values.
+statement ok
+CALL tabfm_register_model(
+  id := 'fixture', base_dir := 'test/fixtures/tabpfn',
+  classification_graph := 'graph_tabpfn_classification.onnx',
+  regression_graph := 'graph_tabpfn_regression.onnx',
+  classification_weights := 'model.safetensors',
+  regression_weights := 'model_regression.safetensors',
+  classification_tensor_map := 'tensor_map_tabpfn_classification.json',
+  regression_tensor_map := 'tensor_map_tabpfn_regression.json',
+  license := 'apache-2.0', commercial := true,
+  preprocessing_profile := 'tabpfn_v2_raw',
+  max_rows := 4096, max_features := 64, max_classes := 4)
+
+statement ok
+SET anofox_tabfm_default_model = 'fixture';
+
+statement ok
+CREATE TABLE history AS SELECT * FROM (VALUES
+  (1, 9, 42.5, 'plus', 5, true),
+  (2, 16, 55.5, 'premium', 2, false),
+  (3, 23, 68.5, 'basic', 7, true),
+  (4, 30, 81.5, 'plus', 4, true),
+  (5, 37, 94.5, 'premium', 1, false),
+  (6, 44, 107.5, 'basic', 6, true),
+  (7, 4, 30.5, 'plus', 3, false),
+  (8, 11, 43.5, 'premium', 0, false),
+  (9, 18, 56.5, 'basic', 5, true),
+  (10, 25, 69.5, 'plus', 2, false),
+  (11, 32, 82.5, 'premium', 7, true),
+  (12, 39, 95.5, 'basic', 4, true),
+  (13, 46, 108.5, 'plus', 1, false),
+  (14, 6, 31.5, 'premium', 6, true),
+  (15, 13, 44.5, 'basic', 3, false),
+  (16, 20, 57.5, 'plus', 0, false),
+  (17, 27, 70.5, 'premium', 5, true),
+  (18, 34, 83.5, 'basic', 2, false),
+  (19, 41, 96.5, 'plus', 7, true),
+  (20, 48, 109.5, 'premium', 4, true),
+  (21, 8, 32.5, 'basic', 1, false),
+  (22, 15, 45.5, 'plus', 6, true),
+  (23, 22, 58.5, 'premium', 3, false),
+  (24, 29, 71.5, 'basic', 0, false))
+  t(customer_id, tenure_months, monthly_spend, plan, support_tickets, churned);
+
+statement ok
+CREATE TABLE prospects AS SELECT * FROM (VALUES
+  (101, 12, 48.5, 'premium', 3),
+  (102, 23, 65.5, 'basic', 6),
+  (103, 34, 82.5, 'plus', 1),
+  (104, 45, 99.5, 'premium', 4),
+  (105, 11, 31.5, 'basic', 7),
+  (106, 22, 48.5, 'plus', 2),
+  (107, 33, 65.5, 'premium', 5),
+  (108, 44, 82.5, 'basic', 0),
+  (109, 10, 99.5, 'plus', 3),
+  (110, 21, 31.5, 'premium', 6),
+  (111, 32, 48.5, 'basic', 1),
+  (112, 43, 65.5, 'plus', 4),
+  (113, 9, 82.5, 'premium', 7),
+  (114, 20, 99.5, 'basic', 2))
+  t(customer_id, tenure_months, monthly_spend, plan, support_tickets);
+
+statement ok
+CREATE TABLE sold_homes AS SELECT * FROM (VALUES
+  (1, 62, 2, 'south', 1957, 367200),
+  (2, 79, 3, 'centre', 1964, 444900),
+  (3, 96, 4, 'north', 1971, 447600),
+  (4, 113, 5, 'south', 1978, 525300),
+  (5, 130, 1, 'centre', 1985, 603000),
+  (6, 147, 2, 'north', 1992, 605700),
+  (7, 164, 3, 'south', 1999, 683400),
+  (8, 51, 4, 'centre', 2006, 358100),
+  (9, 68, 5, 'north', 2013, 360800),
+  (10, 85, 1, 'south', 1950, 438500),
+  (11, 102, 2, 'centre', 1957, 516200),
+  (12, 119, 3, 'north', 1964, 518900),
+  (13, 136, 4, 'south', 1971, 596600),
+  (14, 153, 5, 'centre', 1978, 674300),
+  (15, 170, 1, 'north', 1985, 677000),
+  (16, 57, 2, 'south', 1992, 351700),
+  (17, 74, 3, 'centre', 1999, 429400),
+  (18, 91, 4, 'north', 2006, 432100))
+  t(home_id, area_sqm, rooms, district, built_year, price);
+
+statement ok
+CREATE TABLE listings AS SELECT * FROM (VALUES
+  (501, 73, 2, 'north', 1971),
+  (502, 96, 3, 'south', 1982),
+  (503, 119, 4, 'centre', 1993),
+  (504, 142, 1, 'north', 2004),
+  (505, 165, 2, 'south', 2015),
+  (506, 68, 3, 'centre', 1966),
+  (507, 91, 4, 'north', 1977),
+  (508, 114, 1, 'south', 1988),
+  (509, 137, 2, 'centre', 1999),
+  (510, 160, 3, 'north', 2010),
+  (511, 63, 4, 'south', 1961),
+  (512, 86, 1, 'centre', 1972))
+  t(home_id, area_sqm, rooms, district, built_year);
+
+statement ok
+CREATE TABLE crm_contacts AS SELECT * FROM (VALUES
+  (1, 29, 31700, 'midmarket', 3, 'no'),
+  (2, 36, 35400, 'enterprise', 6, 'yes'),
+  (3, 43, 39100, 'smb', 9, 'no'),
+  (4, 50, 42800, 'midmarket', 1, 'yes'),
+  (5, 57, NULL, 'enterprise', 4, 'no'),
+  (6, NULL, 50200, 'smb', 7, 'yes'),
+  (7, 31, 53900, NULL, 10, 'no'),
+  (8, 38, 57600, 'enterprise', 2, 'yes'),
+  (9, 45, 61300, 'smb', 5, 'no'),
+  (10, 52, NULL, 'midmarket', 8, 'yes'),
+  (11, 59, 68700, 'enterprise', 0, 'no'),
+  (12, NULL, 72400, 'smb', 3, 'yes'),
+  (13, 33, 76100, 'midmarket', 6, 'no'),
+  (14, 40, 79800, NULL, 9, 'yes'),
+  (15, 47, NULL, 'smb', 1, 'no'),
+  (16, 54, 87200, 'midmarket', 4, 'yes'),
+  (17, 61, 90900, 'enterprise', 7, 'no'),
+  (18, NULL, 94600, 'smb', 10, 'yes'),
+  (19, 35, 28300, 'midmarket', 2, NULL),
+  (20, 42, NULL, 'enterprise', 5, NULL),
+  (21, 49, 35700, NULL, 8, NULL),
+  (22, 56, 39400, 'midmarket', 0, NULL),
+  (23, 23, 43100, 'enterprise', 3, NULL),
+  (24, NULL, 46800, 'smb', 6, NULL))
+  t(contact_id, age, income, segment, visits, responded);
+
+statement ok
+SET current_dialect = 'tabfm';
+
+# --- 1. Who is about to churn: the 10 riskiest prospects, each with its id ---
+
+statement ok
+CREATE TABLE riskiest AS
+PREDICT CLASS churned FROM history FOR prospects
+    FEATURES (tenure_months, monthly_spend, plan, support_tickets)
+    KEEP (customer_id)
+    MODEL 'fixture'
+ORDER BY proba['true'] DESC
+LIMIT 10;
+
+query IIII
+SELECT count(*), count(DISTINCT customer_id), count(*) FILTER (WHERE customer_id IN (SELECT customer_id FROM prospects)),
+       count(*) FILTER (WHERE proba['true'] BETWEEN 0 AND 1) FROM riskiest;
+----
+10	10	10	10
+
+query I
+SELECT count(*) FROM (PREDICT CLASS churned FROM history FOR prospects
+    FEATURES (tenure_months, monthly_spend, plan, support_tickets)
+    KEEP (customer_id)
+    MODEL 'fixture') p
+WHERE p.proba['true'] > (SELECT min(proba['true']) FROM riskiest)
+  AND p.customer_id NOT IN (SELECT customer_id FROM riskiest);
+----
+0
+
+# --- 2. Price new listings ---
+
+statement ok
+CREATE TABLE priced AS
+PREDICT VALUE price FROM sold_homes FOR listings
+    FEATURES (area_sqm, rooms, district, built_year)
+    KEEP (home_id)
+    MODEL 'fixture';
+
+query III
+SELECT count(*), count(DISTINCT home_id), count(*) FILTER (WHERE yhat IS NULL OR NOT isfinite(yhat)) FROM priced;
+----
+12	12	0
+
+query I
+SELECT count(*) FROM listings l ANTI JOIN priced p USING (home_id);
+----
+0
+
+# --- 3. Use a CRM table with gaps: fill age / income / segment, then predict, in one statement ---
+
+statement ok
+CREATE TABLE will_respond AS
+SELECT contact_id, yhat AS will_respond, proba['true'] AS response_probability
+FROM (PREDICT CLASS responded
+      FROM (IMPUTE age, income, segment FROM crm_contacts KEEP (contact_id, responded) MODEL 'fixture')
+      KEEP (contact_id)
+      MODEL 'fixture')
+WHERE NOT is_training
+ORDER BY response_probability DESC;
+
+query II
+SELECT count(*), count(will_respond) FROM will_respond;
+----
+6	6
+
+query I
+SELECT string_agg(contact_id, ',' ORDER BY contact_id) FROM will_respond;
+----
+19,20,21,22,23,24
+
+statement ok
+CREATE TABLE crm_scored AS
+PREDICT CLASS responded
+      FROM (IMPUTE age, income, segment FROM crm_contacts KEEP (contact_id, responded) MODEL 'fixture')
+      KEEP (contact_id)
+      MODEL 'fixture';
+
+query III
+SELECT count(*), count(DISTINCT contact_id), count(*) FILTER (WHERE age IS NULL OR income IS NULL OR segment IS NULL) FROM crm_scored;
+----
+24	24	0
+
+query I
+SELECT count(*) FROM crm_scored s JOIN crm_contacts c USING (contact_id)
+WHERE s.age <> c.age OR s.income <> c.income OR s.segment <> c.segment;
+----
+0
+
+# The inner KEEP holds `responded` back, so the contacts without an answer are
+# really scored.
+
+query II
+SELECT count(*) FILTER (WHERE NOT is_training) = (SELECT count(*) FROM crm_contacts WHERE responded IS NULL),
+       count(*) FILTER (WHERE NOT is_training) > 0
+FROM crm_scored;
+----
+true	true
+
+# The pitfall: IMPUTE ALL fills the target too, so PREDICT without FOR scores nothing.
+
+query II
+SELECT count(*), count(*) FILTER (WHERE NOT is_training)
+FROM (PREDICT CLASS responded
+      FROM (IMPUTE ALL FROM crm_contacts KEEP (contact_id) MODEL 'fixture')
+      KEEP (contact_id)
+      MODEL 'fixture') p;
+----
+24	0
+
+# --- 4. Make test data without customer ids: 500 synthetic customers in a table ---
+
+statement ok
+CREATE TABLE synthetic_customers AS
+GENERATE 500 ROWS FROM (SELECT * EXCLUDE (customer_id) FROM history) MODEL 'fixture';
+
+query II
+SELECT count(*), count(DISTINCT synthetic_id) FROM synthetic_customers;
+----
+500	500
+
+query I
+SELECT count(*) FROM duckdb_columns() WHERE table_name = 'synthetic_customers' AND column_name = 'customer_id';
+----
+0
+
+query I
+SELECT count(*) FROM synthetic_customers
+WHERE plan NOT IN ('basic', 'plus', 'premium')
+   OR tenure_months NOT BETWEEN (SELECT min(tenure_months) FROM history) AND (SELECT max(tenure_months) FROM history)
+   OR monthly_spend NOT BETWEEN (SELECT min(monthly_spend) FROM history) AND (SELECT max(monthly_spend) FROM history)
+   OR plan IS NULL OR churned IS NULL OR support_tickets IS NULL;
+----
+0
+
+# --- 5. Check the model before you use it: one score per fold ---
+
+statement ok
+CREATE TABLE churn_cv AS
+CROSS VALIDATE CLASS churned
+    FROM (SELECT customer_id, tenure_months, monthly_spend, plan, support_tickets, churned FROM history)
+    KEY customer_id
+    FOLDS 5;
+
+query IT
+SELECT fold_id, metric_value BETWEEN 0 AND 1 FROM churn_cv WHERE fold_id >= 0 ORDER BY fold_id;
+----
+0	true
+1	true
+2	true
+3	true
+4	true
+
+query I
+SELECT abs(max(metric_value) FILTER (WHERE fold_id = -1) - avg(metric_value) FILTER (WHERE fold_id >= 0)) < 1e-9 FROM churn_cv;
+----
+true
+
+# --- 6. Score every night: append tonight's scores to the history of scores ---
+
+statement ok
+CREATE TABLE churn_scores (run_date DATE, customer_id BIGINT, churned BOOLEAN, churn_probability DOUBLE);
+
+# The guide's statement uses current_date, which the unittest binary only has with
+# ICU. Define it, so the statement below runs exactly as documented (`require icu`
+# would silently skip the story).
+
+statement ok
+CREATE MACRO current_date() AS CAST(make_timestamp(epoch_us(get_current_timestamp())) AS DATE);
+
+statement ok
+INSERT INTO churn_scores VALUES (DATE '2000-01-01', 101, false, 0.5);
+
+statement ok
+INSERT INTO churn_scores
+SELECT current_date, customer_id, yhat, proba['true']
+FROM (PREDICT CLASS churned FROM history FOR prospects
+          FEATURES (tenure_months, monthly_spend, plan, support_tickets)
+          KEEP (customer_id)
+          MODEL 'fixture');
+
+query IIIII
+SELECT count(*), count(DISTINCT customer_id), count(churned), count(churn_probability),
+       count(*) FILTER (WHERE customer_id IN (SELECT customer_id FROM prospects))
+FROM churn_scores WHERE run_date = current_date;
+----
+14	14	14	14	14
+
+query I
+SELECT count(*) FROM churn_scores WHERE run_date = DATE '2000-01-01';
+----
+1
+
+query I
+SELECT count(*) FROM churn_scores s JOIN (PREDICT CLASS churned FROM history FOR prospects
+          FEATURES (tenure_months, monthly_spend, plan, support_tickets)
+          KEEP (customer_id)
+          MODEL 'fixture') p USING (customer_id)
+WHERE s.run_date = current_date
+  AND (s.churned <> p.yhat::BOOLEAN OR abs(s.churn_probability - p.proba['true']) > 1e-9);
+----
+0
