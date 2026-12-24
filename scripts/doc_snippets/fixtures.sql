@@ -12,16 +12,38 @@ FROM range(1, 41) t(i);
 
 -- history (labelled context) and prospects (rows to score): the explicit train / test form
 CREATE TABLE history AS
-SELECT id AS customer_id, age, plan, usage_gb, signup_year, churned FROM customers WHERE id <= 30;
+SELECT id AS customer_id, age, plan, usage_gb, signup_year,
+       1 + (id * 7) % 60 AS tenure_months, 10.0 + (id * 11) % 90 AS monthly_spend, (id * 3) % 6 AS support_tickets,
+       churned
+FROM customers WHERE id <= 30;
 CREATE TABLE prospects AS
-SELECT id AS customer_id, age, plan, usage_gb, signup_year FROM customers WHERE id > 30;
+SELECT id AS customer_id, age, plan, usage_gb, signup_year,
+       1 + (id * 7) % 60 AS tenure_months, 10.0 + (id * 11) % 90 AS monthly_spend, (id * 3) % 6 AS support_tickets
+FROM customers WHERE id > 30;
 
 -- regression pair
 CREATE TABLE sold_homes AS
-SELECT i AS home_id, 50.0 + i * 7 AS sqft, 1 + i % 4 AS bedrooms, 100000.0 + i * 5300 + (i % 4) * 9000 AS price
+SELECT i AS home_id, 50.0 + i * 7 AS sqft, 1 + i % 4 AS bedrooms,
+       50.0 + i * 3 AS area_sqm, 2 + i % 4 AS rooms, ['center', 'suburb', 'harbour'][1 + i % 3] AS district,
+       1960 + (i * 7) % 60 AS built_year, 100000.0 + i * 5300 + (i % 4) * 9000 AS price
 FROM range(1, 31) t(i);
 CREATE TABLE listings AS
-SELECT 100 + i AS home_id, 55.0 + i * 9 AS sqft, 1 + i % 3 AS bedrooms FROM range(1, 9) t(i);
+SELECT 100 + i AS home_id, 55.0 + i * 9 AS sqft, 1 + i % 3 AS bedrooms,
+       55.0 + i * 8 AS area_sqm, 2 + i % 3 AS rooms, ['center', 'suburb', 'harbour'][1 + i % 3] AS district,
+       1970 + (i * 11) % 50 AS built_year
+FROM range(1, 9) t(i);
+
+-- crm_contacts: a dirty CRM export (NULL age / income / segment); responded is unknown for the latest contacts
+CREATE TABLE crm_contacts AS
+SELECT i AS contact_id,
+       CASE WHEN i % 6 = 0 THEN NULL ELSE 22 + (i * 7) % 45 END AS age,
+       CASE WHEN i % 5 = 0 THEN NULL ELSE 28000.0 + (i * 1931) % 60000 END AS income,
+       CASE WHEN i % 7 = 0 THEN NULL ELSE ['private', 'business', 'public'][1 + i % 3] END AS segment,
+       CASE WHEN i > 30 THEN NULL ELSE (i * 13) % 5 < 2 END AS responded
+FROM range(1, 41) t(i);
+
+-- churn_scores: the target of the nightly INSERT, one batch per run date
+CREATE TABLE churn_scores (run_date DATE, customer_id BIGINT, churned BOOLEAN, churn_probability DOUBLE);
 
 -- raw: NULL cells to impute
 CREATE TABLE raw AS

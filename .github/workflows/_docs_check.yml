@@ -8,6 +8,9 @@
 # same check only by hand before a release; here it gates every pull request, so a renamed
 # parameter or a new model breaks the build instead of silently rotting the skills.
 #
+# Called once per DuckDB line. Blocks whose first line is `-- DuckDB 2.0+` (the `tabfm` SQL
+# dialect) are reported SKIP-VERSION on 1.5.6 and execute only in the 2.0 call.
+#
 name: Docs Check
 
 on:
