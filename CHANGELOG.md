@@ -18,6 +18,7 @@ All notable changes to `anofox_tabfm` are documented here. The format follows
   (`tabfm_interval_score`) failed to bind.
 - `tabfm_cross_validate` failed on a source containing a single quote, such as a string filter in a subquery or a
   file name.
+- On DuckDB 2.0, a model registered with an absolute weights path failed with "cannot join incompatible paths".
 
 ## [v2026.12.09] - 2026-12-09
 

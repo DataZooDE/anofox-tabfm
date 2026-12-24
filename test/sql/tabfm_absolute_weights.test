@@ -1,0 +1,33 @@
+# name: test/sql/tabfm_absolute_weights.test
+# description: a model registered with absolute graph, weights and tensor-map
+#              paths predicts. DuckDB 2.0's FileSystem::JoinPath throws when the
+#              second path is absolute, so resolution must not join it onto the
+#              cache directory.
+# group: [anofox_tabfm]
+
+require anofox_tabfm
+
+# The one portable way to an absolute path here; unset on Windows, where this is
+# skipped. PWD is the repository root for `make test`.
+require-env PWD
+
+statement ok
+LOAD anofox_tabfm
+
+statement ok
+CALL tabfm_register_model(
+  id := 'fixture-abs', base_dir := '${PWD}/test/fixtures/tabpfn',
+  classification_graph := '${PWD}/test/fixtures/tabpfn/graph_tabpfn_classification.onnx',
+  classification_weights := '${PWD}/test/fixtures/tabpfn/model.safetensors',
+  classification_tensor_map := '${PWD}/test/fixtures/tabpfn/tensor_map_tabpfn_classification.json',
+  license := 'apache-2.0', commercial := true,
+  preprocessing_profile := 'tabpfn_v2_raw',
+  max_rows := 4096, max_features := 64, max_classes := 4)
+
+statement ok
+CREATE TABLE t AS SELECT i::DOUBLE AS x, CASE WHEN i < 6 THEN (i % 2)::VARCHAR END AS y FROM range(8) r(i);
+
+query II
+SELECT count(*), count(yhat) FROM tabfm_classify('t', 'y', model := 'fixture-abs');
+----
+8	8

@@ -336,7 +336,9 @@ string ResolveWeightsPath(FileSystem &fs, const ModelManifest &manifest, const s
 			// under its model id, not a repo path. Resolve must look there too,
 			// else a downloaded repo-less model reads as "not downloaded".
 			auto slug_base = manifest.repo.empty() ? manifest.model : StringUtil::Replace(manifest.repo, "/", "__");
-			candidates.push_back(fs.JoinPath(fs.JoinPath(cache_dir, slug_base + "@" + manifest.revision), relative));
+			// `relative` is absolute for a model registered with absolute paths, which
+			// DuckDB 2.0's FileSystem::JoinPath rejects: the local helper returns it as is.
+			candidates.push_back(JoinPath(fs, fs.JoinPath(cache_dir, slug_base + "@" + manifest.revision), relative));
 		}
 		candidates.push_back(JoinPath(fs, dir, relative));
 		// fixture layout: a bare model.safetensors beside the manifest
