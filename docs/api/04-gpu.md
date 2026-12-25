@@ -89,6 +89,9 @@ backend serves on your machine.
 | ROCm (ggml GPU plugin) | Linux x64, ROCm ≥ 6.4 | every built-in model, both tasks (each ships an ext graph) | Radeon 890M iGPU (gfx1150): per-op goldens 451/455, Nori 1.5 end to end through SQL (`rocm:0`, 6.6e-5 against the CPU at scale 7.0), and the GPU use-case suite (`test/sql/tabfm_gpu_use_cases.test`: churn scoring, house prices, device switch, refusals). RX 9070 XT (gfx1201): goldens 451/455, Nori 1.5 against ONNX Runtime 2.1e-3 at 200 rows, warm 200 rows 0.26 s against 0.84 s on the CPU; full catalogue: all 44 model×task pairs served by `rocm:0`, 0 label differences, regression within 8e-6; the GPU use-case suite passes |
 | MLX (plugin) | macOS arm64 (Apple Silicon) | every task of every built-in model (all ship an ext graph) | Apple M3, real weights: all 44 model×task pairs through SQL against the CPU (`tools/gpu_test/gpu_catalog.sh`): 0 label differences, regression within 3.4e-6 of the prediction range, identical quality; earlier 100-row run (`test/sql/tabfm_mlx_real_models.test`) 0/100 label differences; 4000-row stress, device/precision alternation |
 
+`nori-1-5-62m` is newer than the CUDA and MLX runs above. It is verified on ROCm (RX 9070 XT, `rocm:0`: at most
+8.4e-5 of the target's standard deviation off the CPU on two 1,000-row tables) and has not been run on CUDA or MLX yet.
+
 The first call of a new shape builds its graph, so it is slower than later calls of that shape. To warm a
 model, run one small prediction.
 

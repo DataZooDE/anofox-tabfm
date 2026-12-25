@@ -19,7 +19,7 @@ import urllib.request
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 REPO = "datazoo/anofox-tabfm-models"
-REVISION = "c84cb90e5e6821a10e756d96968944c71744f78b"  # the published datazoo/anofox-tabfm-models commit; bump after a new upload, never use main
+REVISION = "a8739c78a86631154a7058385f5e5f86b3510f9b"  # the published datazoo/anofox-tabfm-models commit; bump after a new upload, never use main
 ALLOWED = {"apache-2.0", "mit", "bsd-3-clause", "openmdw-1.1"}
 AUTHORS = {
     "mitra": "AWS AutoGluon / Xiyuan Zhang and collaborators",

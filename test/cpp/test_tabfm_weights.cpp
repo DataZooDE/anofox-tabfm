@@ -614,7 +614,7 @@ TEST_CASE("tabfm mirror: eligible builtins request pinned compute artifacts firs
 				CHECK(url.find("/resolve/main/") == string::npos);
 				if (StringUtil::StartsWith(url, MIRROR_ROOT)) {
 					const auto rev = url.substr(MIRROR_ROOT.size(), url.find('/', MIRROR_ROOT.size()) - MIRROR_ROOT.size());
-					CHECK(rev == "c84cb90e5e6821a10e756d96968944c71744f78b"); // the published datazoo/anofox-tabfm-models commit
+					CHECK(rev == "a8739c78a86631154a7058385f5e5f86b3510f9b"); // the published datazoo/anofox-tabfm-models commit
 				}
 			}
 		}

@@ -130,7 +130,7 @@ PREDICT CLASS escalated FROM ticket_features
 
 ## Which decide model: local or hosted
 
-Only the setup changes; the queries stay the same.
+Only the setup changes. The queries stay the same, except that `local_only := true` must go for a hosted model.
 
 | | Local model | Hosted model through OpenRouter |
 |---|---|---|
@@ -149,8 +149,7 @@ SET anofox_decide_model = 'perplexity/pplx-decider-v1.3:free';
 ```
 
 Tickets, claims and reviews often contain names, addresses or account numbers. Check that you may send them before you
-choose a hosted model. `local_only := true`, as in step 1, makes a call fail rather than send text out; leave it out for
-a hosted model.
+choose a hosted model. `local_only := true`, as in step 1, makes a call fail rather than send text out.
 
 anofox_tabfm itself sends no row to anyone: it downloads model files and predicts on your machine.
 decide's [models and providers](https://github.com/DataZooDE/anofox-decide#models--providers) list the
