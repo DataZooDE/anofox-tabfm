@@ -89,8 +89,8 @@ Some of the 20 rows:
 
 ## 2. Predict
 
-Download the two models once (about 300 MB and 250 MB). `nori-1-5-62m` needs an anofox_tabfm release after v2026.12.24;
-on v2026.12.24, use `nori-1-5`.
+Download the two models once (about 300 MB and 250 MB). `nori-1-5-62m` needs anofox_tabfm v2026.12.25 or newer;
+on an older release, use `nori-1-5`.
 
 ```sql
 CALL tabfm_download('classification', model := 'mitra');

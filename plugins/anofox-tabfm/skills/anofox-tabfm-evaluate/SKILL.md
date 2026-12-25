@@ -12,13 +12,13 @@ description: >
   calibration, confusion-matrix or model-comparison charts with
   `tabfm_classification_metrics_by` and friends.
   Also for `CROSS VALIDATE` statements in the SQL dialect (DuckDB 2.0+).
-version: 2026.12.24
+version: 2026.12.25
 user-invocable: false
 ---
 
 # Anofox TabFM — Evaluation Cheat Sheet
 
-**Extension:** anofox_tabfm v2026.12.24 | **DuckDB:** v1.5.6 / v2.0 | **Dual naming:** `tabfm_*` and `anofox_tabfm_*` (identical)
+**Extension:** anofox_tabfm v2026.12.25 | **DuckDB:** v1.5.6 / v2.0 | **Dual naming:** `tabfm_*` and `anofox_tabfm_*` (identical)
 
 The metrics are model-agnostic SQL aggregates over plain `(actual, predicted[, proba])` columns: they score
 any model's output, not only this extension's.
