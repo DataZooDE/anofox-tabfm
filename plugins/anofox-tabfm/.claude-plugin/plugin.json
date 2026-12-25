@@ -1,7 +1,7 @@
 {
   "name": "anofox-tabfm",
   "description": "Zero-shot tabular machine learning skills for the anofox_tabfm DuckDB extension — classification and regression with 28 tabular foundation models, model and weight management, evaluation and cross-validation, synthetic data and imputation, and GPU acceleration, all in SQL, including the PREDICT / IMPUTE / GENERATE / CROSS VALIDATE SQL dialect on DuckDB 2.0+.",
-  "version": "2026.12.24",
+  "version": "2026.12.25",
   "author": { "name": "DataZoo GmbH", "url": "https://github.com/DataZooDE" },
   "homepage": "https://github.com/DataZooDE/anofox-tabfm",
   "repository": "https://github.com/DataZooDE/anofox-tabfm",

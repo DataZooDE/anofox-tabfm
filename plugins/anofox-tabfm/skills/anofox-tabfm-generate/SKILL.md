@@ -9,13 +9,13 @@ description: >
   generation options (seed, temperature, bins, column_order, rounds), checking
   the fidelity and limits of generated data, or writing `IMPUTE` and `GENERATE`
   statements in the SQL dialect (DuckDB 2.0+).
-version: 2026.12.24
+version: 2026.12.25
 user-invocable: false
 ---
 
 # Anofox TabFM — Generate and Impute Cheat Sheet
 
-**Extension:** anofox_tabfm v2026.12.24 | **DuckDB:** v1.5.6 / v2.0 | **Dual naming:** `tabfm_*` and `anofox_tabfm_*` (identical)
+**Extension:** anofox_tabfm v2026.12.25 | **DuckDB:** v1.5.6 / v2.0 | **Dual naming:** `tabfm_*` and `anofox_tabfm_*` (identical)
 
 The in-context engine used backwards: instead of predicting one column it models the table as a joint
 distribution, one column at a time (the chain rule), so relationships between columns survive, not only each
