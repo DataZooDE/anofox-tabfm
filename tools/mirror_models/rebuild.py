@@ -29,7 +29,7 @@ AUTHORS = {
     "orion-bix": "Lexsi Labs / Mohamed Bouadi, Pratinav Seth, Aditya Tanna, Vinay Kumar Sankarapu",
     "orion-msp": "Lexsi Labs / Mohamed Bouadi, Pratinav Seth, Aditya Tanna, Vinay Kumar Sankarapu",
     "tabicl-v2": "Soda team at Inria / Jingang Qu, David Holzmüller, Gaël Varoquaux, Marine Le Morvan",
-    "nori-30m": "Synthefy", "nori-1-5": "Synthefy",
+    "nori-30m": "Synthefy", "nori-1-5": "Synthefy", "nori-1-5-62m": "Synthefy",
     **{f"kumo-tabular-{s}": "NVIDIA CORPORATION & AFFILIATES" for s in ("small", "medium", "large")},
 }
 

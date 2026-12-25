@@ -92,7 +92,7 @@ TEST_CASE("ggml_graphs: every bundled CPU graph lowers and runs on ggml", "[tabf
 		}
 	}
 	std::sort(files.begin(), files.end());
-	REQUIRE(files.size() == 75); // 51 existing graphs + 12 Phase 4 prepare/query pairs
+	REQUIRE(files.size() == 76); // 52 predict graphs + 12 prepare/query pairs
 
 	std::map<std::string, HostTensors> prepared; // "<model>_<task>" -> outputs of its prepare graph
 	int checked = 0;

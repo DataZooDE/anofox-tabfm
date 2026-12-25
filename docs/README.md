@@ -15,6 +15,7 @@ documents explain how things came to be; where they disagree with the guides or 
 | [Generate and impute](guides/05-generate-and-impute.md) | Synthetic rows and filling NULLs |
 | [Claude Code skills](guides/06-claude-code.md) | The Claude Code plugin: install, the five skills, how they are checked |
 | [SQL dialect](guides/07-sql-dialect.md) | `PREDICT`, `IMPUTE`, `GENERATE` and `CROSS VALIDATE` as statements (DuckDB 2.0+) |
+| [Predict from free text](guides/08-text-features-with-decide.md) | Turn a text column into features with the anofox_decide extension, then predict |
 
 ## API reference
 

@@ -29,6 +29,7 @@ row and feature caps are the global `anofox_tabfm_max_rows` / `anofox_tabfm_max_
 | `orion-msp` | Lexsi Labs | classify | `mit` | `true` | no | ~112 MB | classify only |
 | `nori-30m` | Synthefy | regress | `apache-2.0` | `true` | no | ~117 MB | regress only, so `tabfm_generate` refuses it and `tabfm_impute` fills numeric columns only; recommended at most 5,000 rows and 100 features |
 | `nori-1-5` | Synthefy | regress | `apache-2.0` | `true` | no | ~83 MB | Nori 1.5 ("Model v3"), ~20.8 M parameters; regress only, so `tabfm_generate` refuses it and `tabfm_impute` fills numeric columns only; a two-phase encoder; recommended at most 2,000 rows and 100 features (CPU: 2,000 x 20 takes 12 s and 1.3 GB, 1,000 x 100 takes 23 s and 1.6 GB) |
+| `nori-1-5-62m` | Synthefy | regress | `apache-2.0` | `true` | no | ~250 MB | Nori 1.5 62M, 62.6 M parameters, another encoder than `nori-1-5`; regress only, with the same consequences; recommended at most 2,000 rows and 100 features |
 | `inpriora` | Ant Group | classify, regress | `apache-2.0` | `true` | no | ~472 MB / ~485 MB | 118 M / 121 M parameters; recommended at most 5,000 rows and 100 features (CPU: 2,000 x 20 takes 6 s and 1.2 GB); upstream uses a softmax temperature of 1.0 where tabfm defaults to 0.9: `opts := MAP{'softmax_temperature': '1.0'}` gives its probabilities |
 | `kumo-tabular-small` | NVIDIA | classify, regress | `openmdw-1.1` | `true` | no | ~110 MB / ~114 MB | OpenMDW-1.1: keep the agreement and NVIDIA's notice when you distribute ([THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)); recommended at most 5,000 rows |
 | `kumo-tabular-medium` | NVIDIA | classify, regress | `openmdw-1.1` | `true` | no | ~246 MB / ~250 MB | as `kumo-tabular-small` |
@@ -86,7 +87,7 @@ not new C++. For an air-gapped machine, pre-seed the cache directory.
 ## Pinned model mirror
 
 The default sources for `mitra`, `mitra-v2`, `tabdpt`, `tabdpt-v1-3`, `orion-bix`,
-`orion-msp`, `tabicl-v2`, `nori-30m`, `nori-1-5` and all three `kumo-tabular-*` sizes
+`orion-msp`, `tabicl-v2`, `nori-30m`, `nori-1-5`, `nori-1-5-62m` and all three `kumo-tabular-*` sizes
 are [datazoo/anofox-tabfm-models](https://huggingface.co/datazoo/anofox-tabfm-models).
 Each model has its own subfolder, source revisions, original-author attribution,
 LICENSE/NOTICE and file checksums. Licence gates and existing attribution remain

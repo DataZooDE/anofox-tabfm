@@ -57,9 +57,9 @@ already converted for inference. Existing caches continue to work. Downloads ver
 SHA-256 and fall back to pinned upstream sources on connection failures or 404s;
 checksum failures stop. See [model sources and offline staging](docs/api/02-models-and-weights.md#pinned-model-mirror).
 
-## 27 models, plus your own
+## 28 models, plus your own
 - **Built in, selectable by name**: Mitra and Mitra-v2, TabDPT v1.2 and v1.3, TabPFN v2 / 2.5 / 2.5-real / 2.6 /
-  3 / 3.5 / 3.5-Fast, TabICL v2, Causilo 1.0 / 1.5, LimiX-2 and LimiX-2M, Nori-30M, Nori 1.5, Inpriora, EXAONE Tabular, Kumo-Tabular (small, medium,
+  3 / 3.5 / 3.5-Fast, TabICL v2, Causilo 1.0 / 1.5, LimiX-2 and LimiX-2M, Nori-30M, Nori 1.5 (21M and 62M), Inpriora, EXAONE Tabular, Kumo-Tabular (small, medium,
   large), Orion-BiX, Orion-MSP and Google TabFM v1 / 1.1
 - **Your own model**, registered entirely in SQL with `tabfm_register_model`
 - **One SQL surface**: swap `model :=` to compare models on your own data
@@ -177,6 +177,7 @@ weights: `CALL tabfm_download('regression', model := 'mitra');`. The full walk-t
 | `orion-msp` | Lexsi Labs | classify | `mit` | yes | no |
 | `nori-30m` | Synthefy | regress | `apache-2.0` | yes | no |
 | `nori-1-5` | Synthefy | regress | `apache-2.0` | yes | no |
+| `nori-1-5-62m` | Synthefy | regress | `apache-2.0` | yes | no |
 | `inpriora` | Ant Group | classify, regress | `apache-2.0` | yes | no |
 | `kumo-tabular-small` | NVIDIA | classify, regress | `openmdw-1.1` (keep the agreement and NVIDIA's notice when you distribute) | yes | no |
 | `kumo-tabular-medium` | NVIDIA | classify, regress | `openmdw-1.1` | yes | no |
@@ -226,7 +227,7 @@ prospects from history with a commercially usable model, then cross-validate it"
 | Skill | Covers |
 |---|---|
 | `anofox-tabfm-predict` | `tabfm_classify` / `tabfm_regress`: both forms, features, `opts`, output columns, segments |
-| `anofox-tabfm-models` | the 27 models, licences, the licence gate, the weight lifecycle, your own model, the context cache |
+| `anofox-tabfm-models` | the 28 models, licences, the licence gate, the weight lifecycle, your own model, the context cache |
 | `anofox-tabfm-evaluate` | metrics, scoring rules, cross-validation, the `_by` plotting macros |
 | `anofox-tabfm-generate` | synthetic rows and imputation |
 | `anofox-tabfm-gpu` | the ggml CUDA / ROCm plugin and the MLX plugin, devices, precision, GPU memory |
@@ -249,6 +250,7 @@ directly with `claude --plugin-dir ./plugins/anofox-tabfm`.
 | [Generate and impute](docs/guides/05-generate-and-impute.md) | Synthetic rows and filling NULL cells |
 | [Claude Code skills](docs/guides/06-claude-code.md) | Installing the plugin, what each skill covers, how they stay in sync |
 | [SQL dialect](docs/guides/07-sql-dialect.md) | `PREDICT`, `IMPUTE`, `GENERATE`, `CROSS VALIDATE` as statements; needs DuckDB 2.0 and anofox_tabfm 2026.12.24 or newer |
+| [Predict from free text](docs/guides/08-text-features-with-decide.md) | Turn a text column into features with the anofox_decide extension, then predict |
 
 ### API reference
 

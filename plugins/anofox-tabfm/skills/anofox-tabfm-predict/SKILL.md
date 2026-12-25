@@ -50,7 +50,11 @@ exactly the rows you hand it.
    recommendations only; `max_classes` (usually 10) is enforced.
 8. **One call per segment.** To predict each group from its own history, `UNION ALL` one call per segment.
    Never a `LATERAL` join per row: it repeats the whole context for every row.
-9. **`opts` values are strings**: `MAP{'seed': '42'}`, not `MAP{'seed': 42}`. An unknown key is an error
+9. **Free text is not a usable feature**: a `VARCHAR` column is a category, so a text unique to each row tells the
+   model nothing. Turn it into numbers first with the anofox_decide extension (`decide_probability(message,
+   'The customer is angry.')`), save them with `CREATE TABLE`, then predict:
+   [guide](https://github.com/DataZooDE/anofox-tabfm/blob/main/docs/guides/08-text-features-with-decide.md).
+10. **`opts` values are strings**: `MAP{'seed': '42'}`, not `MAP{'seed': 42}`. An unknown key is an error
    listing the valid ones.
 
 ## `tabfm_classify` / `tabfm_regress`
@@ -259,6 +263,6 @@ FROM pred;
 | `predict group exceeds anofox_tabfm_max_rows` | sample the context, or `SET anofox_tabfm_max_rows = <n>;` |
 | `'<model>' supports at most N classes` | fewer classes, or decompose (one-vs-rest); when it adds `'<target>' is DOUBLE: to predict a quantity use tabfm_regress`, do that |
 | `task 'regression' requires a numeric target` | cast the target, or use `tabfm_classify` |
-| `model '<id>' does not support task '<task>'` | e.g. `orion-bix` is classify-only, `nori-30m` and `nori-1-5` regress-only |
+| `model '<id>' does not support task '<task>'` | e.g. `orion-bix` is classify-only, `nori-30m`, `nori-1-5` and `nori-1-5-62m` regress-only |
 | `unknown option '<key>'` | the message lists the valid keys |
 | `... is refused rather than risking an OOM kill` | a smaller context, `CALL tabfm_unload();`, or as a last resort `query_batch` |

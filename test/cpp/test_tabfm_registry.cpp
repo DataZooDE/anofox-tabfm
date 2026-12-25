@@ -492,6 +492,34 @@ TEST_CASE("registry: Nori 1.5 ships built in next to Nori-30M, Apache-2.0 and un
 	REQUIRE_THAT(reg.IdsWithTask(TabFMTask::REGRESSION), Contains("nori-1-5"));
 }
 
+TEST_CASE("registry: Nori 1.5 62M ships next to the 21M model, under its own id, revision and graph", "[tabfm][registry]") {
+	auto reg = ModelRegistry::Build();
+	auto &small = reg.Get("nori-1-5");
+	auto &m = reg.Get("nori-1-5-62m");
+	REQUIRE(m.license.id == "apache-2.0");
+	REQUIRE(m.license.commercial == true);
+	REQUIRE(m.license.redistributable == true);
+	REQUIRE(m.license.gate_setting.empty());
+	REQUIRE_THAT(m.license.attribution, Contains("Synthefy"));
+	REQUIRE(m.HasCapability("regress"));
+	REQUIRE_FALSE(m.HasCapability("classify"));
+	REQUIRE_FALSE(m.HasTask(TabFMTask::CLASSIFICATION));
+	REQUIRE(m.preprocessing_profile == "nori_v15_raw");
+
+	// Both sizes live in one Hugging Face repository, at different revisions of one file name: neither the revision nor
+	// the graph may ever be shared.
+	auto &t = m.tasks.at(TabFMTask::REGRESSION);
+	auto &t21 = small.tasks.at(TabFMTask::REGRESSION);
+	REQUIRE(t.repo == t21.repo);
+	REQUIRE(t.revision == "91af7346989f7e00603561ae111909df64628622");
+	REQUIRE(t.revision != t21.revision);
+	REQUIRE(t.graph == "graph_nori15_62m_regression");
+	REQUIRE(t.graph != t21.graph);
+	REQUIRE(t21.revision == "67cfc16070d439990522e2a394fbb4f19273baaa"); // the 21M entry is untouched
+	REQUIRE_THAT(reg.IdsWithTask(TabFMTask::REGRESSION), Contains("nori-1-5-62m"));
+	REQUIRE(reg.IdsWithTask(TabFMTask::CLASSIFICATION).find("nori-1-5") == string::npos);
+}
+
 TEST_CASE("registry: LimiX-2 ships built in next to LimiX-2M, non-commercial and gated, one checkpoint for both tasks",
           "[tabfm][registry]") {
 	auto reg = ModelRegistry::Build();
@@ -738,7 +766,8 @@ TEST_CASE("registry: every other built-in already produces usable fitted values 
 	auto reg = ModelRegistry::Build({});
 	for (auto &id : {"mitra", "mitra-v2", "tabpfn-v2", "tabpfn-v2-5", "tabpfn-v2-5-real", "tabpfn-v2-6",
 	                 "tabpfn-v3", "tabpfn-v3-5", "tabpfn-v3-5-fast", "orion-bix", "orion-msp", "tabdpt",
-	                 "tabdpt-v1-3", "causilo", "limix-2m", "exaone-tabular", "nori-30m", "nori-1-5"}) {
+	                 "tabdpt-v1-3", "causilo", "limix-2m", "exaone-tabular", "nori-30m", "nori-1-5",
+	                 "nori-1-5-62m"}) {
 		INFO(id);
 		REQUIRE(reg.Has(id));
 		REQUIRE_FALSE(reg.Get(id).FittedSecondPass(TabFMTask::CLASSIFICATION));

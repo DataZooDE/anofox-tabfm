@@ -89,6 +89,15 @@ inline void ApplyModelMirror(vector<ModelSpec> &specs) {
 		  f.fallback = WeightFallback {"https://huggingface.co/Synthefy/Nori-1-5/resolve/67cfc16070d439990522e2a394fbb4f19273baaa/nori.pt", "8cd053a411fc7e7b2ad348e1d37e09d865b422be05d41ef3c41167d7839d6ab6", "model.ckpt", "ckpt", 83189556ULL};
 		}
 	}
+	for (auto &spec : specs) { if (spec.id != "nori-1-5-62m") { continue; }
+		spec.license.attribution += "\nMirror: https://huggingface.co/datazoo/anofox-tabfm-models";
+		{ auto &f = spec.tasks.at(TabFMTask::REGRESSION).files.at(0);
+		  f.path = "model.safetensors";
+		  f.url = string("https://huggingface.co/datazoo/anofox-tabfm-models/resolve/") + HF_MODEL_MIRROR_REVISION + "/nori-1-5-62m/regression/model.safetensors";
+		  f.bytes = 250366500ULL; f.sha256 = "a712415a9662d89389ab9d779108c19c840a0dcbb9701896957f1349fc9d9b32";
+		  f.fallback = WeightFallback {"https://huggingface.co/Synthefy/Nori-1-5/resolve/91af7346989f7e00603561ae111909df64628622/nori.pt", "f861d31cb9f67ca98e06b8016a8cfd9508de4cb02fcb965599056ae0976b4edb", "model.ckpt", "ckpt", 250493023ULL};
+		}
+	}
 	for (auto &spec : specs) { if (spec.id != "nori-30m") { continue; }
 		spec.license.attribution += "\nMirror: https://huggingface.co/datazoo/anofox-tabfm-models";
 		{ auto &f = spec.tasks.at(TabFMTask::REGRESSION).files.at(0);

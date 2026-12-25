@@ -784,6 +784,37 @@
   },
   {
     "schema_version": 2,
+    "id": "nori-1-5-62m",
+    "license": {
+      "id": "apache-2.0",
+      "commercial": true,
+      "redistributable": true,
+      "gate_setting": null,
+      "attribution": "Nori 1.5 62M by Synthefy, Apache-2.0 (code and weights). Checkpoint: HF Synthefy/Nori-1-5 (nori.pt). Regression only."
+    },
+    "weights": {
+      "regression": {
+        "repo": "Synthefy/Nori-1-5",
+        "revision": "91af7346989f7e00603561ae111909df64628622",
+        "files": [
+          {
+            "path": "model.ckpt",
+            "bytes": 250493023,
+            "url": "https://huggingface.co/Synthefy/Nori-1-5/resolve/91af7346989f7e00603561ae111909df64628622/nori.pt"
+          }
+        ]
+      }
+    },
+    "preprocessing_profile": "nori_v15_raw",
+    "graph": {
+      "regression": "graph_nori15_62m_regression",
+      "tensor_map": {
+        "regression": "tensor_map_nori15_62m_regression.json"
+      }
+    }
+  },
+  {
+    "schema_version": 2,
     "id": "exaone-tabular",
     "license": {
       "id": "exaone-nc-1.2",

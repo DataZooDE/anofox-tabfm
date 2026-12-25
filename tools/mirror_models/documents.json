@@ -174,6 +174,36 @@
     "size": 12994
   },
   {
+    "path": "nori-1-5-62m/UPSTREAM_regression_README.md",
+    "url": "https://huggingface.co/Synthefy/Nori-1-5/resolve/91af7346989f7e00603561ae111909df64628622/README.md",
+    "sha256": "fcbb67a1f641f4789460fc320681ce38a91150555310c6ab8da77a3e25624a21",
+    "size": 6810
+  },
+  {
+    "path": "nori-1-5-62m/LICENSE",
+    "url": "https://raw.githubusercontent.com/Synthefy/synthefy-nori/0cc7fa078120141d035f4ad19a9c1b15eabf7a5f/LICENSE",
+    "sha256": "e2b41d2f855c6ccdeb357d23bcfa8aad870b7c1b4b93523ef65791596b1afb79",
+    "size": 11338
+  },
+  {
+    "path": "nori-1-5-62m/UPSTREAM_NOTICE",
+    "url": "https://raw.githubusercontent.com/Synthefy/synthefy-nori/0cc7fa078120141d035f4ad19a9c1b15eabf7a5f/NOTICE",
+    "sha256": "ba639bbab2400fa66fb141a200c6be880f41a0084e99b57c021e9b17ebb459c5",
+    "size": 4806
+  },
+  {
+    "path": "nori-1-5-62m/licenses/Apache-2.0.txt",
+    "url": "https://raw.githubusercontent.com/Synthefy/synthefy-nori/0cc7fa078120141d035f4ad19a9c1b15eabf7a5f/licenses/Apache-2.0.txt",
+    "sha256": "595aa381714592cfdcaa8f7096d95dae3d23d6270721854549c0b356a84c9787",
+    "size": 11337
+  },
+  {
+    "path": "nori-1-5-62m/licenses/TabICL-BSD-3-Clause.txt",
+    "url": "https://raw.githubusercontent.com/Synthefy/synthefy-nori/0cc7fa078120141d035f4ad19a9c1b15eabf7a5f/licenses/TabICL-BSD-3-Clause.txt",
+    "sha256": "b927d8276d6efa103f4991c74532e1739453fff1e052afd8c8357d8a30f5e443",
+    "size": 12994
+  },
+  {
     "path": "kumo-tabular-small/UPSTREAM_classification_README.md",
     "url": "https://huggingface.co/nvidia/Kumo-Tabular/resolve/b2f5a9d6404e3574df6c30cc6ae66a30b8e4f06f/README.md",
     "sha256": "9cc7f9c680e3bb478f16b5109a58692c1df863cd1db6f2da972bf6871f53b2c6",

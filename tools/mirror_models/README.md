@@ -24,7 +24,8 @@ silently left in the upload.
 and each final artifact's SHA-256, size and expected safetensors header hash.
 Source hashes were verified against Hugging Face's LFS metadata at those exact
 revisions. These are the current registry revisions, including Nori 1.5's Model
-v3 revision `67cfc16070d439990522e2a394fbb4f19273baaa`.
+v3 revision `67cfc16070d439990522e2a394fbb4f19273baaa`; `nori-1-5-62m` pins the later
+revision `91af7346989f7e00603561ae111909df64628622` of the same repository.
 
 The script copies unchanged upstream safetensors byte-for-byte. For checkpoints,
 it seeds an isolated cache with the verified upstream file and calls the
@@ -119,6 +120,7 @@ byte. The upload tree also contains model cards and retained license documents.
 | mitra | 605,401,044 | 605,401,044 |
 | mitra-v2 | 609,494,856 | 609,494,856 |
 | nori-1-5 | 83,189,556 | 83,081,860 |
+| nori-1-5-62m | 250,493,023 | 250,366,500 |
 | nori-30m | 117,093,952 | 116,933,180 |
 | orion-bix | 314,653,437 | 108,241,488 |
 | orion-msp | 335,545,028 | 111,629,240 |

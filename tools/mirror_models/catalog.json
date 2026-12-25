@@ -243,6 +243,25 @@
         }
       }
     },
+    "nori-1-5-62m": {
+      "license": "apache-2.0",
+      "tasks": {
+        "regression": {
+          "repo": "Synthefy/Nori-1-5",
+          "revision": "91af7346989f7e00603561ae111909df64628622",
+          "source_path": "model.ckpt",
+          "source_url": "https://huggingface.co/Synthefy/Nori-1-5/resolve/91af7346989f7e00603561ae111909df64628622/nori.pt",
+          "source_sha256": "f861d31cb9f67ca98e06b8016a8cfd9508de4cb02fcb965599056ae0976b4edb",
+          "source_bytes": 250493023,
+          "path": "model.safetensors",
+          "mirror_path": "nori-1-5-62m/regression/model.safetensors",
+          "sha256": "a712415a9662d89389ab9d779108c19c840a0dcbb9701896957f1349fc9d9b32",
+          "bytes": 250366500,
+          "header_sha256": "17959213fcdf61081d0e5b4d7d509938e64ee06ba6f1b3bd1f7d3e42ecd4b4ed",
+          "format": "ckpt"
+        }
+      }
+    },
     "kumo-tabular-small": {
       "license": "openmdw-1.1",
       "tasks": {
