@@ -3,6 +3,15 @@
 All notable changes to `anofox_tabfm` are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/); this project uses SemVer.
 
+## [Unreleased]
+
+### Added
+- **Nori 1.5 62M** (`nori-1-5-62m`, Synthefy, Apache-2.0, regression only, 250 MB): Synthefy's larger successor to the 21M model.
+  Mean R² 0.823 against 0.820 for `nori-1-5` over 14 OpenML tables, and predictions that follow a trend further beyond the
+  training range, at about the same speed on the CPU and twice the memory. `nori-1-5` is unchanged and its predictions stay the same. Runs on CPU and ROCm; not yet run on CUDA or MLX.
+- **Guide: features from free text** (`docs/guides/08-text-features-with-decide.md`): let `anofox_decide` turn a text column into
+  numbers, with a local or a hosted model, and predict from them together with the other columns.
+
 ## [v2026.12.24] - 2026-12-24
 
 ### Added

@@ -742,6 +742,31 @@ static const char *const BUILTIN_NORI15 = R"json({
   "size_regime": {"max_rows": 2000, "max_features": 100, "max_classes": 10}
 })json";
 
+// Nori 1.5 62M (Synthefy, run v11.8.4): 62,575,969 parameters. The same contract, licence and preprocessing as nori-1-5,
+// but another encoder (circular groups of three columns, 512 inducing points per column, four latent target tokens, 16
+// row layers), so another graph. Upstream put it in the SAME repository under the SAME file name, at a later revision.
+// The graph uses the "ramp" code for tied values where the checkpoint says "random", which float32 rounding makes
+// irreproducible across backends (tools/export_nori15_62m/src/export_nori15_62m/configs.py, docs/REAL_MODELS.md).
+static const char *const BUILTIN_NORI15_62M = R"json({
+  "schema_version": 2, "id": "nori-1-5-62m", "display_name": "Nori 1.5 62M (Synthefy)",
+  "family": "icl-transformer",
+  "license": {"id": "apache-2.0", "commercial": true, "redistributable": true, "gate_setting": null,
+              "attribution": "Nori 1.5 62M by Synthefy, Apache-2.0 (code and weights). Checkpoint: HF Synthefy/Nori-1-5 (nori.pt). Regression only."},
+  "preprocessing_profile": "nori_v15_raw",
+  "weights": {
+    "regression": {"repo": "Synthefy/Nori-1-5", "revision": "91af7346989f7e00603561ae111909df64628622",
+      "files": [{"path": "model.ckpt", "bytes": 250493023,
+                 "sha256": "f861d31cb9f67ca98e06b8016a8cfd9508de4cb02fcb965599056ae0976b4edb",
+                 "url": "https://huggingface.co/Synthefy/Nori-1-5/resolve/91af7346989f7e00603561ae111909df64628622/nori.pt"}]}
+  },
+  "graph": {"regression": "graph_nori15_62m_regression",
+    "tensor_map": {"regression": "tensor_map_nori15_62m_regression.json"}},
+  "capabilities": ["regress"],
+  "tensor_contract": {"inputs": {"features": {"name": "x", "dtype": "f32"}, "labels": {"name": "y", "dtype": "f32"}},
+                      "outputs": {"logits": {"name": "logits", "dtype": "f32"}}},
+  "size_regime": {"max_rows": 2000, "max_features": 100, "max_classes": 10}
+})json";
+
 // EXAONE Tabular v1 (LG AI Research; TabArena v0.1.4 classification Elo 1759, regression 1883 per the model
 // card), a Cross-Axis Summary Transformer: width 192, 12 blocks, one column per feature token, 3 item-summary
 // and 32 feature-summary tokens, SSMax attention; 20.8M (classifier) / 21.1M (regressor) parameters.
@@ -1037,6 +1062,7 @@ vector<ModelSpec> BuiltinModelSpecs() {
 	specs.push_back(ParseModelSpec(BUILTIN_TABPFN35_FAST, "(built-in tabpfn-v3-5-fast)"));
 	specs.push_back(ParseModelSpec(BUILTIN_NORI30M, "(built-in nori-30m)"));
 	specs.push_back(ParseModelSpec(BUILTIN_NORI15, "(built-in nori-1-5)"));
+	specs.push_back(ParseModelSpec(BUILTIN_NORI15_62M, "(built-in nori-1-5-62m)"));
 	specs.push_back(ParseModelSpec(BUILTIN_EXAONE_TABULAR, "(built-in exaone-tabular)"));
 	specs.push_back(ParseModelSpec(BUILTIN_CAUSILO15, "(built-in causilo-1-5)"));
 	specs.push_back(ParseModelSpec(BUILTIN_LIMIX2, "(built-in limix-2)"));

@@ -29,6 +29,12 @@ based in part on TabICL (Copyright (c) 2025 Soda team @ Inria, BSD-3-Clause) and
 3.5 (Copyright (c) 2026 Prior Labs GmbH, Apache-2.0); the full texts are in that repository's `LICENSE`, `NOTICE` and
 `THIRD_PARTY_NOTICES.md`.
 
+## Synthefy Nori (`nori-30m`, `nori-1-5`, `nori-1-5-62m`)
+
+Copyright 2026 Synthefy. Code and weights are Apache-2.0 ([Synthefy/synthefy-nori](https://github.com/Synthefy/synthefy-nori)). The
+bundled graphs are exported from that code, which originated as a fork of LimiX (Apache-2.0,
+[limix-ldm-ai/LimiX](https://github.com/limix-ldm-ai/LimiX)); the full texts are in its `LICENSE`, `NOTICE` and `licenses/`.
+
 ## ggml (`vendor/ggml`)
 
 Copyright (c) 2023-2026 The ggml authors. MIT License; the full text is in [`vendor/anofox-ggml-adapter/vendor/ggml/LICENSE`](vendor/anofox-ggml-adapter/vendor/ggml/LICENSE).

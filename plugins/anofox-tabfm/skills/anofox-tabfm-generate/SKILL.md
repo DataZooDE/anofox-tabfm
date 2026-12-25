@@ -24,7 +24,7 @@ column's marginal.
 ## Critical gotchas
 
 1. **Weights.** Generation needs only the model's **classification** weights, so classify-only models work.
-   Imputing a **numeric** column also needs its **regression** weights. `nori-30m` and `nori-1-5` are regress-only:
+   Imputing a **numeric** column also needs its **regression** weights. `nori-30m`, `nori-1-5` and `nori-1-5-62m` are regress-only:
    `tabfm_generate` refuses them, `tabfm_impute` fills numeric columns only.
 2. **Values never leave the observed range.** Continuous columns are sampled through quantile bins
    (`bins`, at most 10): resolution is capped and extrapolation is impossible. A wide empty stretch

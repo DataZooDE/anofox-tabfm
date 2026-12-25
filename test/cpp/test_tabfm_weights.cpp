@@ -447,7 +447,7 @@ const string MIRROR_URL = MIRROR_ROOT + MIRROR_TEST_REV + "/" + MIRROR_REL;
 const string UPSTREAM_URL = "https://huggingface.co/acme/original/resolve/" + UPSTREAM_TEST_REV + "/model.safetensors";
 const string UPSTREAM_CKPT_URL = "https://huggingface.co/acme/original/resolve/" + UPSTREAM_TEST_REV + "/model.ckpt";
 const std::set<string> MIRROR_MODELS = {"mitra", "mitra-v2", "tabdpt", "tabdpt-v1-3", "orion-bix", "orion-msp",
-                                      "tabicl-v2", "nori-30m", "nori-1-5", "kumo-tabular-small",
+                                      "tabicl-v2", "nori-30m", "nori-1-5", "nori-1-5-62m", "kumo-tabular-small",
                                       "kumo-tabular-medium", "kumo-tabular-large"};
 
 string MirrorDigest(const string &bytes) {
@@ -614,7 +614,7 @@ TEST_CASE("tabfm mirror: eligible builtins request pinned compute artifacts firs
 				CHECK(url.find("/resolve/main/") == string::npos);
 				if (StringUtil::StartsWith(url, MIRROR_ROOT)) {
 					const auto rev = url.substr(MIRROR_ROOT.size(), url.find('/', MIRROR_ROOT.size()) - MIRROR_ROOT.size());
-					CHECK(rev == "c84cb90e5e6821a10e756d96968944c71744f78b"); // the published datazoo/anofox-tabfm-models commit
+					CHECK(rev == "a8739c78a86631154a7058385f5e5f86b3510f9b"); // the published datazoo/anofox-tabfm-models commit
 				}
 			}
 		}

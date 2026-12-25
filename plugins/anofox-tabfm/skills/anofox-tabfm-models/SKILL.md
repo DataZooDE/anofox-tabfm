@@ -2,7 +2,7 @@
 name: anofox-tabfm-models
 description: >
   Choosing, downloading and managing models for the anofox_tabfm DuckDB extension:
-  the 27 built-in tabular foundation models (Mitra, TabPFN 2 / 2.5 / 2.6 / 3 / 3.5,
+  the 28 built-in tabular foundation models (Mitra, TabPFN 2 / 2.5 / 2.6 / 3 / 3.5,
   TabICL v2, TabDPT, LimiX-2 and 2M, Kumo-Tabular, Inpriora, EXAONE, Nori, Orion, Causilo,
   Google TabFM), their licences and commercial use, the licence gate, Hugging Face
   tokens, and registering your own ONNX model. Use when picking a model,
@@ -67,7 +67,7 @@ ORDER BY model;
 Columns: `model, family, capabilities, license, commercial, max_rows, max_features, max_classes, downloaded,
 attribution`. `capabilities` is `'classify, regress'`, `'classify'` or `'regress'`.
 
-## Model catalogue (27 built-in)
+## Model catalogue (28 built-in)
 
 Sizes are per task (classification / regression) unless one file serves both. "rows" is the recommended
 context size from `tabfm_list_models()`.
@@ -83,6 +83,7 @@ context size from `tabfm_list_models()`.
 | `orion-msp` | Lexsi Labs | classify | `mit` | yes | no | ~112 MB | 100k / 512 | classify only |
 | `nori-30m` | Synthefy | regress | `apache-2.0` | yes | no | ~117 MB | 5k / 100 | regress only; `tabfm_generate` refuses it |
 | `nori-1-5` | Synthefy | regress | `apache-2.0` | yes | no | ~83 MB | 2k / 100 | regress only; `tabfm_generate` refuses it; `tabfm_impute` fills numeric columns only |
+| `nori-1-5-62m` | Synthefy | regress | `apache-2.0` | yes | no | ~250 MB | 2k / 100 | regress only, as `nori-1-5`; three times its size and slightly more accurate |
 | `inpriora` | Ant Group | classify, regress | `apache-2.0` | yes | no | ~472 / ~485 MB | 5k / 100 | accuracy close to `kumo-tabular-medium` |
 | `kumo-tabular-small` | NVIDIA | classify, regress | `openmdw-1.1` | yes | no | ~110 / ~114 MB | 5k / 500 | keep the OpenMDW agreement and NVIDIA's notice when distributing |
 | `kumo-tabular-medium` | NVIDIA | classify, regress | `openmdw-1.1` | yes | no | ~246 / ~250 MB | 5k / 500 | as small |

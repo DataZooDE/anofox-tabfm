@@ -1,0 +1,51 @@
+# Exporter for Nori 1.5 62M (Synthefy, tier 3 v11.8.4) -- see README.md.
+#
+#   uv sync
+#   uv run export_nori15_62m --config real --out ./out
+#   uv run make_nori15_62m_fixture ../../test/fixtures/nori15_62m
+#   uv run pytest                                          # TABFM_REAL_WEIGHTS=1 adds the real-weight tests
+#
+# A project of its own: tools/export_nori pins synthefy-nori 0.24.0, which cannot build this encoder, and must keep
+# reproducing the two graphs it shipped. Upstream (Apache-2.0 code AND weights) is patched at RUNTIME (patches.py);
+# no upstream source is copied here. torch comes from the CPU index so no CUDA wheels are pulled.
+[project]
+name = "export-nori15-62m"
+version = "0.1.0"
+description = "anofox-tabfm exporter: Nori 1.5 62M (regression) -> weight-free ONNX graph + tensor-name map"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "torch==2.12.1",
+    "synthefy-nori==0.26.0",
+    "onnx>=1.17",
+    "onnxruntime>=1.20",
+    "onnxscript>=0.2",
+    "numpy",
+    "safetensors",
+    "scikit-learn",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[project.scripts]
+export_nori15_62m = "export_nori15_62m.cli:main"
+make_nori15_62m_fixture = "export_nori15_62m.fixture:main"
+convert_nori15_62m_weights = "export_nori15_62m.convert:main"
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/export_nori15_62m"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

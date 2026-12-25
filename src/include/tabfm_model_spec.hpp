@@ -448,6 +448,9 @@ inline string BundledGpuGraphId(const string &model, const string &task_name) {
 	} else if (model == "nori-1-5") {
 		// a different architecture (two-phase encoder) at a different size: never nori30m's graphs
 		stem = "nori15";
+	} else if (model == "nori-1-5-62m") {
+		// the same repository as nori-1-5, another encoder
+		stem = "nori15_62m";
 	}
 	return "graph_ext_" + stem + "_" + task_name;
 }
@@ -589,6 +592,10 @@ inline string ExpectedWeightsHeaderShaFor(const string &model, const string &tas
 	// as tools/export_nori's convert_nori_weights). The CPU path reads the .ckpt natively either way.
 	if (model == "nori-1-5" && task_name == "regression") {
 		return "6da735b26d65fd2281525b127938f45c48d9eeef7bc20156ba6a87caaeed6029";
+	}
+	// Nori 1.5 62M: 454 tensors, converted the same way (tools/export_nori15_62m).
+	if (model == "nori-1-5-62m" && task_name == "regression") {
+		return "17959213fcdf61081d0e5b4d7d509938e64ee06ba6f1b3bd1f7d3e42ecd4b4ed";
 	}
 	// EXAONE Tabular: the ext graphs bake offsets into LG's
 	// released safetensors at the revision the registry pins (093ad1c2). The classifier and the regressor are

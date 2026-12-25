@@ -19,7 +19,7 @@ import urllib.request
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 REPO = "datazoo/anofox-tabfm-models"
-REVISION = "c84cb90e5e6821a10e756d96968944c71744f78b"  # the published datazoo/anofox-tabfm-models commit; bump after a new upload, never use main
+REVISION = "a8739c78a86631154a7058385f5e5f86b3510f9b"  # the published datazoo/anofox-tabfm-models commit; bump after a new upload, never use main
 ALLOWED = {"apache-2.0", "mit", "bsd-3-clause", "openmdw-1.1"}
 AUTHORS = {
     "mitra": "AWS AutoGluon / Xiyuan Zhang and collaborators",
@@ -29,7 +29,7 @@ AUTHORS = {
     "orion-bix": "Lexsi Labs / Mohamed Bouadi, Pratinav Seth, Aditya Tanna, Vinay Kumar Sankarapu",
     "orion-msp": "Lexsi Labs / Mohamed Bouadi, Pratinav Seth, Aditya Tanna, Vinay Kumar Sankarapu",
     "tabicl-v2": "Soda team at Inria / Jingang Qu, David Holzmüller, Gaël Varoquaux, Marine Le Morvan",
-    "nori-30m": "Synthefy", "nori-1-5": "Synthefy",
+    "nori-30m": "Synthefy", "nori-1-5": "Synthefy", "nori-1-5-62m": "Synthefy",
     **{f"kumo-tabular-{s}": "NVIDIA CORPORATION & AFFILIATES" for s in ("small", "medium", "large")},
 }
 

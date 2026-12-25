@@ -132,6 +132,10 @@ set(_tabfm_inputs
     "graph_nori15_regression.onnx"
     "graph_ext_nori15_regression.onnx"
     "tensor_map_nori15_regression.json"
+    # Nori 1.5 62M (same licence and contract, another encoder and another revision of the same repository).
+    "graph_nori15_62m_regression.onnx"
+    "graph_ext_nori15_62m_regression.onnx"
+    "tensor_map_nori15_62m_regression.json"
     # LimiX-2 (StableAI, non-commercial weights) -- a different architecture from limix2m; both tasks read one checkpoint.
     "graph_limix2_classification.onnx"
     "graph_limix2_regression.onnx"

@@ -741,6 +741,15 @@ TEST_CASE("model_spec: EXAONE Tabular and Nori-30M bundle ext graphs, keyed to t
 	REQUIRE(ExpectedWeightsHeaderShaFor("nori-30m", "classification") == "");
 }
 
+TEST_CASE("model_spec: Nori 1.5 62M is never handed the 21M graph or header", "[tabfm][model_spec]") {
+	using duckdb::anofox::BundledGpuGraphId;
+	using duckdb::anofox::ExpectedWeightsHeaderShaFor;
+	REQUIRE(BundledGpuGraphId("nori-1-5-62m", "regression") == "graph_ext_nori15_62m_regression");
+	REQUIRE(ExpectedWeightsHeaderShaFor("nori-1-5-62m", "regression") ==
+	        "17959213fcdf61081d0e5b4d7d509938e64ee06ba6f1b3bd1f7d3e42ecd4b4ed");
+	REQUIRE(ExpectedWeightsHeaderShaFor("nori-1-5-62m", "classification") == "");
+}
+
 TEST_CASE("model_spec: Nori 1.5 has its own stem, so it is never handed Nori-30M's graphs, and pins its converted-weights header",
           "[tabfm][model_spec]") {
 	using duckdb::anofox::BundledGpuGraphId;

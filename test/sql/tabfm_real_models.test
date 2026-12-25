@@ -62,6 +62,7 @@
 #                CALL tabfm_download('regression', model := 'nori-30m');
 #                # Nori 1.5 (Model v3): nori.pt is {model_config, model_state_dict, inference_config}, read natively.
 #                CALL tabfm_download('regression', model := 'nori-1-5');
+#                CALL tabfm_download('regression', model := 'nori-1-5-62m');
 #
 #                # Causilo 1.5 (Nums AI, non-commercial; ungated repo): safetensors, one 1.1 GB file per task:
 #                CALL tabfm_download('classification', model := 'causilo-1-5');
@@ -907,7 +908,7 @@ SELECT * FROM tabfm_classify('ctx_cls', 'y', test := 'qry', model := 'nori-30m')
 #
 # Measured on these tables (CPU, 2026-11-21): shared split query R2 0.99995; reg_t context corr 0.99999; reg_in
 # query corr 0.99997, worst error 0.36. reg_t is the EXTRAPOLATION table (queries outside the context's range):
-# query corr(yhat, f1) is only 0.51 with predictions reaching 58.7 against a truth of 72.3, where nori-30m
+# query corr(yhat, f1) is 0.91 with predictions reaching 66.3 against a truth of 72.3 (2026-12-25), where nori-30m
 # reaches 0.9955 / 74.2. Nori 1.5 therefore holds a linear trend less well outside its context than nori-30m.
 
 statement ok
@@ -947,6 +948,52 @@ true
 # Regression only, with the weights on disk too: classification is refused, naming models that classify.
 statement error
 SELECT * FROM tabfm_classify('ctx_cls', 'y', test := 'qry', model := 'nori-1-5')
+----
+<REGEX>:.*does not support task 'classification'.*Models that support it:.*
+
+# ---------------------------------------------------------------------------
+# Nori 1.5 62M (Synthefy): REGRESSION ONLY, another encoder than nori-1-5, the same wrapper contract. Parity with
+# upstream is exercised out-of-band (tools/export_nori15_62m/tests/test_real_weights.py).
+#
+# Measured on these tables (CPU, 2026-12-25): shared split query R2 0.999996; reg_t context corr 0.9999995; reg_in query
+# corr 0.999999, worst error 0.07. reg_t EXTRAPOLATES: query corr(yhat, f1) 0.995 with predictions reaching 70.5 against
+# a truth of 72.3 (nori-1-5 on the same day: 0.907 and 66.3).
+
+statement ok
+CREATE TABLE r_nori62 AS
+SELECT row_id, yhat FROM tabfm_regress('ctx_reg', 'tgt', test := 'qry', model := 'nori-1-5-62m');
+
+query I
+SELECT count(*) FROM r_nori62 WHERE yhat IS NULL
+----
+0
+
+query I
+SELECT 1 - sum(power(r.yhat - t.tgt, 2)) / sum(power(t.tgt - (SELECT avg(tgt) FROM truth), 2)) >= 0.99
+FROM r_nori62 r JOIN truth t USING (row_id)
+----
+true
+
+query I
+SELECT corr(yhat, target) > 0.99
+FROM tabfm_regress('reg_t', 'target', model := 'nori-1-5-62m') WHERE is_training;
+----
+true
+
+query I
+SELECT corr(yhat, f1) > 0.95 AND max(yhat) > 65
+FROM tabfm_regress('reg_t', 'target', model := 'nori-1-5-62m') WHERE NOT is_training;
+----
+true
+
+query I
+SELECT corr(yhat, f1 * 0.7 + 3) > 0.999 AND max(abs(yhat - (f1 * 0.7 + 3))) < 1.0
+FROM tabfm_regress('reg_in', 'target', model := 'nori-1-5-62m') WHERE NOT is_training;
+----
+true
+
+statement error
+SELECT * FROM tabfm_classify('ctx_cls', 'y', test := 'qry', model := 'nori-1-5-62m')
 ----
 <REGEX>:.*does not support task 'classification'.*Models that support it:.*
 
@@ -1404,6 +1451,12 @@ model.safetensors	true
 
 query TT
 SELECT parse_filename(file), status IN ('converted', 'cached') FROM tabfm_download('regression', model := 'nori-1-5')
+ORDER BY 1
+----
+model.safetensors	true
+
+query TT
+SELECT parse_filename(file), status IN ('converted', 'cached') FROM tabfm_download('regression', model := 'nori-1-5-62m')
 ORDER BY 1
 ----
 model.safetensors	true

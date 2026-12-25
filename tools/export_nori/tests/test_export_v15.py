@@ -348,3 +348,17 @@ def test_convert_refuses_a_checkpoint_with_no_weights(tmp_path):
     torch.save({"model_config": {}}, str(path))
     with pytest.raises(ValueError, match="ema_state_dict.*model_state_dict"):
         convert.convert(path, tmp_path / "x.safetensors")
+
+
+@pytest.mark.parametrize("rows", [slice(0, 5), slice(5, 9), slice(0, 9)])
+def test_the_parity_gate_refuses_a_graph_that_answers_nan(tmp_path, monkeypatch, rows):
+    """max(0.0, nan) is 0.0 in Python: a NaN difference used to count as no difference."""
+    import types
+    import onnxruntime as ort
+
+    out = np.zeros((1, 9, 1), dtype=np.float32)
+    broken = out.copy()
+    broken[:, rows] = np.nan
+    monkeypatch.setattr(ort, "InferenceSession", lambda *a, **k: types.SimpleNamespace(run=lambda *a: (broken,)))
+    parity = export.check_parity(tmp_path / "g.onnx", lambda x, y: torch.from_numpy(out), ((9, 1, 5),))
+    assert not parity["ok"]

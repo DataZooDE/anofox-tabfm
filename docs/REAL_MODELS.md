@@ -6,7 +6,7 @@ Status of onboarding real (non-fixture) tabular foundation models behind the
 extension's fixed ONNX engine contract.
 
 > **GPU status (2026-11-23).** Every model below runs on the CPU (the ggml engine), on CUDA and ROCm (the ggml
-> GPU plugin, reading each model's `ext` graph) and on Apple MLX; the per-backend results are in the
+> GPU plugin, reading each model's `ext` graph) and on Apple MLX, except that the newer `nori-1-5-62m` has not been run on CUDA or MLX; the per-backend results are in the
 > [support matrix](api/04-gpu.md#backend-support-matrix) and [GGML_PLAN.md](GGML_PLAN.md) (P9, the real-weights
 > catalog on ROCm gfx1201, CUDA RTX 4090 and MLX M3). This page records how each model was ported and verified.
 > Where a measurement names "ORT", ONNX Runtime was the CPU engine at the time; it is now only the parity oracle.
@@ -48,6 +48,7 @@ ordinal). It feeds inputs by name and only feeds names the graph declares.
 | **TabPFN-3.5-Fast** (`tabpfn-v3-5-fast`) | tabpfn-3-5-license-v1.0 (**non-commercial**, no hosted service) | ✅ shipped | **yes — classify + regress** | 83.5 M / 334 MB; 3.5 at 8 ICL layers instead of 24; parity 1.5e-04 clf (logit floor) / 6.2e-06 reg |
 | **Nori-30M** (`nori-30m`) | Apache-2.0, code and weights (commercial, ungated) | ✅ shipped | **yes — regress only** | 29.2 M; a LimiX fork; **no conversion — the engine reads `nori.pt` natively**; 999-quantile head reduced in-graph to its mean; parity with upstream's single forward 1.0e-4 (california); the GPU graphs read a `model.safetensors` `tabfm_download` converts once |
 | **Nori 1.5** (`nori-1-5`) | Apache-2.0, code and weights (commercial, ungated) | ✅ shipped | **yes — regress only** | ~20.8 M; Synthefy "Model v3", a two-phase encoder (9 cell layers at 128, 12 row layers at 256); **no conversion — the engine reads `nori.pt` natively**; 999-quantile head reduced in-graph to its mean; one forward, not upstream's 4-member ensemble; graph vs upstream eager max \|delta\| 0.083 on a target std of 77.0 (diabetes) |
+| **Nori 1.5 62M** (`nori-1-5-62m`) | Apache-2.0, code and weights (commercial, ungated) | ✅ shipped | **yes — regress only** | 62.6 M; another encoder than the 21M `nori-1-5`; **no conversion** (the mirror has a `model.safetensors`; the fallback `nori.pt` is read natively); one forward, not upstream's 4-member ensemble; ties coded with `ramp` instead of upstream's hash |
 | **Causilo 1.5** (`causilo-1-5`) | Nums AI Model License (**non-commercial**; no production use, no hosted service) | ✅ shipped | **yes — classify + regress** | 275.0 M clf / 277.1 M reg; **no conversion — Nums AI ship safetensors**, ungated; parity with upstream's Light mode 7e-7 clf / 5e-6 reg |
 | **LimiX-2** (`limix-2`) | StableAI LimiX Non-Commercial License v1.0 (**non-commercial**; no internal business use, no hosted service) | ✅ shipped | **yes — classify + regress** | 406.2 M; one `.ckpt` for both tasks, read natively on the CPU, converted once for the GPUs; a fixed column-embedding draw; parity with upstream's forward 5.4e-6 clf / 1.4e-5 reg |
 | **Inpriora** (`inpriora`) | Apache-2.0, code and weights (commercial, ungated) | ✅ shipped | **yes — classify + regress** | 118.0 M clf / 121.1 M reg; **no conversion — Ant Group ship safetensors**; per-column ranks computed in the graph; parity with upstream's single member 1e-6 clf / 2.5e-6 reg |
@@ -1060,9 +1061,9 @@ shipped `nori-30m` graph was exported without the patch and still has it.
   smooth 100-row table gives R² 0.9999.
 - `test/sql/tabfm_real_models.test` (the shared tables, CPU): split query R² **0.99995**; `reg_t` context corr
   0.99999; `reg_in` query corr 0.99997, worst error 0.36. **It extrapolates a linear trend worse than Nori-30M**:
-  on `reg_t` (queries outside the context's range) the query corr(yhat, f1) is **0.51** with predictions reaching
-  58.7 against a truth of 72.3, where Nori-30M gets 0.9955 and 74.2. Inside the context's range it is as good or
-  better, so prefer `nori-30m` when the queries lie well outside the training range.
+  on `reg_t` (queries outside the context's range) the query corr(yhat, f1) is **0.91** with predictions reaching
+  66.3 against a truth of 72.3 (measured 2026-12-25), where Nori-30M gets 0.9955 and 74.2. Inside the context's range it is as
+  good or better, so prefer `nori-30m` or `nori-1-5-62m` when the queries lie well outside the training range.
 
 **Size and speed** (CPU, ggml engine, 32 threads visible, 200 query rows, a fresh process per point; wall time includes
 the process start and the model load; other jobs were running, load average about 8). The recommended limits are still
@@ -1092,6 +1093,73 @@ larger CPU points were not run on the 16 GB machine.
 - **MLX:** verified on an Apple M3 (macOS 27.2, mlx 0.32.4): served by `mlx:0`, max |diff| against the CPU
   1.2e-5 (8.8e-7 of the range), corr 0.9999999999996, repeat identical; CPU 649 ms against MLX 312 ms cold and
   215 ms warm (100 rows x 8 features).
+
+## Nori 1.5 62M (Synthefy) — shipped (regression only)
+
+62,575,969 parameters, `Synthefy/Nori-1-5` @ `91af7346989f7e00603561ae111909df64628622` (run v11.8.4, 2026-12-15), Apache-2.0,
+ungated. Synthefy replaced the 21M weights in the same repository under the same file name. The architecture differs, so this
+is a model of its own, `nori-1-5-62m`; `nori-1-5` stays pinned to the 21M revision and its predictions do not change.
+
+**Architecture.** Six cell layers at width 128 and sixteen row layers. A feature token holds the columns 1, 2 and 4 places to
+its right, wrapping around. Attention over the rows of a column goes through 512 learned inducing points; attention over the
+features of a row keeps persistent latents; four target tokens per row are read back every four row layers. The head predicts
+999 quantiles.
+
+**How it runs.** The contract of `nori-1-5`: `(x, y)` in, target standardised in the graph, mean of the quantiles out, one
+forward. Every operator already had a ggml lowering. `tools/export_nori15_62m` exports it; its `patches.py` documents eleven
+runtime patches.
+
+**Tied values: `ramp`, not `random`.** Columns with repeated values (binary, counts, many zeros) produce quantile bins of width
+zero, and each needs a code for its position. The checkpoint asks for `random`: a pseudo-random position hashed from the row and
+the value, which multiplies the value by about 1e9. That turns the last float32 bit into an unrelated code, so two backends, or two builds, would disagree on such
+columns. The graph uses upstream's other setting, `ramp`, which is the expectation of the hash and what `nori-1-5` uses. Mean R²
+on the 14 tables below: 0.8232 with `ramp`, 0.8221 with `random`.
+
+**Accuracy** (one forward, 700 context and 300 query rows, 4 paired splits of 14 OpenML regression tables, mean query R²):
+
+| `nori-30m` | `nori-1-5` | `nori-1-5-62m` |
+|---|---|---|
+| 0.8155 | 0.8204 | **0.8232** |
+
+The tables: abalone, airfoil, bike_sharing, concrete, cpu_act, diamonds, grid_stability, house_sales, kin8nm, miami_housing, moneyball,
+space_ga, student_por, wine_quality. A fifteenth, energy efficiency, was left out because every model is near-perfect on it.
+
+It beats `nori-1-5` on 10 of the 14 tables and in 38 of 56 splits, with 3% less error on (geometric) average: a small gain for three
+times the download. It loses on some tables (Miami housing 0.878 against 0.886), so compare on your own data. Synthefy reports
+one table, `CookbookReviews`, where the model fails outright (R² -1.86, `nori-30m` -0.63).
+
+**What is verified, on the real weights.**
+- The ggml CPU engine against PyTorch on three OpenML tables (700 context, 300 query rows): the same R² to four digits, largest
+  difference 1.1e-4 of the target's standard deviation, median 1e-6 to 2e-6.
+- The exported graph against upstream's own forward on sklearn diabetes: R² 0.3986 and 0.3990, largest difference 0.55 on a target
+  std of 77.0. **That is the model's own sensitivity, not an export error**: changing the inputs by one float32 rounding step
+  moves upstream's PyTorch model by the same amount (0.48 to 0.58). The number tokenizer keeps LimiX's decimal digits, and a value
+  on the edge between two digits jumps. Expect differences of this size between backends on such tables.
+- `test/sql/tabfm_real_models.test` (the shared tables, CPU): split query R² 0.999996; `reg_in` query corr 0.999999, worst error
+  0.07. **It extrapolates better than `nori-1-5`**: on `reg_t` the predictions reach 70.5 against a truth of 72.3, with corr 0.995;
+  `nori-1-5` reaches 66.3 with corr 0.907.
+
+**Size and speed** (CPU, ggml engine, about 14 cores in use, 200 query rows, a fresh process per point; wall time includes the process
+start and the model load). Both models were run back to back on 2026-12-25 on a busy machine (load average 45 to 57 on 32 threads),
+so compare the columns with each other, not with the tables of other models:
+
+| rows x features | `nori-1-5` wall | `nori-1-5-62m` wall | `nori-1-5` peak RSS | `nori-1-5-62m` peak RSS |
+|---|---|---|---|---|
+| 500 x 20 | 6.3 s | 6.2 s | 0.4 GB | 0.9 GB |
+| 1000 x 20 | 12.7 s | 10.2 s | 0.7 GB | 1.3 GB |
+| 2000 x 20 | 19.2 s | 15.1 s | 1.1 GB | 2.2 GB |
+| 500 x 100 | 20.7 s | 24.0 s | 0.9 GB | 1.7 GB |
+| 1000 x 100 | 41.5 s | 37.5 s | 1.5 GB | 2.8 GB |
+
+As fast as the 21M model, at about twice the memory. The recommended limits are 2,000 rows and 100 features, as for `nori-1-5`; larger
+tables were not run, and the limits are not enforced.
+
+**Platforms.**
+- **CPU:** verified on Linux x86-64.
+- **ROCm:** RX 9070 XT, `rocm:0`, two OpenML tables of 1,000 rows (700 context, 300 query): largest difference from the CPU 1.1e-5
+  (kin8nm) and 8.4e-5 (abalone) of the target's standard deviation; a second run was identical. Warm calls took 2 to 3 s.
+- **CUDA and MLX: not run yet.** The GPU graph ships and uses only operators those backends have, but nobody has compared the
+  answers.
 
 ## LimiX-2 (StableAI) — shipped (classify + regress)
 
