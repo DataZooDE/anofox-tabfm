@@ -47,7 +47,7 @@ the ROCm plugin uses the system's ROCm 6.4+ (HIP, hipBLAS, rocBLAS); MLX needs `
 6. **Which cards are usable.** CUDA needs compute capability 7.5 (Turing) or newer. On ROCm a card (iGPUs
    included) is usable when the published plugin has kernels for its arch: gfx1030/1100/1101/1102/1150/1151/1200/1201,
    gfx90a and gfx942; any other is `usable = false`, and `'auto'` passes over it. Every built-in model ships
-   an ext graph, so each runs on CUDA, ROCm and MLX as far as `tabfm_backends()` says.
+   an ext graph, so each runs on CUDA, ROCm and MLX as far as `tabfm_backends()` says (`nori-1-5-62m` is only checked on ROCm so far).
 
 ## Set up
 

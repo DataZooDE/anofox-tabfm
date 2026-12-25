@@ -62,6 +62,7 @@
 #                CALL tabfm_download('regression', model := 'nori-30m');
 #                # Nori 1.5 (Model v3): nori.pt is {model_config, model_state_dict, inference_config}, read natively.
 #                CALL tabfm_download('regression', model := 'nori-1-5');
+#                CALL tabfm_download('regression', model := 'nori-1-5-62m');
 #
 #                # Causilo 1.5 (Nums AI, non-commercial; ungated repo): safetensors, one 1.1 GB file per task:
 #                CALL tabfm_download('classification', model := 'causilo-1-5');

@@ -7,6 +7,7 @@ import json
 import pathlib
 import re
 
+import numpy as np
 import onnx
 import pytest
 import torch
@@ -82,13 +83,17 @@ def test_the_manifest_declares_a_regression_only_released_fixture(tmp_path):
     assert hashlib.sha256((tmp_path / entry["path"]).read_bytes()).hexdigest() == entry["sha256"]
 
 
-def test_the_committed_fixture_is_this_builders_output():
+def test_the_committed_fixture_is_this_builders_output(tmp_path):
     """The committed bytes are what the builder makes (CI verifies the pinned sha256 and never regenerates;
     this is the check a human runs after touching the builder or the exporter)."""
-    built = pathlib.Path(__import__("tempfile").mkdtemp())
-    hashes = fixture.build(built)
+    hashes = fixture.build(tmp_path)
     for name in fixture.FILES:
-        assert hashlib.sha256((COMMITTED / name).read_bytes()).hexdigest() == hashes[name], name
+        if name != "golden_regression.json":
+            assert hashlib.sha256((COMMITTED / name).read_bytes()).hexdigest() == hashes[name], name
     golden = json.loads((COMMITTED / "golden_regression.json").read_text())
+    # the answers move in the last float32 digits with the thread count, so they are compared as numbers
+    rebuilt = json.loads((tmp_path / "golden_regression.json").read_text())
+    assert rebuilt.keys() == golden.keys()
+    np.testing.assert_allclose(rebuilt["per_row"]["values"], golden["per_row"]["values"], rtol=0, atol=1e-4)
     assert golden["output_shape"] == [1, fixture.GOLDEN_SHAPE["t"], 1]
     assert len(golden["per_row"]["values"]) == fixture.GOLDEN_SHAPE["t"]

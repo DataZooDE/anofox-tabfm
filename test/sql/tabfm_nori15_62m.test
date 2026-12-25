@@ -126,7 +126,7 @@ WHERE is_training
 12
 
 # Each feature token holds the columns 1, 2 and 4 places to its right, wrapping around. Fewer than five columns wrap more
-# than once; three and one are the widths where a wrong wrap would read outside the table.
+# than once; these widths check that wrapping gives an answer for every row (the exporter's tests check the right columns).
 query II
 SELECT count(*), count(*) FILTER (WHERE yhat IS NULL OR isnan(yhat))
 FROM tabfm_regress('r', 'target', features := ['f1','f2','f3'], model := 'nori15-62m-fixture')

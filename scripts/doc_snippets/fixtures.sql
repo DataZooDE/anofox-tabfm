@@ -98,7 +98,7 @@ FROM test;
 
 -- ticket_features: what anofox_decide returns in the text-features guide (that extension is not loaded here)
 CREATE TABLE ticket_features AS
-SELECT i AS ticket_id, ['free', 'pro', 'enterprise'][1 + i % 3] AS plan, (i * 7) % 6 AS open_days,
+SELECT i AS ticket_id, ['free', 'pro', 'enterprise'][1 + i % 3] AS plan, (i * 7) % 6 AS open_days, 'ticket ' || i AS message,
        CASE WHEN i <= 16 THEN i % 5 < 2 END AS escalated, CASE WHEN i <= 16 THEN 1.0 + (i * 11) % 50 END AS hours_to_resolve,
        CASE WHEN i % 5 < 2 THEN 0.8 ELSE 0.1 END AS p_blocked, ((i * 3) % 10) / 10.0 AS p_angry
 FROM range(1, 21) t(i);

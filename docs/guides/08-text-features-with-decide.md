@@ -45,16 +45,20 @@ CREATE TABLE tickets AS SELECT * FROM (VALUES
 
 ## 1. Turn the text into columns
 
-Both extensions load into the same session. This uses a model that runs inside DuckDB; the text stays on your machine.
+Both extensions load into the same session. You need anofox_decide v2026.12.24 or newer; if the community build is still older
+(`SELECT extension_name, extension_version FROM duckdb_extensions() WHERE installed`), install it from the
+[DataZoo repository](https://github.com/DataZooDE/anofox-decide#installation). The decide model used here runs inside DuckDB; the text stays on your machine.
 
 ```sql
+INSTALL anofox_tabfm FROM community;
+LOAD anofox_tabfm;
 INSTALL anofox_decide FROM community;
 LOAD anofox_decide;
 CALL decide_download('laya-multilingual');        -- once, about 0.7 GB
 SET anofox_decide_model = 'laya-multilingual';
 
-CREATE TABLE ticket_features AS
-SELECT ticket_id, plan, open_days, escalated, hours_to_resolve,
+CREATE OR REPLACE TABLE ticket_features AS
+SELECT ticket_id, plan, open_days, message, escalated, hours_to_resolve,
        decide_probability(message, 'The customer cannot work because something is broken.',
                           local_only := true) AS p_blocked,
        decide_probability(message, 'The customer is angry.', local_only := true) AS p_angry
@@ -68,7 +72,7 @@ row, and a hosted model bills it again.
 Look at the columns before you use them:
 
 ```sql
-SELECT ticket_id, open_days, escalated, round(p_blocked, 2) AS p_blocked, round(p_angry, 2) AS p_angry
+SELECT ticket_id, message, open_days, escalated, round(p_blocked, 2) AS p_blocked, round(p_angry, 2) AS p_angry
 FROM ticket_features
 ORDER BY ticket_id;
 ```
@@ -85,7 +89,15 @@ Some of the 20 rows:
 
 ## 2. Predict
 
-Name the features, so that neither the key nor the second outcome column becomes one:
+Download the two models once (about 300 MB and 250 MB). `nori-1-5-62m` needs an anofox_tabfm release after v2026.12.24;
+on v2026.12.24, use `nori-1-5`.
+
+```sql
+CALL tabfm_download('classification', model := 'mitra');
+CALL tabfm_download('regression', model := 'nori-1-5-62m');
+```
+
+Name the features, so that neither the key, the message nor the second outcome column becomes one:
 
 ```sql
 SELECT ticket_id, yhat AS will_escalate, round(proba['true'], 2) AS p
@@ -124,13 +136,16 @@ On DuckDB 2.0 the first prediction can be written as a statement ([SQL dialect](
 ```sql
 -- DuckDB 2.0+
 SET current_dialect = 'tabfm';
-PREDICT CLASS escalated FROM ticket_features
-    FEATURES (plan, open_days, p_blocked, p_angry) KEEP (ticket_id) MODEL 'mitra';
+SELECT ticket_id, yhat AS will_escalate
+FROM (PREDICT CLASS escalated FROM ticket_features
+      FEATURES (plan, open_days, p_blocked, p_angry) KEEP (ticket_id) MODEL 'mitra')
+WHERE NOT is_training
+ORDER BY ticket_id;
 ```
 
 ## Which decide model: local or hosted
 
-Only the setup changes. The queries stay the same, except that `local_only := true` must go for a hosted model.
+For a hosted model, change the setup as below and remove `local_only := true` from step 1. Everything else stays the same.
 
 | | Local model | Hosted model through OpenRouter |
 |---|---|---|
@@ -144,14 +159,17 @@ Only the setup changes. The queries stay the same, except that `local_only := tr
 INSTALL anofox_decide FROM community;
 LOAD anofox_decide;
 SET anofox_decide_allow_remote = true;            -- off by default
-SELECT decide_register_model('perplexity/pplx-decider-v1.3:free', 'openrouter');   -- key: OPENROUTER_API_KEY
+CREATE SECRET (TYPE anofox_decide, SERVICE 'openrouter', API_KEY '...');   -- or set OPENROUTER_API_KEY before starting DuckDB
+SELECT decide_register_model('perplexity/pplx-decider-v1.3:free', 'openrouter');
 SET anofox_decide_model = 'perplexity/pplx-decider-v1.3:free';
 ```
 
 Tickets, claims and reviews often contain names, addresses or account numbers. Check that you may send them before you
-choose a hosted model. `local_only := true`, as in step 1, makes a call fail rather than send text out.
+choose a hosted model, and read what the provider may keep or train on, above all for free models.
+`local_only := true`, as in step 1, makes a call fail rather than send text out.
 
-anofox_tabfm itself sends no row to anyone: it downloads model files and predicts on your machine.
+anofox_tabfm itself sends no row to anyone: it downloads model files and predicts on your machine. Like decide, it counts
+anonymous usage, which you can [switch off](../../TELEMETRY.md).
 decide's [models and providers](https://github.com/DataZooDE/anofox-decide#models--providers) list the
 alternatives and their keys.
 

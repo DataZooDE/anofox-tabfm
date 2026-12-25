@@ -15,7 +15,7 @@ import pytest
 import torch
 
 from export_nori15_62m import configs, export
-from export_nori15_62m.patches import ExportWrapper, build_model, quantile_mean, unpatched
+from export_nori15_62m.patches import ExportWrapper, build_model, circular_groups, quantile_mean, unpatched
 
 MLX_OPS_HEADER = pathlib.Path(__file__).resolve().parents[3] / "src" / "include" / "tabfm_mlx_ops.hpp"
 
@@ -79,9 +79,7 @@ def test_the_released_architecture_builds_at_the_released_tensor_count():
 @pytest.mark.parametrize("h", [1, 2, 3, 4, 5, 9])
 def test_the_circular_groups_are_upstreams(model, h):
     value = torch.arange(2 * 3 * h, dtype=torch.float32).view(2, 3, h)
-    repeated = torch.cat([value] * 5, dim=-1)
-    ours = torch.stack([repeated[:, :, 2**i:2**i + h] for i in range(3)], dim=-1)
-    assert torch.equal(ours, model._get_feature_tokens(value))
+    assert torch.equal(circular_groups(value, 3, h), model._get_feature_tokens(value))
 
 
 # ---- the patches --------------------------------------------------------------------------------------
@@ -264,7 +262,7 @@ def test_the_graph_is_dynamic_weight_free_and_runs_on_every_backend_op_set(tmp_p
     tensor_map = export.postprocess(graph, dict(model.state_dict()))
     parity = export.check_parity(graph, w, ((40, 7, 30), (9, 1, 5), (33, 10, 21), (25, 2, 3)))
     assert parity["ok"], parity
-    # the two data-dependent rules of the v9.6.4 weights, in the graph itself: tied columns, and S on both sides of
+    # the two data-dependent rules of this architecture, in the graph itself: tied columns, and S on both sides of
     # the fixed 512-key scale (a graph traced at S = 12 must not have folded either)
     import onnxruntime as ort
     sess = ort.InferenceSession(str(graph), providers=["CPUExecutionProvider"])
@@ -316,3 +314,17 @@ def test_convert_refuses_a_checkpoint_with_no_weights(tmp_path):
     torch.save({"model_config": {}}, str(path))
     with pytest.raises(ValueError, match="model_state_dict"):
         convert.convert(path, tmp_path / "x.safetensors")
+
+
+@pytest.mark.parametrize("rows", [slice(0, 5), slice(5, 9), slice(0, 9)])
+def test_the_parity_gate_refuses_a_graph_that_answers_nan(tmp_path, monkeypatch, rows):
+    """max(0.0, nan) is 0.0 in Python: a NaN difference used to count as no difference."""
+    import types
+    import onnxruntime as ort
+
+    out = np.zeros((1, 9, 1), dtype=np.float32)
+    broken = out.copy()
+    broken[:, rows] = np.nan
+    monkeypatch.setattr(ort, "InferenceSession", lambda *a, **k: types.SimpleNamespace(run=lambda *a: (broken,)))
+    parity = export.check_parity(tmp_path / "g.onnx", lambda x, y: torch.from_numpy(out), ((9, 1, 5),))
+    assert not parity["ok"]

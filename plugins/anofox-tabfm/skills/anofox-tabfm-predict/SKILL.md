@@ -52,7 +52,8 @@ exactly the rows you hand it.
    Never a `LATERAL` join per row: it repeats the whole context for every row.
 9. **Free text is not a usable feature**: a `VARCHAR` column is a category, so a text unique to each row tells the
    model nothing. Turn it into numbers first with the anofox_decide extension (`decide_probability(message,
-   'The customer is angry.')`), save them with `CREATE TABLE`, then predict:
+   'The customer is angry.', local_only := true)`), save them with `CREATE TABLE`, then predict. Use a hosted decide model only
+   if the user agrees that the text is sent to a third party:
    [guide](https://github.com/DataZooDE/anofox-tabfm/blob/main/docs/guides/08-text-features-with-decide.md).
 10. **`opts` values are strings**: `MAP{'seed': '42'}`, not `MAP{'seed': 42}`. An unknown key is an error
    listing the valid ones.

@@ -2,7 +2,7 @@
 
 Upstream is ``synthefy-nori`` from PyPI, pinned in pyproject.toml and patched at RUNTIME; none of its source is copied.
 Every patch keeps the original as ``_upstream_*`` so the tests can prove the replacement equal to it. The numbering
-follows tools/export_nori, whose patches 2-6, 8 and 9 this encoder needs unchanged:
+follows tools/export_nori, whose patches 3-6, 8 and 9 this encoder needs unchanged:
 
   1. ``FeaturesTransformer.forward``: regression only, no y-token embedding (computed and discarded upstream), the label
      pad taken as the tail of a T-long tensor, and circular feature groups by slicing a repeated table instead of
@@ -28,6 +28,13 @@ import torch
 _APPLIED = False
 
 
+def circular_groups(value: torch.Tensor, group: int, h) -> torch.Tensor:
+    """Upstream's stack(roll(value, -2**i)) for i < group: token c holds columns c+1, c+2, c+4, ... modulo H. A slice of
+    the table repeated 2**(group-1) + 1 times has the same columns for every H >= 1."""
+    repeated = torch.cat([value] * (2 ** (group - 1) + 1), dim=-1)
+    return torch.stack([repeated[:, :, 2**i:2**i + h] for i in range(group)], dim=-1)
+
+
 def apply() -> None:
     """Idempotently install the export patches on the installed synthefy_nori."""
     global _APPLIED
@@ -46,11 +53,8 @@ def apply() -> None:
         num_feature = x.shape[2]
         fpg = self.features_per_group
         x_dict = {"data": x, "mask": (~torch.isfinite(x)).to(torch.int32).to(x.device)}
-        # Upstream: stack(roll(value, -2**i)) for i < fpg: token c holds columns c+1, c+2, c+4, ... modulo H. A slice
-        # of the table repeated 2**(fpg-1) + 1 times has the same columns for every H >= 1.
         for k in ("data", "mask"):
-            repeated = torch.cat([x_dict[k]] * (2 ** (fpg - 1) + 1), dim=-1)
-            x_dict[k] = torch.stack([repeated[:, :, 2**i:2**i + num_feature] for i in range(fpg)], dim=-1)
+            x_dict[k] = circular_groups(x_dict[k], fpg, num_feature)
         x_dict["eval_pos"] = eval_pos
 
         preprocessed_x = self.x_preprocess(x_dict)
@@ -81,7 +85,8 @@ def apply() -> None:
     lmod.QASSMaxScaling._upstream_forward = lmod.QASSMaxScaling.forward
 
     def _qass_forward(self, q, key_len):
-        # Upstream returns q unchanged for key_len <= 1; the export's Dim keeps S >= 2.
+        # Upstream returns q unchanged for key_len <= 1. The export's Dim keeps S >= 2; the gate inside a row can see one key
+        # (H = 1), where scaling the query cannot change a softmax over a single key.
         n = torch.ones(key_len, device=q.device, dtype=torch.float32).sum().clamp(min=2.0)
         log_n = torch.log(n).to(q.dtype)
         if self.qass_mode == "log_only":

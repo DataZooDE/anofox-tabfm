@@ -103,7 +103,7 @@ def test_the_graph_on_the_real_weights_is_upstreams_point_estimate(tmp_path, mod
     r2 = 1 - ((got - yte) ** 2).sum() / ((yte - yte.mean()) ** 2).sum()
     r2_ref = 1 - ((ref - yte) ** 2).sum() / ((yte - yte.mean()) ** 2).sum()
     print(f"diabetes: ORT vs upstream max |delta| {gap:.3g} (target std {yv.std():.1f}); R2 {r2:.4f} vs {r2_ref:.4f}")
-    assert gap < 0.05 * yv.std(), gap
+    assert gap < 0.02 * yv.std(), gap  # measured 0.55; one float32 rounding step of the inputs moves upstream by 0.48 to 0.58
     assert abs(r2 - r2_ref) < 5e-3 and r2 > 0.3, (r2, r2_ref)
 
 

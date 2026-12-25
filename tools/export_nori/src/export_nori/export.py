@@ -221,7 +221,7 @@ def check_parity(graph_path: pathlib.Path, wrapper: ExportWrapper,
             raise RuntimeError(f"shape mismatch at (T,H,S)=({t},{h},{s}): ORT {ort_out.shape} vs torch {pt_out.shape}")
         ctx = float(np.abs(ort_out[:, :s] - pt_out[:, :s]).max())
         qry = float(np.abs(ort_out[:, s:] - pt_out[:, s:]).max()) if t > s else 0.0
-        worst = max(worst, ctx, qry)
+        worst = float(np.max([worst, ctx, qry]))  # NaN propagates, unlike max(), and then fails the gate
         results.append({"T": t, "H": h, "train": s, "max_abs_delta_context_rows": ctx,
                         "max_abs_delta_query_rows": qry, "ort_ms": ort_ms})
     return {"ok": worst < tol, "worst": worst, "tol": tol, "shapes": results}

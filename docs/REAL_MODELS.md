@@ -6,7 +6,7 @@ Status of onboarding real (non-fixture) tabular foundation models behind the
 extension's fixed ONNX engine contract.
 
 > **GPU status (2026-11-23).** Every model below runs on the CPU (the ggml engine), on CUDA and ROCm (the ggml
-> GPU plugin, reading each model's `ext` graph) and on Apple MLX; the per-backend results are in the
+> GPU plugin, reading each model's `ext` graph) and on Apple MLX, except that the newer `nori-1-5-62m` has not been run on CUDA or MLX; the per-backend results are in the
 > [support matrix](api/04-gpu.md#backend-support-matrix) and [GGML_PLAN.md](GGML_PLAN.md) (P9, the real-weights
 > catalog on ROCm gfx1201, CUDA RTX 4090 and MLX M3). This page records how each model was ported and verified.
 > Where a measurement names "ORT", ONNX Runtime was the CPU engine at the time; it is now only the parity oracle.
@@ -48,7 +48,7 @@ ordinal). It feeds inputs by name and only feeds names the graph declares.
 | **TabPFN-3.5-Fast** (`tabpfn-v3-5-fast`) | tabpfn-3-5-license-v1.0 (**non-commercial**, no hosted service) | ✅ shipped | **yes — classify + regress** | 83.5 M / 334 MB; 3.5 at 8 ICL layers instead of 24; parity 1.5e-04 clf (logit floor) / 6.2e-06 reg |
 | **Nori-30M** (`nori-30m`) | Apache-2.0, code and weights (commercial, ungated) | ✅ shipped | **yes — regress only** | 29.2 M; a LimiX fork; **no conversion — the engine reads `nori.pt` natively**; 999-quantile head reduced in-graph to its mean; parity with upstream's single forward 1.0e-4 (california); the GPU graphs read a `model.safetensors` `tabfm_download` converts once |
 | **Nori 1.5** (`nori-1-5`) | Apache-2.0, code and weights (commercial, ungated) | ✅ shipped | **yes — regress only** | ~20.8 M; Synthefy "Model v3", a two-phase encoder (9 cell layers at 128, 12 row layers at 256); **no conversion — the engine reads `nori.pt` natively**; 999-quantile head reduced in-graph to its mean; one forward, not upstream's 4-member ensemble; graph vs upstream eager max \|delta\| 0.083 on a target std of 77.0 (diabetes) |
-| **Nori 1.5 62M** (`nori-1-5-62m`) | Apache-2.0, code and weights (commercial, ungated) | ✅ shipped | **yes — regress only** | 62.6 M; another encoder than the 21M `nori-1-5`; **no conversion — the engine reads `nori.pt` natively**; one forward, not upstream's 4-member ensemble; ties coded with `ramp` instead of upstream's hash |
+| **Nori 1.5 62M** (`nori-1-5-62m`) | Apache-2.0, code and weights (commercial, ungated) | ✅ shipped | **yes — regress only** | 62.6 M; another encoder than the 21M `nori-1-5`; **no conversion** (the mirror has a `model.safetensors`; the fallback `nori.pt` is read natively); one forward, not upstream's 4-member ensemble; ties coded with `ramp` instead of upstream's hash |
 | **Causilo 1.5** (`causilo-1-5`) | Nums AI Model License (**non-commercial**; no production use, no hosted service) | ✅ shipped | **yes — classify + regress** | 275.0 M clf / 277.1 M reg; **no conversion — Nums AI ship safetensors**, ungated; parity with upstream's Light mode 7e-7 clf / 5e-6 reg |
 | **LimiX-2** (`limix-2`) | StableAI LimiX Non-Commercial License v1.0 (**non-commercial**; no internal business use, no hosted service) | ✅ shipped | **yes — classify + regress** | 406.2 M; one `.ckpt` for both tasks, read natively on the CPU, converted once for the GPUs; a fixed column-embedding draw; parity with upstream's forward 5.4e-6 clf / 1.4e-5 reg |
 | **Inpriora** (`inpriora`) | Apache-2.0, code and weights (commercial, ungated) | ✅ shipped | **yes — classify + regress** | 118.0 M clf / 121.1 M reg; **no conversion — Ant Group ship safetensors**; per-column ranks computed in the graph; parity with upstream's single member 1e-6 clf / 2.5e-6 reg |
@@ -1110,8 +1110,8 @@ forward. Every operator already had a ggml lowering. `tools/export_nori15_62m` e
 runtime patches.
 
 **Tied values: `ramp`, not `random`.** Columns with repeated values (binary, counts, many zeros) produce quantile bins of width
-zero, and each needs a code for its position. The checkpoint asks for `random`: a hash of the bin's value that multiplies it by
-about 1e9. That turns the last float32 bit into an unrelated code, so two backends, or two builds, would disagree on such
+zero, and each needs a code for its position. The checkpoint asks for `random`: a pseudo-random position hashed from the row and
+the value, which multiplies the value by about 1e9. That turns the last float32 bit into an unrelated code, so two backends, or two builds, would disagree on such
 columns. The graph uses upstream's other setting, `ramp`, which is the expectation of the hash and what `nori-1-5` uses. Mean R²
 on the 14 tables below: 0.8232 with `ramp`, 0.8221 with `random`.
 
@@ -1120,6 +1120,9 @@ on the 14 tables below: 0.8232 with `ramp`, 0.8221 with `random`.
 | `nori-30m` | `nori-1-5` | `nori-1-5-62m` |
 |---|---|---|
 | 0.8155 | 0.8204 | **0.8232** |
+
+The tables: abalone, airfoil, bike_sharing, concrete, cpu_act, diamonds, grid_stability, house_sales, kin8nm, miami_housing, moneyball,
+space_ga, student_por, wine_quality. A fifteenth, energy efficiency, was left out because every model is near-perfect on it.
 
 It beats `nori-1-5` on 10 of the 14 tables and in 38 of 56 splits, with 3% less error on (geometric) average: a small gain for three
 times the download. It loses on some tables (Miami housing 0.878 against 0.886), so compare on your own data. Synthefy reports

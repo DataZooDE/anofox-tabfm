@@ -1,7 +1,8 @@
 """Nori 1.5 62M -> weight-free ONNX graph + tensor-name map (regression only).
 
 The same steps as ``tools/export_nori``, so the runtime injection path
-(checkpoint -> initializer -> ORT) is identical:
+(checkpoint -> initializer) is identical. A fix here usually belongs in
+``tools/export_nori`` too; the projects differ only in the synthefy-nori version they pin:
 
   1. dynamo export, ``optimize=False`` (keep dotted-FQN initializer names so the
      tensor map can key ONNX-init -> checkpoint safetensors key), opset 18,
@@ -221,7 +222,7 @@ def check_parity(graph_path: pathlib.Path, wrapper: ExportWrapper,
             raise RuntimeError(f"shape mismatch at (T,H,S)=({t},{h},{s}): ORT {ort_out.shape} vs torch {pt_out.shape}")
         ctx = float(np.abs(ort_out[:, :s] - pt_out[:, :s]).max())
         qry = float(np.abs(ort_out[:, s:] - pt_out[:, s:]).max()) if t > s else 0.0
-        worst = max(worst, ctx, qry)
+        worst = float(np.max([worst, ctx, qry]))  # NaN propagates, unlike max(), and then fails the gate
         results.append({"T": t, "H": h, "train": s, "max_abs_delta_context_rows": ctx,
                         "max_abs_delta_query_rows": qry, "ort_ms": ort_ms})
     return {"ok": worst < tol, "worst": worst, "tol": tol, "shapes": results}
