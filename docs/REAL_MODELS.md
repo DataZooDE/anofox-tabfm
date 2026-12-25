@@ -1139,6 +1139,21 @@ one table, `CookbookReviews`, where the model fails outright (R² -1.86, `nori-3
   0.07. **It extrapolates better than `nori-1-5`**: on `reg_t` the predictions reach 70.5 against a truth of 72.3, with corr 0.995;
   `nori-1-5` reaches 66.3 with corr 0.907.
 
+**Size and speed** (CPU, ggml engine, about 14 cores in use, 200 query rows, a fresh process per point; wall time includes the process
+start and the model load). Both models were run back to back on 2026-12-25 on a busy machine (load average 45 to 57 on 32 threads),
+so compare the columns with each other, not with the tables of other models:
+
+| rows x features | `nori-1-5` wall | `nori-1-5-62m` wall | `nori-1-5` peak RSS | `nori-1-5-62m` peak RSS |
+|---|---|---|---|---|
+| 500 x 20 | 6.3 s | 6.2 s | 0.4 GB | 0.9 GB |
+| 1000 x 20 | 12.7 s | 10.2 s | 0.7 GB | 1.3 GB |
+| 2000 x 20 | 19.2 s | 15.1 s | 1.1 GB | 2.2 GB |
+| 500 x 100 | 20.7 s | 24.0 s | 0.9 GB | 1.7 GB |
+| 1000 x 100 | 41.5 s | 37.5 s | 1.5 GB | 2.8 GB |
+
+As fast as the 21M model, at about twice the memory. The recommended limits are 2,000 rows and 100 features, as for `nori-1-5`; larger
+tables were not run, and the limits are not enforced.
+
 **Platforms.**
 - **CPU:** verified on Linux x86-64.
 - **ROCm:** RX 9070 XT, `rocm:0`, two OpenML tables of 1,000 rows (700 context, 300 query): largest difference from the CPU 1.1e-5
