@@ -140,7 +140,7 @@ FROM tabfm_regress('r', 'target', features := ['f1'], model := 'nori15-62m-fixtu
 20	0
 
 # A missing feature cell is mean-imputed by the engine before the graph, so it is answered.
-# statement ok
+statement ok
 CREATE TABLE rn AS SELECT id, CASE WHEN id = 14 THEN NULL ELSE f1 END AS f1, f2, f3, f4, f5, target FROM r;
 
 query II
